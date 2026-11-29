@@ -47,9 +47,8 @@ jobs:
 
       - name: Update version
         run: |
-          npm version minor --no-git-tag-version
-          VERSION="$(node -p 'require("./package.json").version')-dev"
-          npm version "$VERSION" --no-git-tag-version
+          npm version preminor --preid=dev --no-git-tag-version
+          VERSION="$(node -p 'require("./package.json").version')"
 
           sed -E \
             -e "s/^([[:space:]]*\*[[:space:]]*Version:).*/\1 $VERSION/" \
