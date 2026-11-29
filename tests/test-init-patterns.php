@@ -46,7 +46,7 @@ class Test_Init_Patterns extends WP_UnitTestCase {
 		$this->assertTrue( $patterns->is_registered( 'outletpro/outlet-navigation-price-tiers' ) );
 	}
 
-	public function test_registers_outlet_sort_filter_pattern(): void {
+	public function test_does_not_register_outlet_sort_filter_pattern(): void {
 		// Arrange.
 		deinit_patterns();
 
@@ -54,7 +54,7 @@ class Test_Init_Patterns extends WP_UnitTestCase {
 		init_patterns();
 
 		// Assert.
-		$this->assertTrue(
+		$this->assertFalse(
 			\WP_Block_Patterns_Registry::get_instance()->is_registered( 'outletpro/outlet-sort-filter' )
 		);
 	}
