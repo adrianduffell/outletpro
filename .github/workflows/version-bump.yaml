@@ -1,7 +1,17 @@
-name: Bump minor version
+name: Bump version
 
 on:
   workflow_dispatch:
+    inputs:
+      version_type:
+        description: Version component to increment
+        type: choice
+        required: true
+        default: minor
+        options:
+          - major
+          - minor
+          - patch
 
 permissions:
   contents: write
@@ -16,6 +26,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      VERSION_TYPE: ${{ inputs.version_type }}
 
     steps:
       - uses: actions/checkout@v5
@@ -37,7 +49,7 @@ jobs:
         run: |
           open_prs=$(gh pr list --head minor-version-bump --state open --json number --jq length)
           if [ "$open_prs" -gt 0 ]; then
-            echo "::error::A minor version bump pull request is already open."
+            echo "::error::A version bump pull request is already open."
             exit 1
           fi
 
@@ -47,7 +59,7 @@ jobs:
 
       - name: Update version
         run: |
-          npm version preminor --preid=dev --no-git-tag-version
+          npm version "pre${VERSION_TYPE}" --preid=dev --no-git-tag-version
           VERSION="$(node -p 'require("./package.json").version')"
 
           sed -E \
@@ -88,8 +100,8 @@ jobs:
           git commit -m "Bump version to $VERSION"
           git push --set-upstream origin "$branch"
 
-          printf 'Bumps the development version of Outlet Pro to the next minor version, %s.\n' \
-            "$VERSION" > "$RUNNER_TEMP/bump-version-pr.md"
+          printf 'Bumps the development version of Outlet Pro to the next %s version, %s.\n\nManual testing:\n\n```sh\nbash bin/version-check.sh\n```\n' \
+            "$VERSION_TYPE" "$VERSION" > "$RUNNER_TEMP/bump-version-pr.md"
 
           gh pr create \
             --title "$title" \
