@@ -27,7 +27,7 @@ jobs:
 
             - name: Read release version
               run: |
-                  RELEASE_VERSION=$(node -p "require('./package.json').version.replace(/-dev$/, '')")
+                  RELEASE_VERSION=$(node -p "require('./package.json').version.replace(/-dev(?:\.\d+)?$/, '')")
                   if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                     echo "Error: Expected a release version in major.minor.patch format."
                     exit 1
