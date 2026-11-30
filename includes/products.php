@@ -20,9 +20,9 @@ function init_products(): void {
 	add_action( 'woocommerce_after_product_object_save', 'OutletPro\update_search_index_hook' );
 	add_action( 'outletpro_reindex_search_facets', 'OutletPro\reindex_search_facets' );
 	add_action( 'outletpro_reindex_search_facets_batch', 'OutletPro\reindex_search_facets_batch' );
-	add_action( 'created_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\reindex_all_outlet_products_hook' );
-	add_action( 'edited_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\reindex_all_outlet_products_hook' );
-	add_action( 'delete_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\reindex_all_outlet_products_hook' );
+	add_action( 'created_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
+	add_action( 'edited_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
+	add_action( 'delete_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
 }
 
 /**
@@ -56,9 +56,20 @@ function update_search_index_hook( \WC_Product $product ): void {
 }
 
 /**
+ * Defer search index re-indexing until shutdown.
+ *
+ * Fired by `created_outletpro_search_index`, `edited_outletpro_search_index`, and `delete_outletpro_search_index`.
+ *
+ * @internal WordPress action hook
+ */
+function defer_reindex_all_outlet_products_hook(): void {
+	add_action( 'shutdown', 'OutletPro\reindex_all_outlet_products_hook' );
+}
+
+/**
  * Schedule outlet products for re-indexing in batches of 100 after search index terms change.
  *
- * Fired by `created_outletpro_search_index`, `edited_outletpro_search_index`, `delete_outletpro_search_index`, and `shutdown`.
+ * Fired by `shutdown`.
  *
  * @internal WordPress action hook
  */
