@@ -125,6 +125,7 @@ function populate_outlet_hero_hook( ?array $parsed_hooked_block, string $hooked_
 	}
 	$attributes = array(
 		'slug'  => 'outlet-hero',
+		'area'  => 'outlet-hero',
 		'theme' => get_stylesheet(),
 		'align' => 'wide',
 	);
