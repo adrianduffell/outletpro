@@ -100,7 +100,7 @@ jobs:
           git commit -m "Bump version to $VERSION"
           git push --set-upstream origin "$branch"
 
-          printf 'Bumps the development version of Outlet Pro to the next %s version, %s.\n\nManual testing:\n\n```sh\nbash bin/version-check.sh\n```\n' \
+          printf 'Bumps the development version of Outlet Pro to the next %s version, %s.\n' \
             "$VERSION_TYPE" "$VERSION" > "$RUNNER_TEMP/bump-version-pr.md"
 
           gh pr create \
