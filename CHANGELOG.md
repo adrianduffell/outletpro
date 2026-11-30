@@ -2,6 +2,13 @@
 
 © 2026 Adrian Duffell
 
+## 1.2.1 (2026-11-28)
+
+Maintenance release fixing the issues:
+
+- The sort filter pattern is removed.
+- A border was present in the outlet editor product table with Safari.
+
 ## 1.2.0 (2026-11-25)
 
 Migrates the outlet page to the product catalog template for block and
