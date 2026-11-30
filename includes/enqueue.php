@@ -350,7 +350,7 @@ function register_block_styles(): void {
 		'outletpro/outlet-badge',
 		array(
 			'handle' => 'outletpro-badge-block',
-			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css',
+			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/blocks.css',
 			'deps'   => array(),
 			'ver'    => $asset['version'],
 		)
@@ -360,7 +360,7 @@ function register_block_styles(): void {
 		'outletpro/outlet-message',
 		array(
 			'handle' => 'outletpro-message-block',
-			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css',
+			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/blocks.css',
 			'deps'   => array(),
 			'ver'    => $asset['version'],
 		)
@@ -370,7 +370,7 @@ function register_block_styles(): void {
 		'outletpro/outlet-tile',
 		array(
 			'handle' => 'outletpro-tile-block',
-			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css',
+			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/blocks.css',
 			'deps'   => array(),
 			'ver'    => $asset['version'],
 		)
@@ -380,7 +380,7 @@ function register_block_styles(): void {
 		'outletpro/outlet-menu',
 		array(
 			'handle' => 'outletpro-menu-block',
-			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css',
+			'src'    => plugin_dir_url( PLUGIN_FILE ) . 'build/blocks.css',
 			'deps'   => array(),
 			'ver'    => $asset['version'],
 		)
@@ -492,8 +492,8 @@ function enqueue_build_assets_hook(): void {
  */
 function enqueue_outlet_editor_hook(): void {
 	$asset = require plugin_dir_path( PLUGIN_FILE ) . 'build/outlet-editor.asset.php';
-	// The build places shared badge settings styles in the block editor stylesheet.
-	wp_enqueue_style( 'outletpro-editor', plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css', array( 'wp-components' ), $asset['version'] );
+	wp_enqueue_style( 'outletpro-badge-block', plugin_dir_url( PLUGIN_FILE ) . 'build/blocks.css', array(), $asset['version'] );
+	wp_enqueue_style( 'outletpro-editor', plugin_dir_url( PLUGIN_FILE ) . 'build/style-index.css', array( 'wp-components', 'outletpro-badge-block' ), $asset['version'] );
 	$style_dependencies = array( 'wp-components', 'wp-editor', 'outletpro-editor' );
 	// WordPress 7.2 moved review styles into the core-data stylesheet.
 	if ( is_wp_version_compatible( '7.2' ) ) {
