@@ -22,7 +22,6 @@ function init_patterns(): void {
 	register_outlet_navigation_4_pattern();
 	register_outlet_navigation_price_tiers_pattern();
 	register_outlet_navigation_6_pattern();
-	register_outlet_sort_filter_pattern();
 }
 
 /**
@@ -172,48 +171,6 @@ function register_outlet_navigation_6_pattern(): void {
 			'filePath'      => dirname( PLUGIN_FILE ) . '/templates/outlet-six-tiles-pattern.php',
 			'categories'    => array( 'outletpro' ),
 			'viewportWidth' => 1000,
-		)
-	);
-}
-
-/**
- * Get the block markup content for the outlet sort filter pattern.
- *
- * @internal
- * @return string Block markup string.
- */
-function get_outlet_sort_filter_pattern_content(): string {
-	$template_path = dirname( PLUGIN_FILE ) . '/templates/outlet-sort-filter-pattern.php';
-
-	if ( ! is_readable( $template_path ) ) {
-		return '';
-	}
-
-	ob_start();
-	include $template_path;
-	$template_content = ob_get_clean();
-
-	if ( false === $template_content ) {
-		return '';
-	}
-
-	return $template_content;
-}
-
-/**
- * Register the outlet sort filter block pattern.
- *
- * @internal
- */
-function register_outlet_sort_filter_pattern(): void {
-	register_block_pattern(
-		'outletpro/outlet-sort-filter',
-		array(
-			'title'         => __( 'Outlet sort filter', 'outletpro' ),
-			'description'   => __( 'Dropdown sort filter for the outlet page.', 'outletpro' ),
-			'content'       => get_outlet_sort_filter_pattern_content(),
-			'categories'    => array( 'outletpro' ),
-			'viewportWidth' => 180,
 		)
 	);
 }
