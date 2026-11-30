@@ -853,25 +853,14 @@ function batch_price_tiers( array $add = array(), array $update = array(), array
 		}
 	}
 
-	remove_action( 'created_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-	remove_action( 'edited_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-	remove_action( 'delete_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-
-	try {
-		foreach ( $add as $price ) {
-			add_price_tier( $price );
-		}
-		foreach ( $update as $price => $new_price ) {
-			update_price_tier( $price, $new_price );
-		}
-		foreach ( $delete as $price ) {
-			delete_price_tier( $price );
-		}
-	} finally {
-		add_action( 'created_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'edited_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'delete_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'shutdown', 'OutletPro\reindex_all_outlet_products_hook', 10 );
+	foreach ( $add as $price ) {
+		add_price_tier( $price );
+	}
+	foreach ( $update as $price => $new_price ) {
+		update_price_tier( $price, $new_price );
+	}
+	foreach ( $delete as $price ) {
+		delete_price_tier( $price );
 	}
 }
 
@@ -1026,24 +1015,13 @@ function batch_discount_tiers( array $add = array(), array $update = array(), ar
 		}
 	}
 
-	remove_action( 'created_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-	remove_action( 'edited_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-	remove_action( 'delete_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-
-	try {
-		foreach ( $add as $discount ) {
-			add_discount_tier( $discount );
-		}
-		foreach ( $update as $discount => $new_discount ) {
-			update_discount_tier( $discount, $new_discount );
-		}
-		foreach ( $delete as $discount ) {
-			delete_discount_tier( $discount );
-		}
-	} finally {
-		add_action( 'created_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'edited_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'delete_outletpro_search_index', 'OutletPro\reindex_all_outlet_products_hook', 10 );
-		add_action( 'shutdown', 'OutletPro\reindex_all_outlet_products_hook', 10 );
+	foreach ( $add as $discount ) {
+		add_discount_tier( $discount );
+	}
+	foreach ( $update as $discount => $new_discount ) {
+		update_discount_tier( $discount, $new_discount );
+	}
+	foreach ( $delete as $discount ) {
+		delete_discount_tier( $discount );
 	}
 }
