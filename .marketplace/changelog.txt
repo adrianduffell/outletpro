@@ -1,5 +1,10 @@
 *** Outlet Pro Changelog ***
 
+2026-11-28 - version 1.2.1
+
+* Remove - The sort filter pattern is removed.
+* Fixed - A stray border appeared in the outlet editor product table in Safari.
+
 2026-11-25 - version 1.2.0
 
 * New - The outlet page now uses the product catalog template in block and classic themes.
