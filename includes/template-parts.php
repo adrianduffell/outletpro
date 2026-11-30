@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * @internal
  */
 function init_template_parts(): void {
+	add_filter( 'default_wp_template_part_areas', 'OutletPro\\outlet_hero_template_part_area_hook' );
 	add_filter( 'get_block_templates', 'OutletPro\\filter_block_templates', 10, 3 );
 	add_filter( 'get_block_file_template', 'OutletPro\\outlet_hero_file_template_hook', 10, 3 );
 }
@@ -25,8 +26,29 @@ function init_template_parts(): void {
  * @internal
  */
 function deinit_template_parts(): void {
+	remove_filter( 'default_wp_template_part_areas', 'OutletPro\\outlet_hero_template_part_area_hook' );
 	remove_filter( 'get_block_templates', 'OutletPro\\filter_block_templates' );
 	remove_filter( 'get_block_file_template', 'OutletPro\\outlet_hero_file_template_hook' );
+}
+
+/**
+ * Add outlet hero template part area.
+ *
+ * Fired by `default_wp_template_part_areas`.
+ *
+ * @internal WordPress filter hook
+ * @param array<array<string, string>> $areas Allowed template part areas.
+ * @return array<array<string, string>> Allowed areas including the outlet hero.
+ */
+function outlet_hero_template_part_area_hook( array $areas ): array {
+	$areas[] = array(
+		'area'        => 'outlet-hero',
+		'label'       => __( 'Outlet hero', 'outletpro' ),
+		'description' => __( 'Hero section for the outlet page.', 'outletpro' ),
+		'icon'        => 'layout',
+		'area_tag'    => 'div',
+	);
+	return $areas;
 }
 
 /**
@@ -50,7 +72,7 @@ function filter_block_templates( array $templates, array $query, string $templat
 	if ( isset( $query['wp_id'] ) ) {
 		return $templates;
 	}
-	if ( isset( $query['area'] ) && WP_TEMPLATE_PART_AREA_UNCATEGORIZED !== $query['area'] ) {
+	if ( isset( $query['area'] ) && 'outlet-hero' !== $query['area'] ) {
 		return $templates;
 	}
 	if ( ! empty( $query['slug__in'] ) && ! in_array( 'outlet-hero', $query['slug__in'], true ) ) {
@@ -115,7 +137,7 @@ function outlet_hero_file_template_hook( ?\WP_Block_Template $template, string $
 	$part->origin         = 'plugin';
 	$part->plugin         = 'outletpro';
 	$part->status         = 'publish';
-	$part->area           = WP_TEMPLATE_PART_AREA_UNCATEGORIZED;
+	$part->area           = 'outlet-hero';
 	$part->has_theme_file = false;
 	$part->content        = $navigation;
 

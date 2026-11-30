@@ -43,6 +43,7 @@ class Test_Outlet_Page_Block_Hook extends WP_UnitTestCase {
 		$this->assertSame( array( 'type' => 'default' ), $blocks[2]['attrs']['layout'] );
 		$this->assertSame( 'core/template-part', $blocks[2]['innerBlocks'][0]['blockName'] );
 		$this->assertSame( 'outlet-hero', $blocks[2]['innerBlocks'][0]['attrs']['slug'] );
+		$this->assertSame( 'outlet-hero', $blocks[2]['innerBlocks'][0]['attrs']['area'] );
 		$this->assertSame( 'wide', $blocks[2]['innerBlocks'][0]['attrs']['align'] );
 		$this->assertSame( get_stylesheet(), $blocks[2]['innerBlocks'][0]['attrs']['theme'] );
 		$this->assertSame( $content, get_post_field( 'post_content', $id ) );

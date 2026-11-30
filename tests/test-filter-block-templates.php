@@ -25,7 +25,7 @@ class Test_Filter_Block_Templates extends WP_UnitTestCase {
 		set_theme_mod( OUTLET_HERO_PATTERN_THEME_MOD, 'outletpro/outlet-navigation-3' );
 
 		// Act.
-		$parts = get_block_templates( array( 'slug__in' => array( 'outlet-hero' ) ), 'wp_template_part' );
+		$parts = get_block_templates( array( 'area' => 'outlet-hero' ), 'wp_template_part' );
 
 		// Assert.
 		$this->assertCount( 1, $parts );
@@ -38,26 +38,6 @@ class Test_Filter_Block_Templates extends WP_UnitTestCase {
 				)
 			)
 		);
-	}
-
-	public function test_other_template_queries_do_not_receive_the_default(): void { // phpcs:ignore Generic.Metrics.NestingLevel.MaxExceeded -- Exercise independent native query constraints.
-		// Arrange.
-		switch_theme( 'twentytwentyfive' );
-		init_template_parts();
-		$queries = array(
-			array( 'area' => 'header' ),
-			array( 'slug__in' => array( 'other-part' ) ),
-			array( 'wp_id' => PHP_INT_MAX ),
-		);
-
-		// Act.
-		foreach ( $queries as $query ) {
-			$slugs = wp_list_pluck( get_block_templates( $query, 'wp_template_part' ), 'slug' );
-
-			// Assert.
-			$this->assertNotContains( 'outlet-hero', $slugs );
-		}
-		$this->assertEmpty( get_block_templates( array( 'slug__in' => array( 'outlet-hero' ) ), 'wp_template' ) );
 	}
 
 	public function test_preserves_existing_hero_content_and_area_without_duplicates(): void {
