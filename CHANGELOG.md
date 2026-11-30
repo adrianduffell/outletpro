@@ -2,6 +2,13 @@
 
 © 2026 Adrian Duffell
 
+## 1.2.1 (2026-11-28)
+
+Maintenance release fixing the issues:
+
+- The sort filter pattern is removed.
+- A border was present in the outlet editor product table with Safari.
+
 ## 1.2.0 (2026-11-25)
 
 Migrates the outlet page to the product catalog template for block and
@@ -9,6 +16,9 @@ classic themes. Introduces a new Outlet Hero area on the product
 catalog to insert outlet content into the template on outlet pages.
 This can be customized from a template part on block themes and a widget
 on classic themes.
+
+The previous outlet page template is now deprecated and will be removed
+in a future release.
 
 A new outlet editor is added for the outlet page, accessed from the edit
 page link. Provides panel for outlet product management, and markdown and 
