@@ -1,6 +1,6 @@
 {
 	"name": "outletpro",
-	"version": "1.2.1-dev.0",
+	"version": "1.2.1",
 	"private": true,
 	"license": "GPL-2.0-or-later",
 	"type": "module",
