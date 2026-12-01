@@ -54,4 +54,19 @@ class Test_Enqueue_Admin_Editor_Styles_Hook extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'wc-blocks-checkout-js', $assets['scripts'] );
 		$this->assertStringNotContainsString( 'wc-blocks-data-store-js', $assets['scripts'] );
 	}
+
+	public function test_canvas_preview_loads_block_styles_only(): void {
+		// Arrange.
+		deinit_enqueue();
+		set_current_screen( 'site-editor' );
+		get_current_screen()->is_block_editor( true );
+		enqueue_init();
+
+		// Act.
+		$assets = _wp_get_iframed_editor_assets();
+
+		// Assert.
+		$this->assertStringContainsString( 'build/blocks.css', $assets['styles'] );
+		$this->assertStringNotContainsString( 'build/style-index.css', $assets['styles'] );
+	}
 }
