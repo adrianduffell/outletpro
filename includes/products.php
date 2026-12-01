@@ -26,7 +26,9 @@ function init_products(): void {
 }
 
 /**
- * Get the rounded percentage markdown shared by all visible variations.
+ * Return the percentage markdown (rounded) for a product.
+ *
+ * Variable products must have the same markdown for all variations to return a markdown.
  *
  * @param \WC_Product $product Product to calculate the markdown for.
  * @return int Rounded discount percentage, or zero when there is no shared markdown.
