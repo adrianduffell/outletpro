@@ -26,6 +26,64 @@ function init_products(): void {
 }
 
 /**
+ * Return the percentage markdown (rounded) for a product.
+ *
+ * Variable products must have the same markdown for all variations to return a markdown.
+ *
+ * @param \WC_Product $product Product to calculate the markdown for.
+ * @return int Rounded discount percentage, or zero when there is no shared markdown.
+ * @throws \RuntimeException If product prices or the calculated markdown are invalid.
+ * @internal
+ */
+function get_markdown_amount( \WC_Product $product ): int {
+	$prices = array(
+		'price'         => array( $product->get_price() ),
+		'regular_price' => array( $product->get_regular_price() ),
+	);
+	if ( $product instanceof \WC_Product_Variable ) {
+		$prices = $product->get_variation_prices();
+	}
+
+	$markdown = null;
+	foreach ( $prices['price'] as $id => $price ) {
+		$regular_price = $prices['regular_price'][ $id ];
+		if ( '' === $price ) {
+			return 0;
+		}
+		if ( '' === $regular_price ) {
+			return 0;
+		}
+		if ( ! is_numeric( $price ) ) {
+			throw new \RuntimeException( 'Outlet product price is invalid.' );
+		}
+		if ( ! is_numeric( $regular_price ) ) {
+			throw new \RuntimeException( 'Outlet product regular price is invalid.' );
+		}
+		if ( $regular_price <= 0 ) {
+			return 0;
+		}
+		if ( $price >= $regular_price ) {
+			return 0;
+		}
+
+		$discount = ( 1 - $price / $regular_price ) * 100;
+
+		// Allow tiny floating-point errors at half-percent boundaries.
+		$epsilon = 1e-9;
+		$amount  = filter_var( round( $discount + $epsilon ), FILTER_VALIDATE_INT );
+		if ( false === $amount ) {
+			throw new \RuntimeException( 'Outlet product markdown amount is invalid.' );
+		}
+		if ( null !== $markdown && $markdown !== $amount ) {
+			return 0;
+		}
+		$markdown = $amount;
+	}
+
+	return $markdown ?? 0;
+}
+
+/**
  * Schedule re-indexing a product’s search facets after it is saved.
  *
  * Fired by `woocommerce_after_product_object_save`.
