@@ -64,7 +64,11 @@ function get_markdown_amount( \WC_Product $product ): int {
 			return 0;
 		}
 
-		$amount = filter_var( round( ( 1 - $price / $regular_price ) * 100 ), FILTER_VALIDATE_INT );
+		$discount = ( 1 - $price / $regular_price ) * 100;
+
+		// Allow tiny floating-point errors at half-percent boundaries.
+		$epsilon = 1e-9;
+		$amount  = filter_var( round( $discount + $epsilon ), FILTER_VALIDATE_INT );
 		if ( false === $amount ) {
 			throw new \RuntimeException( 'Outlet product markdown amount is invalid.' );
 		}
