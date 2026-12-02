@@ -30,6 +30,8 @@ function init_products(): void {
 /**
  * Set and save sale prices using the store's lowest markdown level.
  *
+ * Applies the markdown only when it would make the price lower.
+ *
  * @param \WC_Product $product Product to mark down.
  * @throws \RuntimeException If markdown levels or product prices are invalid.
  * @internal
@@ -78,7 +80,12 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 	if ( ! is_finite( $sale_price ) ) {
 		throw new \RuntimeException( 'Outlet product sale price is invalid.' );
 	}
-	$product->set_sale_price( wc_format_decimal( $sale_price, wc_get_price_decimals() ) );
+	$sale_price          = wc_format_decimal( $sale_price, wc_get_price_decimals() );
+	$existing_sale_price = $product->get_sale_price( 'edit' );
+	if ( '' !== $existing_sale_price && $existing_sale_price <= $sale_price ) {
+		return;
+	}
+	$product->set_sale_price( $sale_price );
 	$product->set_date_on_sale_from( null );
 	$product->set_date_on_sale_to( null );
 	$product->save();
