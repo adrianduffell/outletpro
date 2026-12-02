@@ -202,7 +202,7 @@ test.each( cases )( 'saves $kind edits', async ( level ) => {
 	expect( view.getByRole( 'button', { name: level.after } ) ).toBeEnabled();
 } );
 
-test( 'saves automatic markdowns with help reflecting the lowest edited level', async () => {
+test( 'saves auto-markdowns with help reflecting the lowest edited level', async () => {
 	// Arrange.
 	vi.stubGlobal(
 		'matchMedia',

@@ -80,7 +80,7 @@ const useSettings = (): Settings => {
 	);
 	if ( autoMarkdown !== undefined && autoMarkdown !== null ) {
 		if ( typeof autoMarkdown !== 'boolean' ) {
-			throw new Error( 'Automatic markdown setting must be a boolean.' );
+			throw new Error( 'Auto-markdown setting must be a boolean.' );
 		}
 	}
 

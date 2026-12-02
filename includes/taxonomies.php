@@ -456,11 +456,11 @@ function is_outlet( \WC_Product $product ): bool {
  * Include product in outlet.
  *
  * Schedules a search index update after adding the product.
- * Applies the lowest markdown to newly added outlet products when automatic markdowns are enabled.
- * Attempts to restore outlet membership before rethrowing automatic markdown failures.
+ * Applies the lowest markdown to newly added outlet products when auto-markdowns are enabled.
+ * Attempts to restore outlet membership before rethrowing auto-markdown failures.
  *
  * @param \WC_Product $product Product to update.
- * @throws \RuntimeException If assigning outlet status or applying the automatic markdown fails.
+ * @throws \RuntimeException If assigning outlet status or applying the auto-markdown fails.
  * @since 1.0.0
  */
 function add_to_outlet( \WC_Product $product ): void {
@@ -479,12 +479,12 @@ function add_to_outlet( \WC_Product $product ): void {
 		try {
 			apply_automatic_markdown( $product );
 		} catch ( \Throwable $e ) {
-			wc_get_logger()->error( 'Automatic markdown could not be applied to the outlet product.' );
+			wc_get_logger()->error( 'Auto-markdown could not be applied to the outlet product.' );
 			// Rollback change.
 			try {
 				remove_from_outlet( $product );
 			} catch ( \Throwable $rollback_error ) {
-				wc_get_logger()->error( 'Outlet product could not be rolled back after automatic markdown failure.' );
+				wc_get_logger()->error( 'Outlet product could not be rolled back after auto-markdown failure.' );
 			}
 			throw $e;
 		}
