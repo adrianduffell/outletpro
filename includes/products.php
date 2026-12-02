@@ -30,8 +30,8 @@ function init_products(): void {
 /**
  * Set and save sale prices using the store's lowest markdown level.
  *
- * Applies the markdown only when it would make the current price lower.
- * Any scheduled sale prices are replaced.
+ * Replaces regular sale prices only when it would make the new price lower.
+ * Replaces existing scheduled sale prices in all cases.
  *
  * @param \WC_Product $product Product to mark down.
  * @throws \RuntimeException If markdown levels or product prices are invalid.
