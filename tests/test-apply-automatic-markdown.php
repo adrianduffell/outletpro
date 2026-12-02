@@ -58,6 +58,26 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$this->assertSame( $to, $saved->get_date_on_sale_to()->getTimestamp() );
 	}
 
+	public function test_clears_sale_dates(): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->set_sale_price( '80' );
+		$product->set_date_on_sale_from( time() - DAY_IN_SECONDS );
+		$product->set_date_on_sale_to( time() + WEEK_IN_SECONDS );
+		$product->save();
+
+		// Act.
+		apply_automatic_markdown( $product );
+
+		// Assert.
+		$saved = wc_get_product( $product->get_id() );
+		$this->assertNull( $saved->get_date_on_sale_from() );
+		$this->assertNull( $saved->get_date_on_sale_to() );
+	}
+
 	public function test_preserves_deeper_variation_discounts_while_marking_down_other_variations(): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
