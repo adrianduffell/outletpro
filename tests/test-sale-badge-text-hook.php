@@ -14,11 +14,30 @@ use function OutletPro\init_products;
 use function OutletPro\init_taxonomies;
 use function OutletPro\set_search_index_facets;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
+use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
 
 class Test_Sale_Badge_Text_Hook extends WP_UnitTestCase {
 
+	public function test_preserves_the_original_label_when_disabled(): void {
+		// Arrange.
+		init_taxonomies();
+		init_products();
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array() );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->set_price( '55' );
+		add_to_outlet( $product );
+
+		// Act.
+		$text = apply_filters( 'woocommerce_sale_badge_text', 'Special offer', $product );
+
+		// Assert.
+		$this->assertSame( 'Special offer', $text );
+	}
+
 	public function test_renders_the_price_label_in_the_sale_badge_block(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		truncate_outlet_search_index_taxonomy();
@@ -49,6 +68,7 @@ class Test_Sale_Badge_Text_Hook extends WP_UnitTestCase {
 
 	public function test_changes_only_native_sale_badge_text_for_outlet_products(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
@@ -76,6 +96,7 @@ class Test_Sale_Badge_Text_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_text_for_non_outlet_products(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		truncate_outlet_search_index_taxonomy();
@@ -93,6 +114,7 @@ class Test_Sale_Badge_Text_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_text_when_outlet_status_cannot_be_determined(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();

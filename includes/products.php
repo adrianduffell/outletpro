@@ -169,28 +169,71 @@ function get_product_price_level( \WC_Product $product ): ?int {
  *
  * @param \WC_Product $product Product displayed by the badge.
  * @return string|null Sale badge label, or null when no label applies.
- * @throws \RuntimeException If the outlet status, product prices, or price tiers cannot be determined.
+ * @throws \RuntimeException If rules are invalid or product information cannot be determined.
  * @internal
  */
 function get_sale_badge_label( \WC_Product $product ): ?string {
+	$rules = get_option( OUTLET_SALE_BADGE_RULES_OPTION, array() );
+	if ( ! is_array( $rules ) ) {
+		throw new \RuntimeException( 'Sale badge rules are invalid.' );
+	}
+	if ( array() === $rules ) {
+		return null;
+	}
 	if ( ! is_outlet( $product ) ) {
 		return null;
 	}
 
-	$level = get_product_price_level( $product );
-	if ( null !== $level && in_array( $level, array_slice( get_price_tiers(), 0, 2 ), true ) ) {
-		$amount = html_entity_decode( wp_strip_all_tags( wc_price( $level, array( 'decimals' => 0 ) ) ), ENT_QUOTES, 'UTF-8' );
-		/* translators: %s: formatted outlet price level, including the currency symbol. */
-		return sprintf( __( 'Under %s', 'outletpro' ), $amount );
+	$discount = null;
+	foreach ( $rules as $rule ) {
+		if ( ! is_string( $rule ) ) {
+			throw new \RuntimeException( 'Sale badge rule is invalid.' );
+		}
+		if ( 1 !== preg_match( '/^(price|markdown)(.*)$/D', $rule, $parts ) ) {
+			throw new \RuntimeException( 'Sale badge rule is invalid.' );
+		}
+		$start = 1;
+		$end   = null;
+		if ( '' !== $parts[2] ) {
+			list( $start, $end ) = parse_range( $parts[2] );
+		}
+		$offset = $start - 1;
+		$length = null === $end ? null : $end - $start + 1;
+		if ( 'price' === $parts[1] ) {
+			$level = get_product_price_level( $product );
+			if ( null === $level ) {
+				continue;
+			}
+			if ( ! in_array( $level, array_slice( get_price_tiers(), $offset, $length ), true ) ) {
+				continue;
+			}
+			$amount = html_entity_decode( wp_strip_all_tags( wc_price( $level, array( 'decimals' => 0 ) ) ), ENT_QUOTES, 'UTF-8' );
+			/* translators: %s: formatted outlet price level, including the currency symbol. */
+			return sprintf( __( 'Under %s', 'outletpro' ), $amount );
+		}
+
+		$discount ??= get_product_markdown_amount( $product );
+		if ( $discount <= 0 ) {
+			continue;
+		}
+		if ( '' !== $parts[2] ) {
+			$levels = array_reverse( get_discount_tiers() );
+			$level  = null;
+			foreach ( $levels as $threshold ) {
+				if ( $discount >= $threshold ) {
+					$level = $threshold;
+					break;
+				}
+			}
+			if ( ! in_array( $level, array_slice( $levels, $offset, $length ), true ) ) {
+				continue;
+			}
+		}
+		/* translators: %s: rounded discount percentage. */
+		return sprintf( __( '%s%% off', 'outletpro' ), $discount );
 	}
 
-	$discount = get_product_markdown_amount( $product );
-	if ( $discount <= 0 ) {
-		return null;
-	}
-
-	/* translators: %s: rounded discount percentage. */
-	return sprintf( __( '%s%% off', 'outletpro' ), $discount );
+	return null;
 }
 
 /**
