@@ -14,11 +14,57 @@ use function OutletPro\init_taxonomies;
 use function OutletPro\seed_outlet_search_index_taxonomy;
 use function OutletPro\seed_outlet_status_taxonomy;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
+use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
+use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 use const OutletPro\OUTLET_SEARCH_INDEX_TAXONOMY;
 use const OutletPro\OUTLET_STATUS_CANONICAL_TERM;
 use const OutletPro\OUTLET_STATUS_TAXONOMY;
 
 class Test_Add_To_Outlet extends WP_UnitTestCase {
+	public function test_uses_pending_prices_without_overwriting_subsequent_manual_edits(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '200' );
+		// Act.
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertSame( '140.00', $product->get_sale_price() );
+		$this->assertSame( '140.00', wc_get_product( $product->get_id() )->get_sale_price() );
+		// Act.
+		$product->set_sale_price( '80' );
+		add_to_outlet( $product );
+		$product->save();
+		// Assert.
+		$this->assertSame( '80', wc_get_product( $product->get_id() )->get_sale_price() );
+	}
+
+	public function test_only_marks_down_new_members_when_enabled(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50, 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$existing = WC_Helper_Product::create_simple_product();
+		$product  = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->save();
+		add_to_outlet( $existing );
+		// Act.
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		add_to_outlet( $existing );
+		add_to_outlet( $product );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertSame( '', wc_get_product( $existing->get_id() )->get_sale_price() );
+		$this->assertSame( '70.00', wc_get_product( $product->get_id() )->get_sale_price() );
+	}
 
 	public function test_throws_exception_when_taxonomy_not_registered(): void {
 		// Arrange.

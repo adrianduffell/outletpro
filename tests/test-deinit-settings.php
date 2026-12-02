@@ -9,6 +9,7 @@
 
 use function OutletPro\deinit_settings;
 use function OutletPro\init_settings;
+use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_BADGE_BG_COLOR_OPTION;
 use const OutletPro\OUTLET_BADGE_BORDER_COLOR_OPTION;
 use const OutletPro\OUTLET_BADGE_BORDER_RADIUS_OPTION;
@@ -34,6 +35,7 @@ class Test_Deinit_Settings extends WP_UnitTestCase {
 			array(
 				OUTLET_PAGE_OPTION,
 				OUTLET_MARKDOWN_LEVELS_OPTION,
+				OUTLET_AUTO_MARKDOWN_OPTION,
 				OUTLET_PRICE_LEVELS_OPTION,
 				OUTLET_SALE_BADGE_RULES_OPTION,
 				OUTLET_BADGE_LABEL_OPTION,

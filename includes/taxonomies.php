@@ -456,9 +456,11 @@ function is_outlet( \WC_Product $product ): bool {
  * Include product in outlet.
  *
  * Schedules a search index update after adding the product.
+ * Applies the lowest markdown to newly added outlet products when automatic markdowns are enabled.
  *
  * @param \WC_Product $product Product to update.
  * @throws \RuntimeException If the outlet status taxonomy does not exist or the term assignment fails.
+ * @throws \RuntimeException If applying the automatic markdown fails.
  * @since 1.0.0
  */
 function add_to_outlet( \WC_Product $product ): void {
@@ -466,10 +468,15 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Outlet status taxonomy does not exist.' );
 	}
 
-	$result = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+	$apply_markdown = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) && ! is_outlet( $product );
+	$result         = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 
 	if ( is_wp_error( $result ) ) {
 		throw new \RuntimeException( 'Failed to assign outlet status term to product.' );
+	}
+
+	if ( $apply_markdown ) {
+		apply_automatic_markdown( $product );
 	}
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );

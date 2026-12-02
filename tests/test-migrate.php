@@ -11,6 +11,7 @@ use function OutletPro\init_taxonomies;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
 use const OutletPro\DB_VERSION;
 use const OutletPro\LEGACY_OUTLET_PAGE_TEMPLATE_OPTION;
+use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 use const OutletPro\OUTLET_PRICE_LEVELS_OPTION;
 use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
@@ -18,6 +19,15 @@ use const OutletPro\PLUGIN_FILE;
 use const OutletPro\SINGLE_PRODUCT_MESSAGE_BLOCK_STYLE_THEME_MOD;
 
 class Test_Migrate extends WP_UnitTestCase {
+	public function test_migrates_automatic_markdowns_as_disabled(): void {
+		// Arrange.
+		update_option( 'outletpro_db_version', '3' );
+		delete_option( OUTLET_AUTO_MARKDOWN_OPTION );
+		// Act.
+		require dirname( PLUGIN_FILE ) . '/migrate.php';
+		// Assert.
+		$this->assertFalse( get_option( OUTLET_AUTO_MARKDOWN_OPTION, null ) );
+	}
 
 	public function test_migrates_sale_badge_rules_to_an_empty_array(): void {
 		// Arrange.
