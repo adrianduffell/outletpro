@@ -457,10 +457,10 @@ function is_outlet( \WC_Product $product ): bool {
  *
  * Schedules a search index update after adding the product.
  * Applies the lowest markdown to newly added outlet products when automatic markdowns are enabled.
+ * Attempts to restore outlet membership before rethrowing automatic markdown failures.
  *
  * @param \WC_Product $product Product to update.
- * @throws \RuntimeException If the outlet status taxonomy does not exist or the term assignment fails.
- * @throws \RuntimeException If applying the automatic markdown fails.
+ * @throws \RuntimeException If assigning outlet status or applying the automatic markdown fails.
  * @since 1.0.0
  */
 function add_to_outlet( \WC_Product $product ): void {
@@ -476,7 +476,18 @@ function add_to_outlet( \WC_Product $product ): void {
 	}
 
 	if ( $apply_markdown ) {
-		apply_automatic_markdown( $product );
+		try {
+			apply_automatic_markdown( $product );
+		} catch ( \Throwable $e ) {
+			wc_get_logger()->error( 'Automatic markdown could not be applied to the outlet product.' );
+			// Rollback change.
+			try {
+				remove_from_outlet( $product );
+			} catch ( \Throwable $rollback_error ) {
+				wc_get_logger()->error( 'Outlet product could not be rolled back after automatic markdown failure.' );
+			}
+			throw $e;
+		}
 	}
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );
