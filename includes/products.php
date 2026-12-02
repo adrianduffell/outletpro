@@ -84,6 +84,24 @@ function get_markdown_amount( \WC_Product $product ): int {
 }
 
 /**
+ * Return the product's price level.
+ *
+ * @param \WC_Product $product Product to get the price level for.
+ * @return int|null Assigned price level, or null when no level is assigned.
+ * @throws \RuntimeException If the price levels cannot be retrieved.
+ * @internal
+ */
+function get_price_level( \WC_Product $product ): ?int {
+	foreach ( get_price_tiers() as $level ) {
+		if ( has_term( 'outlet-price-' . $level, OUTLET_SEARCH_INDEX_TAXONOMY, $product->get_id() ) ) {
+			return $level;
+		}
+	}
+
+	return null;
+}
+
+/**
  * Schedule re-indexing a product’s search facets after it is saved.
  *
  * Fired by `woocommerce_after_product_object_save`.
