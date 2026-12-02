@@ -48,6 +48,23 @@ class Test_Get_Product_Price_Level extends WP_UnitTestCase {
 		$this->assertNull( $level );
 	}
 
+	public function test_returns_null_for_an_unsaved_product(): void {
+		// Arrange.
+		init_taxonomies();
+		truncate_outlet_search_index_taxonomy();
+		batch_price_tiers( array( 25, 50 ) );
+		$saved_product = WC_Helper_Product::create_simple_product();
+		set_search_index_facets( $saved_product, 25, null );
+		$GLOBALS['post'] = get_post( $saved_product->get_id() );
+		$product         = new WC_Product_Simple();
+
+		// Act.
+		$level = get_product_price_level( $product );
+
+		// Assert.
+		$this->assertNull( $level );
+	}
+
 	public function test_throws_when_the_search_index_taxonomy_is_missing(): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();

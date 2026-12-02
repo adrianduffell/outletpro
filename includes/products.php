@@ -92,6 +92,10 @@ function get_markdown_amount( \WC_Product $product ): int {
  * @internal
  */
 function get_product_price_level( \WC_Product $product ): ?int {
+	if ( 0 === $product->get_id() ) {
+		return null;
+	}
+
 	foreach ( get_price_tiers() as $level ) {
 		if ( has_term( 'outlet-price-' . $level, OUTLET_SEARCH_INDEX_TAXONOMY, $product->get_id() ) ) {
 			return $level;
