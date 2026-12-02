@@ -105,11 +105,12 @@ test( 'views the products', async ( { page } ) => {
 			exact: true,
 		} )
 	).toBeVisible();
-	await expect(
-		page
-			.getByRole( 'toolbar', { name: 'Page actions' } )
-			.getByRole( 'button', { name: 'Save', exact: true } )
-	).toBeDisabled();
+	const action = page
+		.getByRole( 'toolbar', { name: 'Page actions' } )
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
+	await expect( action ).toHaveCount( 1 );
+	await expect( action ).toHaveText( 'Publish' );
+	await expect( action ).toBeEnabled();
 } );
 
 test( 'displays outlet products only', async ( { page } ) => {
@@ -184,7 +185,7 @@ test( 'includes an outlet product', async ( { page } ) => {
 	await expect(
 		page
 			.getByRole( 'toolbar', { name: 'Page actions' } )
-			.getByRole( 'button', { name: 'Save', exact: true } )
+			.getByRole( 'button', { name: /^(Save|Publish)$/ } )
 	).toBeEnabled();
 } );
 
@@ -205,7 +206,7 @@ test( 'removes an outlet product', async ( { page } ) => {
 	await expect(
 		page
 			.getByRole( 'toolbar', { name: 'Page actions' } )
-			.getByRole( 'button', { name: 'Save', exact: true } )
+			.getByRole( 'button', { name: /^(Save|Publish)$/ } )
 	).toBeEnabled();
 } );
 
@@ -243,7 +244,7 @@ test( 'changes the outlet slug', async ( { page } ) => {
 	await expect(
 		page
 			.getByRole( 'toolbar', { name: 'Page actions' } )
-			.getByRole( 'button', { name: 'Save', exact: true } )
+			.getByRole( 'button', { name: /^(Save|Publish)$/ } )
 	).toBeEnabled();
 } );
 
@@ -251,7 +252,7 @@ test( 'cancels saving without losing changes', async ( { page } ) => {
 	// Arrange.
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -262,27 +263,24 @@ test( 'cancels saving without losing changes', async ( { page } ) => {
 		await save.click();
 		// Assert.
 		await expect( review ).toBeVisible();
-		for ( const name of [ 'Save', 'Publish' ] ) {
-			const action = page
-				.getByRole( 'toolbar', { name: 'Page actions' } )
-				.getByRole( 'button', { name, exact: true } );
-			await expect
-				.poll( () =>
-					action.evaluate( ( button ) => {
-						const {
-							x,
-							y,
-							width: w,
-							height,
-						} = button.getBoundingClientRect();
-						return document
-							.elementFromPoint( x + w / 2, y + height / 2 )
-							?.closest( '#outletpro-editor-sidebar' )
-							?.getAttribute( 'aria-label' );
-					} )
-				)
-				.toBe( 'Review changes' );
-		}
+		await expect( save ).toHaveCount( 1 );
+		await expect( save ).toHaveText( 'Publish' );
+		await expect
+			.poll( () =>
+				save.evaluate( ( button ) => {
+					const {
+						x,
+						y,
+						width: w,
+						height,
+					} = button.getBoundingClientRect();
+					return document
+						.elementFromPoint( x + w / 2, y + height / 2 )
+						?.closest( '#outletpro-editor-sidebar' )
+						?.getAttribute( 'aria-label' );
+				} )
+			)
+			.toBe( 'Review changes' );
 		await page.screenshot( {
 			path: test.info().outputPath( `review-${ width }.png` ),
 		} );
@@ -309,7 +307,7 @@ test( 'saves selected changes', async ( { page } ) => {
 	// Arrange.
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -342,6 +340,7 @@ test( 'saves selected changes', async ( { page } ) => {
 	await expect(
 		page.getByRole( 'button', { name: slug, exact: true } )
 	).toHaveText( slug );
+	await expect( save ).toHaveText( 'Publish' );
 	await expect( save ).toBeEnabled();
 } );
 
@@ -349,7 +348,7 @@ test( 'saves', async ( { page } ) => {
 	// Arrange.
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -429,11 +428,18 @@ test( 'sorts products by name', async ( { page } ) => {
 	);
 } );
 
-test( 'publishes the outlet page', async ( { page } ) => {
+test( 'publishes the outlet page', async ( { page, requestUtils } ) => {
 	// Arrange.
+	const pageId = new URL( page.url() ).searchParams.get( 'post' );
+	await requestUtils.rest( {
+		method: 'POST',
+		path: `/wp/v2/pages/${ pageId }`,
+		data: { status: 'draft' },
+	} );
+	await page.reload();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -445,6 +451,8 @@ test( 'publishes the outlet page', async ( { page } ) => {
 	await review.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	// Assert.
 	await expect( save ).not.toHaveClass( /is-busy/ );
+	await expect( save ).toHaveCount( 1 );
+	await expect( save ).toHaveText( 'Save' );
 	await expect( save ).toBeDisabled();
 	await expect(
 		page
@@ -463,7 +471,7 @@ test( 'unpublishes the outlet page', async ( { page } ) => {
 	} );
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	// Act.
 	await sidebar
 		.getByRole( 'button', { name: 'Published', exact: true } )
@@ -474,11 +482,15 @@ test( 'unpublishes the outlet page', async ( { page } ) => {
 	await draft.check();
 	await expect( review ).toHaveCount( 0 );
 	await draft.press( 'Escape' );
+	await expect( save ).toHaveCount( 1 );
+	await expect( save ).toHaveText( 'Save' );
 	await save.click();
 	await review.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	// Assert.
 	await expect( save ).not.toHaveClass( /is-busy/ );
-	await expect( save ).toBeDisabled();
+	await expect( save ).toHaveCount( 1 );
+	await expect( save ).toHaveText( 'Publish' );
+	await expect( save ).toBeEnabled();
 	await expect( sidebar.getByText( 'Draft', { exact: true } ) ).toBeVisible();
 } );
 
@@ -513,7 +525,7 @@ test( 'adds a markdown level', async ( { page } ) => {
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -555,7 +567,7 @@ test( 'edits a markdown level', async ( { page } ) => {
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -608,7 +620,7 @@ test( 'deletes a markdown level', async ( { page } ) => {
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -655,7 +667,7 @@ test( 'adds a price level', async ( { page, requestUtils } ) => {
 	const levels = prices.getByRole( 'button', { name: /^Under / } );
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -686,7 +698,7 @@ test( 'edits a price level', async ( { page, requestUtils } ) => {
 		.getByRole( 'button', { name: /^Under / } );
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -722,7 +734,7 @@ test( 'removes a price level', async ( { page, requestUtils } ) => {
 		await requestUtils.rest( { path: '/wp/v2/settings' } );
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -756,7 +768,7 @@ test( 'edits and saves global badge settings from the Badge tab', async ( {
 	const settings = await requestUtils.rest( { path: '/wp/v2/settings' } );
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
@@ -852,7 +864,7 @@ test( 'updates the outlet message', async ( { page, requestUtils } ) => {
 	}
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
-		.getByRole( 'button', { name: 'Save', exact: true } );
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
 	const review = page.getByRole( 'dialog', {
 		name: 'Are you ready to save?',
 	} );
