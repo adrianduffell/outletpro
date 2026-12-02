@@ -14,11 +14,32 @@ use function OutletPro\init_products;
 use function OutletPro\init_taxonomies;
 use function OutletPro\set_search_index_facets;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
+use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
 
 class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
+	public function test_preserves_the_original_markup_when_disabled(): void {
+		// Arrange.
+		init_taxonomies();
+		init_products();
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array() );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->set_price( '55' );
+		add_to_outlet( $product );
+		$post = get_post( $product->get_id() );
+		$html = '<span class="onsale custom" data-label="Sale!">Special offer</span>';
+
+		// Act.
+		$result = apply_filters( 'woocommerce_sale_flash', $html, $post, $product );
+
+		// Assert.
+		$this->assertSame( $html, $result );
+	}
+
 	public function test_changes_only_the_text_in_the_native_classic_sale_badge(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
@@ -40,6 +61,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_custom_badge_classes_and_attributes(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		truncate_outlet_search_index_taxonomy();
@@ -64,6 +86,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_sale_badges_for_non_outlet_products(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
@@ -82,6 +105,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_markup_when_outlet_status_cannot_be_determined(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
 		$post    = get_post( $product->get_id() );
@@ -101,6 +125,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 	 */
 	public function test_updates_only_safe_sale_badge_text( string $html, string $expected ): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
@@ -160,6 +185,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
 	public function test_escapes_translated_label_text(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
@@ -178,6 +204,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 
 	public function test_preserves_markup_when_the_translated_label_is_empty(): void {
 		// Arrange.
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );
 		init_taxonomies();
 		init_products();
 		$product = WC_Helper_Product::create_simple_product();
