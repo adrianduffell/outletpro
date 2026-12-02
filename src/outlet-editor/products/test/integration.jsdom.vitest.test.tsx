@@ -35,7 +35,7 @@ test( 'includes product edits in native review and saves only selected products'
 		id: 39,
 		title: { raw: 'Outlet' },
 		slug: 'outlet',
-		status: 'draft',
+		status: 'publish',
 		link: '/outlet/',
 	};
 	let products = [

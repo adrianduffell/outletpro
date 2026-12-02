@@ -69,6 +69,13 @@ export default function OutletEditor( {
 		null
 	);
 	const state = { busy, disabled: busy };
+	const savingDraft =
+		details.status === 'draft' && details.page?.status !== 'draft';
+	const publishing =
+		details.page !== null &&
+		details.page.status !== 'publish' &&
+		config.canPublish &&
+		! savingDraft;
 	useEffect( () => {
 		if ( reviewing ) {
 			return;
@@ -241,33 +248,27 @@ export default function OutletEditor( {
 				</>
 			}
 			actions={
-				<>
-					<Button
-						variant="primary"
-						size="compact"
-						disabled={ details.page === null || busy || ! isDirty }
-						isBusy={ busy }
-						onClick={ ( event: MouseEvent< HTMLButtonElement > ) =>
-							review( undefined, event.currentTarget )
-						}
-					>
-						{ __( 'Save', 'outletpro' ) }
-					</Button>
-					{ details.page !== null &&
-						details.status !== 'publish' &&
-						config.canPublish && (
-							<Button
-								variant="secondary"
-								size="compact"
-								disabled={ busy }
-								onClick={ (
-									event: MouseEvent< HTMLButtonElement >
-								) => review( 'publish', event.currentTarget ) }
-							>
-								{ __( 'Publish', 'outletpro' ) }
-							</Button>
-						) }
-				</>
+				<Button
+					variant="primary"
+					size="compact"
+					disabled={
+						details.page === null ||
+						!! details.error ||
+						busy ||
+						( ! publishing && ! isDirty )
+					}
+					isBusy={ busy }
+					onClick={ ( event: MouseEvent< HTMLButtonElement > ) =>
+						review(
+							publishing ? 'publish' : undefined,
+							event.currentTarget
+						)
+					}
+				>
+					{ publishing
+						? __( 'Publish', 'outletpro' )
+						: __( 'Save', 'outletpro' ) }
+				</Button>
 			}
 			review={
 				reviewing ? (

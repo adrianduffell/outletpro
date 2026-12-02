@@ -41,7 +41,7 @@ function page() {
 		id: 39,
 		title: { raw: 'Outlet' },
 		slug: 'outlet',
-		status: 'draft',
+		status: 'publish',
 		link: '/outlet/',
 	};
 }
@@ -185,8 +185,8 @@ test.each( cases )( 'saves $kind edits', async ( level ) => {
 		view.getByRole( 'button', { name: 'Rename page' } )
 	).toBeDisabled();
 	expect( view.getByRole( 'button', { name: 'outlet' } ) ).toBeDisabled();
-	expect( view.getByRole( 'button', { name: 'Draft' } ) ).toBeDisabled();
-	expect( view.getByRole( 'button', { name: 'Publish' } ) ).toBeDisabled();
+	expect( view.getByRole( 'button', { name: 'Published' } ) ).toBeDisabled();
+	expect( view.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
 	await act( async () => {
 		if ( completion.resolve === undefined ) {
 			throw new Error( 'The pending save could not be completed.' );
