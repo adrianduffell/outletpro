@@ -20,6 +20,7 @@ export function createEditorRegistry( settings?: Record< string, unknown > ) {
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const { registry, wrapper } = createSettingsRegistry( settings, {
 		outletpro_markdown_levels: 'Markdown Levels',
+		outletpro_auto_markdown: 'Automatically markdown new outlet products',
 		outletpro_price_levels: 'Price Levels',
 	} );
 	registry.register( commandsStore );

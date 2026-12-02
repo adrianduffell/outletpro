@@ -4,10 +4,21 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
+import { ToggleControl } from '@wordpress/components';
 import LevelsPanel, { type LevelsProps } from './LevelsPanel';
 import { formatPrice } from './currency';
 
-export function MarkdownLevels( props: LevelsProps ) {
+export function MarkdownLevels( {
+	autoMarkdown,
+	onAutoMarkdownChange,
+	...props
+}: LevelsProps & {
+	autoMarkdown?: boolean;
+	onAutoMarkdownChange?: ( value: boolean ) => void;
+} ) {
+	const lowestLevel = props.levels?.length
+		? Math.min( ...props.levels )
+		: null;
 	return (
 		<section aria-label={ __( 'Markdown Levels', 'outletpro' ) }>
 			<LevelsPanel
@@ -38,7 +49,36 @@ export function MarkdownLevels( props: LevelsProps ) {
 						level
 					)
 				}
-			/>
+			>
+				{ onAutoMarkdownChange && (
+					<ToggleControl
+						className="outletpro-auto-markdown"
+						label={ __(
+							'Automatically markdown new outlet products.',
+							'outletpro'
+						) }
+						checked={ autoMarkdown ?? false }
+						onChange={ onAutoMarkdownChange }
+						disabled={ props.disabled }
+						__nextHasNoMarginBottom
+						help={
+							lowestLevel === null
+								? __(
+										'Add a markdown level to apply automatic markdowns.',
+										'outletpro'
+									)
+								: sprintf(
+										/* translators: %d: lowest markdown percentage. */
+										__(
+											'Applies a sale price of %d%% off the regular price when outlet products are created.',
+											'outletpro'
+										),
+										lowestLevel
+									)
+						}
+					/>
+				) }
+			</LevelsPanel>
 		</section>
 	);
 }

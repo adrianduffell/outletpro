@@ -28,6 +28,63 @@ function init_products(): void {
 }
 
 /**
+ * Set and save sale prices using the store's lowest markdown level.
+ *
+ * @param \WC_Product $product Product to mark down.
+ * @throws \RuntimeException If markdown levels or product prices are invalid.
+ * @internal
+ */
+function apply_automatic_markdown( \WC_Product $product ): void {
+	$levels = get_option( OUTLET_MARKDOWN_LEVELS_OPTION, array() );
+	if ( ! is_array( $levels ) ) {
+		throw new \RuntimeException( 'Markdown levels are invalid.' );
+	}
+	if ( array() === $levels ) {
+		return;
+	}
+	foreach ( $levels as $level ) {
+		if ( ! is_int( $level ) ) {
+			throw new \RuntimeException( 'Markdown level must be an integer.' );
+		}
+		if ( $level < 1 ) {
+			throw new \RuntimeException( 'Markdown level is below the allowed range.' );
+		}
+		if ( $level > 100 ) {
+			throw new \RuntimeException( 'Markdown level exceeds the allowed range.' );
+		}
+	}
+	if ( $product instanceof \WC_Product_Variable ) {
+		foreach ( $product->get_children() as $child_id ) {
+			$child = wc_get_product( $child_id );
+			if ( ! $child ) {
+				throw new \RuntimeException( 'Outlet variation could not be retrieved.' );
+			}
+			apply_automatic_markdown( $child );
+		}
+		\WC_Product_Variable::sync( $product );
+		return;
+	}
+	$regular_price = $product->get_regular_price( 'edit' );
+	if ( '' === $regular_price ) {
+		return;
+	}
+	if ( ! is_numeric( $regular_price ) ) {
+		throw new \RuntimeException( 'Outlet product regular price is invalid.' );
+	}
+	if ( $regular_price <= 0 ) {
+		return;
+	}
+	$sale_price = $regular_price * ( 100 - min( $levels ) ) / 100;
+	if ( ! is_finite( $sale_price ) ) {
+		throw new \RuntimeException( 'Outlet product sale price is invalid.' );
+	}
+	$product->set_sale_price( wc_format_decimal( $sale_price, wc_get_price_decimals() ) );
+	$product->set_date_on_sale_from( null );
+	$product->set_date_on_sale_to( null );
+	$product->save();
+}
+
+/**
  * Return the percentage markdown (rounded) for a product.
  *
  * Variable products must have the same markdown for all variations to return a markdown.

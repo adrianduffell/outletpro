@@ -11,14 +11,156 @@ use function OutletPro\add_to_outlet;
 use function OutletPro\deinit_taxonomies;
 use function OutletPro\init_products;
 use function OutletPro\init_taxonomies;
+use function OutletPro\is_outlet;
 use function OutletPro\seed_outlet_search_index_taxonomy;
 use function OutletPro\seed_outlet_status_taxonomy;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
+use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
+use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 use const OutletPro\OUTLET_SEARCH_INDEX_TAXONOMY;
 use const OutletPro\OUTLET_STATUS_CANONICAL_TERM;
 use const OutletPro\OUTLET_STATUS_TAXONOMY;
 
 class Test_Add_To_Outlet extends WP_UnitTestCase {
+	public function test_preserves_the_markdown_exception_when_membership_restoration_throws(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		$product          = WC_Helper_Product::create_simple_product();
+		$rollback_failure = static function (): void {
+			throw new Error( 'Simulated membership restoration failure.' );
+		};
+		add_action( 'delete_term_relationships', $rollback_failure );
+		// Expect.
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Markdown level exceeds the allowed range.' );
+		// Act.
+		try {
+			add_to_outlet( $product );
+		} finally {
+			remove_action( 'delete_term_relationships', $rollback_failure );
+		}
+	}
+
+	public function test_restores_membership_and_allows_retry_after_invalid_markdown_settings(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->save();
+		$failure = null;
+		// Act.
+		try {
+			add_to_outlet( $product );
+		} catch ( RuntimeException $e ) {
+			$failure = $e;
+		}
+		// Assert.
+		$this->assertInstanceOf( RuntimeException::class, $failure );
+		$this->assertSame( 'Markdown level exceeds the allowed range.', $failure->getMessage() );
+		$this->assertFalse( is_outlet( $product ) );
+		$this->assertSame( '', wc_get_product( $product->get_id() )->get_sale_price( 'edit' ) );
+		$this->assertTrue( as_has_scheduled_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' ) );
+		// Act.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertTrue( is_outlet( $product ) );
+		$this->assertSame( '70.00', wc_get_product( $product->get_id() )->get_sale_price( 'edit' ) );
+	}
+
+	public function test_restores_membership_and_retries_partially_saved_variations(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_variation_product();
+		$first   = wc_get_product( $product->get_children()[0] );
+		$second  = wc_get_product( $product->get_children()[1] );
+		$first->set_regular_price( '100' );
+		$first->save();
+		$second->set_regular_price( '200' );
+		$second->save();
+		$failure      = new Error( 'Simulated variation save failure.' );
+		$save_failure = static function ( WC_Product $saving_product ) use ( $second, $failure ): void {
+			if ( $saving_product->get_id() === $second->get_id() ) {
+				throw $failure;
+			}
+		};
+		add_action( 'woocommerce_before_product_object_save', $save_failure );
+		$caught_failure = null;
+		// Act.
+		try {
+			add_to_outlet( $product );
+		} catch ( Throwable $e ) {
+			$caught_failure = $e;
+		}
+		remove_action( 'woocommerce_before_product_object_save', $save_failure );
+		// Assert.
+		$this->assertSame( $failure, $caught_failure );
+		$this->assertFalse( is_outlet( $product ) );
+		$this->assertSame( '70.00', wc_get_product( $first->get_id() )->get_sale_price( 'edit' ) );
+		$this->assertSame( '', wc_get_product( $second->get_id() )->get_sale_price( 'edit' ) );
+		// Act.
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertTrue( is_outlet( $product ) );
+		$this->assertSame( '70.00', wc_get_product( $first->get_id() )->get_sale_price( 'edit' ) );
+		$this->assertSame( '140.00', wc_get_product( $second->get_id() )->get_sale_price( 'edit' ) );
+	}
+
+	public function test_uses_pending_prices_without_overwriting_subsequent_manual_edits(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '200' );
+		// Act.
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertSame( '140.00', $product->get_sale_price() );
+		$this->assertSame( '140.00', wc_get_product( $product->get_id() )->get_sale_price() );
+		// Act.
+		$product->set_sale_price( '80' );
+		add_to_outlet( $product );
+		$product->save();
+		// Assert.
+		$this->assertSame( '80', wc_get_product( $product->get_id() )->get_sale_price() );
+	}
+
+	public function test_only_marks_down_new_members_when_enabled(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50, 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$existing = WC_Helper_Product::create_simple_product();
+		$product  = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->save();
+		add_to_outlet( $existing );
+		// Act.
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		add_to_outlet( $existing );
+		add_to_outlet( $product );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
+		add_to_outlet( $product );
+		// Assert.
+		$this->assertSame( '', wc_get_product( $existing->get_id() )->get_sale_price() );
+		$this->assertSame( '70.00', wc_get_product( $product->get_id() )->get_sale_price() );
+	}
 
 	public function test_throws_exception_when_taxonomy_not_registered(): void {
 		// Arrange.

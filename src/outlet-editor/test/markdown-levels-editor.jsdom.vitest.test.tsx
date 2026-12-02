@@ -11,6 +11,7 @@ import {
 	within,
 } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
+import { store as coreStore } from '@wordpress/core-data';
 import { expect, test, vi } from 'vitest';
 import OutletEditor from '../OutletEditor';
 import { createEditorRegistry } from '../test-utils';
@@ -199,4 +200,68 @@ test.each( cases )( 'saves $kind edits', async ( level ) => {
 		).toHaveFocus()
 	);
 	expect( view.getByRole( 'button', { name: level.after } ) ).toBeEnabled();
+} );
+
+test( 'saves auto-markdowns with help reflecting the lowest edited level', async () => {
+	// Arrange.
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn( () => ( {
+			matches: true,
+			addListener: vi.fn(),
+			removeListener: vi.fn(),
+		} ) )
+	);
+	vi.mocked( apiFetch )
+		.mockReset()
+		.mockResolvedValueOnce( new Response( JSON.stringify( page() ) ) )
+		.mockResolvedValueOnce( {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 40, 70 ],
+		} );
+	const { registry, wrapper } = createEditorRegistry( {
+		outletpro_markdown_levels: [ 70, 30 ],
+	} );
+	const view = render(
+		<OutletEditor config={ { pageId: 39, canPublish: true } } />,
+		{ wrapper }
+	);
+	await view.findByRole( 'button', { name: 'outlet' } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Markdown Levels' } ) );
+	const toggle = view.getByRole( 'checkbox', {
+		name: 'Automatically markdown new outlet products.',
+	} );
+	expect( toggle ).not.toBeChecked();
+	expect( toggle ).toHaveAccessibleDescription(
+		'Applies a sale price of 30% off the regular price when outlet products are created.'
+	);
+	// Act.
+	fireEvent.click( toggle );
+	fireEvent.click( view.getByRole( 'button', { name: '30% off' } ) );
+	fireEvent.change( view.getByRole( 'spinbutton' ), {
+		target: { value: '40' },
+	} );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect( toggle ).toBeChecked();
+	expect( toggle ).toHaveAccessibleDescription(
+		'Applies a sale price of 40% off the regular price when outlet products are created.'
+	);
+	// Act.
+	fireEvent.click(
+		within(
+			view.getByRole( 'toolbar', { name: 'Page actions' } )
+		).getByRole( 'button', { name: 'Save' } )
+	);
+	fireEvent.click(
+		within(
+			view.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+		).getByRole( 'button', { name: 'Save' } )
+	);
+	// Assert.
+	await waitFor( () =>
+		expect(
+			registry.select( coreStore ).getEntityRecord( 'root', 'site' )
+		).toMatchObject( { outletpro_auto_markdown: true } )
+	);
 } );
