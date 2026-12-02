@@ -4,6 +4,7 @@
  */
 
 import useStringEntityProp from '../use-string-entity-prop';
+import { useEntityProp } from '@wordpress/core-data';
 import useUnsignedIntegerEntityProp from '../use-unsigned-integer-entity-prop';
 import useArrayUnsignedIntegersEntityProp from './use-array-unsigned-integers-entity-prop';
 
@@ -34,6 +35,8 @@ export type Settings = {
 	setMarkdownLevels: ( value: number[] | undefined ) => void;
 	priceLevels: number[] | undefined;
 	setPriceLevels: ( value: number[] | undefined ) => void;
+	saleBadgeRules: string[] | undefined;
+	setSaleBadgeRules: ( value: string[] ) => void;
 };
 
 const useSettings = (): Settings => {
@@ -72,6 +75,23 @@ const useSettings = (): Settings => {
 	const [ priceLevels, setPriceLevels ] = useArrayUnsignedIntegersEntityProp(
 		'outletpro_price_levels'
 	);
+	const [ rules, setRules ] = useEntityProp(
+		'root',
+		'site',
+		'outletpro_sales_badge_rules'
+	);
+	if ( rules !== undefined && rules !== null ) {
+		if ( ! Array.isArray( rules ) ) {
+			throw new Error( 'Sale badge rules must be an array.' );
+		}
+		for ( const rule of rules ) {
+			if ( typeof rule !== 'string' ) {
+				throw new Error( 'Sale badge rule must be a string.' );
+			}
+		}
+	}
+	const saleBadgeRules: string[] | undefined =
+		rules === null ? undefined : rules;
 
 	return {
 		label,
@@ -100,6 +120,8 @@ const useSettings = (): Settings => {
 		setMarkdownLevels,
 		priceLevels,
 		setPriceLevels,
+		saleBadgeRules,
+		setSaleBadgeRules: ( value ) => setRules( value ),
 	};
 };
 

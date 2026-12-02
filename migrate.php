@@ -56,4 +56,8 @@ if ( version_compare( get_option( 'outletpro_db_version', '1' ), '3', '<' ) ) {
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30, 50, 70 ) );
 }
 
+if ( version_compare( get_option( 'outletpro_db_version', '1' ), '4', '<' ) ) {
+	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array() );
+}
+
 update_option( 'outletpro_db_version', DB_VERSION, true );

@@ -40,6 +40,20 @@ const OUTLET_MARKDOWN_LEVELS_OPTION = 'outletpro_markdown_levels';
 const OUTLET_PRICE_LEVELS_OPTION = 'outletpro_price_levels';
 
 /**
+ * WordPress option key used to store sale badge rules in priority order.
+ *
+ * Allowed rules:
+ *
+ * - discount, for discount levels
+ * - price, for price levels
+ *
+ * A range may be used with the notation [a..n] to select a slice of the set. For example price[1..2].
+ *
+ * @internal
+ */
+const OUTLET_SALE_BADGE_RULES_OPTION = 'outletpro_sales_badge_rules';
+
+/**
  * WordPress option key used to enable the legacy outlet page template.
  *
  * @internal
@@ -229,6 +243,7 @@ function init_settings(): void {
 	register_outlet_page_setting();
 	register_outlet_markdown_levels_setting();
 	register_outlet_price_levels_setting();
+	register_outlet_sale_badge_rules_setting();
 	register_outlet_badge_label_setting();
 	register_outlet_badge_text_color_setting();
 	register_outlet_badge_bg_color_setting();
@@ -264,6 +279,7 @@ function deinit_settings(): void {
 	unregister_setting( 'outletpro', OUTLET_PAGE_OPTION );
 	unregister_setting( 'outletpro', OUTLET_MARKDOWN_LEVELS_OPTION );
 	unregister_setting( 'outletpro', OUTLET_PRICE_LEVELS_OPTION );
+	unregister_setting( 'outletpro', OUTLET_SALE_BADGE_RULES_OPTION );
 	unregister_setting( 'outletpro', OUTLET_BADGE_LABEL_OPTION );
 	unregister_setting( 'outletpro', OUTLET_BADGE_TEXT_COLOR_OPTION );
 	unregister_setting( 'outletpro', OUTLET_BADGE_BG_COLOR_OPTION );
@@ -332,6 +348,33 @@ function seed_settings(): void {
 	add_option( OUTLET_MESSAGE_OPTION, get_default_outlet_message() );
 	add_option( OUTLET_PRICE_LEVELS_OPTION, get_default_outlet_price_levels() ?? array( 10, 25, 50, 100 ) );
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, DEFAULT_DISCOUNT_TIERS );
+	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price[1..2]', 'markdown' ) );
+}
+
+/**
+ * Register the sale badge rules setting.
+ *
+ * @internal
+ */
+function register_outlet_sale_badge_rules_setting(): void {
+	register_setting(
+		'outletpro',
+		OUTLET_SALE_BADGE_RULES_OPTION,
+		array(
+			'type'         => 'array',
+			'default'      => array(),
+			'show_in_rest' => array(
+				'schema' => array(
+					'title' => __( 'Sale badge rules', 'outletpro' ),
+					'type'  => 'array',
+					'items' => array(
+						'type'    => 'string',
+						'pattern' => '^(price|markdown)(\[[1-9][0-9]*(\.\.([1-9][0-9]*)?)?\])?$',
+					),
+				),
+			),
+		)
+	);
 }
 
 /**
