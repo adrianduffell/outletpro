@@ -21,6 +21,7 @@ export function createEditorRegistry( settings?: Record< string, unknown > ) {
 	const { registry, wrapper } = createSettingsRegistry( settings, {
 		outletpro_markdown_levels: 'Markdown Levels',
 		outletpro_price_levels: 'Price Levels',
+		outletpro_sales_badge_rules: 'Sale badge rules',
 	} );
 	registry.register( commandsStore );
 	registry.register( blockEditorStore );

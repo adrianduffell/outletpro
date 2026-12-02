@@ -7,9 +7,12 @@ import type { MouseEvent } from 'react';
 import {
 	Button,
 	DropdownMenu,
+	Flex,
 	Notice,
 	PanelBody,
+	SelectControl,
 	Spinner,
+	ToggleControl,
 } from '@wordpress/components';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { moreVertical, plus, tag } from '@wordpress/icons';
@@ -22,6 +25,10 @@ export type LevelsProps = {
 	error: string;
 	onChange: ( levels: number[] ) => void;
 	disabled: boolean;
+	displayInSaleBadge?: boolean;
+	onDisplayInSaleBadgeChange?: ( enabled: boolean ) => void;
+	maximumSaleBadgeLevel?: number;
+	onMaximumSaleBadgeLevelChange?: ( level: number ) => void;
 };
 
 export default function LevelsPanel( {
@@ -29,6 +36,10 @@ export default function LevelsPanel( {
 	error,
 	onChange,
 	disabled,
+	displayInSaleBadge,
+	onDisplayInSaleBadgeChange,
+	maximumSaleBadgeLevel,
+	onMaximumSaleBadgeLevelChange,
 	labels,
 	formatLevel,
 	formatRemoveLabel,
@@ -164,6 +175,69 @@ export default function LevelsPanel( {
 							} );
 						} }
 					/>
+					{ onDisplayInSaleBadgeChange && (
+						<Flex
+							className="outletpro-levels-sale-badge"
+							direction="column"
+							align="stretch"
+							gap={ 3 }
+						>
+							{ displayInSaleBadge === undefined ? (
+								<Spinner />
+							) : (
+								<ToggleControl
+									__nextHasNoMarginBottom
+									label={ __(
+										'Display in sale badge',
+										'outletpro'
+									) }
+									checked={ displayInSaleBadge }
+									onChange={ onDisplayInSaleBadgeChange }
+									disabled={ disabled }
+								/>
+							) }
+							{ onMaximumSaleBadgeLevelChange &&
+								maximumSaleBadgeLevel !== undefined && (
+									<SelectControl
+										__nextHasNoMarginBottom
+										label={ __(
+											'Sale badge maximum',
+											'outletpro'
+										) }
+										value={ String(
+											maximumSaleBadgeLevel
+										) }
+										options={ levels.map( ( level ) => ( {
+											label: formatLevel( level ),
+											value: String( level ),
+										} ) ) }
+										disabled={
+											disabled ||
+											displayInSaleBadge !== true ||
+											levels.length === 0
+										}
+										onChange={ ( value ) => {
+											const selected = levels.find(
+												( level ) =>
+													String( level ) === value
+											);
+											if ( selected === undefined ) {
+												throw new Error(
+													'Sale badge maximum price level is invalid.'
+												);
+											}
+											onMaximumSaleBadgeLevelChange(
+												selected
+											);
+										} }
+										help={ __(
+											'The markdown level will be displayed when the price is above this level.',
+											'outletpro'
+										) }
+									/>
+								) }
+						</Flex>
+					) }
 				</>
 			) }
 			{ editing !== null && levels !== null && (
