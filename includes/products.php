@@ -64,7 +64,7 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 		\WC_Product_Variable::sync( $product );
 		return;
 	}
-	$regular_price = $product->get_regular_price();
+	$regular_price = $product->get_regular_price( 'edit' );
 	if ( '' === $regular_price ) {
 		return;
 	}
