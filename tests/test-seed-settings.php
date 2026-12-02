@@ -8,6 +8,7 @@
  */
 
 use function OutletPro\seed_settings;
+use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_BADGE_BG_COLOR_OPTION;
 use const OutletPro\OUTLET_BADGE_BORDER_COLOR_OPTION;
 use const OutletPro\OUTLET_BADGE_BORDER_RADIUS_OPTION;
@@ -24,6 +25,17 @@ use const OutletPro\OUTLET_PRICE_LEVELS_OPTION;
 use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
 
 class Test_Seed_Settings extends WP_UnitTestCase {
+
+	public function test_seeds_automatic_markdowns_as_enabled(): void {
+		// Arrange.
+		delete_option( OUTLET_AUTO_MARKDOWN_OPTION );
+
+		// Act.
+		seed_settings();
+
+		// Assert.
+		$this->assertSame( '1', get_option( OUTLET_AUTO_MARKDOWN_OPTION ) );
+	}
 
 	public function test_seeds_the_default_sale_badge_rules(): void {
 		// Arrange.
