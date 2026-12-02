@@ -12,6 +12,58 @@ use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 
 class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
+	public function test_preserves_a_lower_sale_price_and_its_sale_dates(): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30, 50, 70 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$from    = time() - DAY_IN_SECONDS;
+		$to      = time() + WEEK_IN_SECONDS;
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->set_sale_price( '50' );
+		$product->set_date_on_sale_from( $from );
+		$product->set_date_on_sale_to( $to );
+		$product->save();
+
+		// Act.
+		apply_automatic_markdown( $product );
+
+		// Assert.
+		$saved = wc_get_product( $product->get_id() );
+		$this->assertSame( '50', $saved->get_sale_price( 'edit' ) );
+		$this->assertSame( '50', $saved->get_price( 'edit' ) );
+		$this->assertSame( $from, $saved->get_date_on_sale_from()->getTimestamp() );
+		$this->assertSame( $to, $saved->get_date_on_sale_to()->getTimestamp() );
+	}
+
+	public function test_preserves_deeper_variation_discounts_while_marking_down_other_variations(): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = new WC_Product_Variable();
+		$product->save();
+		$first = new WC_Product_Variation();
+		$first->set_parent_id( $product->get_id() );
+		$first->set_regular_price( '100' );
+		$first->set_sale_price( '50' );
+		$first->save();
+		$second = new WC_Product_Variation();
+		$second->set_parent_id( $product->get_id() );
+		$second->set_regular_price( '200' );
+		$second->set_sale_price( '180' );
+		$second->save();
+		$product = wc_get_product( $product->get_id() );
+
+		// Act.
+		apply_automatic_markdown( $product );
+
+		// Assert.
+		$this->assertSame( '50', wc_get_product( $first->get_id() )->get_sale_price( 'edit' ) );
+		$this->assertSame( '140.00', wc_get_product( $second->get_id() )->get_sale_price( 'edit' ) );
+		$this->assertSame( '50.00', $product->get_variation_price( 'min' ) );
+		$this->assertSame( '140.00', $product->get_variation_price( 'max' ) );
+	}
+
 	public function test_uses_unfiltered_regular_prices_when_saving_markdowns(): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
