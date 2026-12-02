@@ -1,15 +1,15 @@
 <?php
 /**
- * Tests for get_markdown_amount().
+ * Tests for get_product_markdown_amount().
  *
  * @package OutletPro
  * @copyright 2026 Adrian Duffell
  * @license GNU General Public License v2.0 or later
  */
 
-use function OutletPro\get_markdown_amount;
+use function OutletPro\get_product_markdown_amount;
 
-class Test_Get_Markdown_Amount extends WP_UnitTestCase {
+class Test_Get_Product_Markdown_Amount extends WP_UnitTestCase {
 
 	public function test_returns_the_discount_as_an_integer(): void {
 		// Arrange.
@@ -18,7 +18,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '55' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 45, $amount );
@@ -31,7 +31,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '109' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 46, $amount );
@@ -44,7 +44,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '109.20' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 45, $amount );
@@ -57,7 +57,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '110' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );
@@ -69,7 +69,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '55' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );
@@ -81,7 +81,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_regular_price( '100' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );
@@ -94,7 +94,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '0' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );
@@ -107,7 +107,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product->set_price( '0' );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 100, $amount );
@@ -125,7 +125,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$this->expectExceptionMessage( 'Outlet product price is invalid.' );
 
 		// Act.
-		get_markdown_amount( $product );
+		get_product_markdown_amount( $product );
 	}
 
 	public function test_returns_the_shared_visible_variation_discount(): void {
@@ -151,7 +151,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 45, $amount );
@@ -174,7 +174,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );
@@ -185,7 +185,7 @@ class Test_Get_Markdown_Amount extends WP_UnitTestCase {
 		$product = new WC_Product_Variable();
 
 		// Act.
-		$amount = get_markdown_amount( $product );
+		$amount = get_product_markdown_amount( $product );
 
 		// Assert.
 		$this->assertSame( 0, $amount );

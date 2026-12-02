@@ -35,7 +35,7 @@ function init_products(): void {
  * @throws \RuntimeException If product prices or the calculated markdown are invalid.
  * @internal
  */
-function get_markdown_amount( \WC_Product $product ): int {
+function get_product_markdown_amount( \WC_Product $product ): int {
 	$prices = array(
 		'price'         => array( $product->get_price() ),
 		'regular_price' => array( $product->get_regular_price() ),
