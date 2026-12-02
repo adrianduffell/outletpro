@@ -187,6 +187,8 @@ export default function OutletEditor( {
 					/>
 					<MarkdownLevels
 						levels={ markdownLevels ?? null }
+						autoMarkdown={ outletSettings.autoMarkdown }
+						onAutoMarkdownChange={ outletSettings.setAutoMarkdown }
 						error={
 							settingsFailure
 								? getErrorMessage(

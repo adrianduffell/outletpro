@@ -456,9 +456,11 @@ function is_outlet( \WC_Product $product ): bool {
  * Include product in outlet.
  *
  * Schedules a search index update after adding the product.
+ * Applies the lowest markdown to newly added outlet products when auto-markdowns are enabled.
+ * Attempts to restore outlet membership before rethrowing auto-markdown failures.
  *
  * @param \WC_Product $product Product to update.
- * @throws \RuntimeException If the outlet status taxonomy does not exist or the term assignment fails.
+ * @throws \RuntimeException If assigning outlet status or applying the auto-markdown fails.
  * @since 1.0.0
  */
 function add_to_outlet( \WC_Product $product ): void {
@@ -466,10 +468,26 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Outlet status taxonomy does not exist.' );
 	}
 
-	$result = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+	$apply_markdown = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) && ! is_outlet( $product );
+	$result         = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 
 	if ( is_wp_error( $result ) ) {
 		throw new \RuntimeException( 'Failed to assign outlet status term to product.' );
+	}
+
+	if ( $apply_markdown ) {
+		try {
+			apply_automatic_markdown( $product );
+		} catch ( \Throwable $e ) {
+			wc_get_logger()->error( 'Auto-markdown could not be applied to the outlet product.' );
+			// Rollback change.
+			try {
+				remove_from_outlet( $product );
+			} catch ( \Throwable $rollback_error ) {
+				wc_get_logger()->error( 'Outlet product could not be rolled back after auto-markdown failure.' );
+			}
+			throw $e;
+		}
 	}
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );

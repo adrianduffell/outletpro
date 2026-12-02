@@ -3,8 +3,8 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import useStringEntityProp from '../use-string-entity-prop';
 import { useEntityProp } from '@wordpress/core-data';
+import useStringEntityProp from '../use-string-entity-prop';
 import useUnsignedIntegerEntityProp from '../use-unsigned-integer-entity-prop';
 import useArrayUnsignedIntegersEntityProp from './use-array-unsigned-integers-entity-prop';
 
@@ -33,6 +33,8 @@ export type Settings = {
 	setMessage: ( value: string | undefined ) => void;
 	markdownLevels: number[] | undefined;
 	setMarkdownLevels: ( value: number[] | undefined ) => void;
+	autoMarkdown: boolean | undefined;
+	setAutoMarkdown: ( value: boolean ) => void;
 	priceLevels: number[] | undefined;
 	setPriceLevels: ( value: number[] | undefined ) => void;
 	saleBadgeRules: string[] | undefined;
@@ -71,6 +73,16 @@ const useSettings = (): Settings => {
 	const [ message, setMessage ] = useStringEntityProp( 'outletpro_message' );
 	const [ markdownLevels, setMarkdownLevels ] =
 		useArrayUnsignedIntegersEntityProp( 'outletpro_markdown_levels' );
+	const [ autoMarkdown, setAutoMarkdown ] = useEntityProp(
+		'root',
+		'site',
+		'outletpro_auto_markdown'
+	);
+	if ( autoMarkdown !== undefined && autoMarkdown !== null ) {
+		if ( typeof autoMarkdown !== 'boolean' ) {
+			throw new Error( 'Auto-markdown setting must be a boolean.' );
+		}
+	}
 
 	const [ priceLevels, setPriceLevels ] = useArrayUnsignedIntegersEntityProp(
 		'outletpro_price_levels'
@@ -118,6 +130,8 @@ const useSettings = (): Settings => {
 		setMessage,
 		markdownLevels,
 		setMarkdownLevels,
+		autoMarkdown: autoMarkdown ?? undefined,
+		setAutoMarkdown: ( value ) => setAutoMarkdown( value ),
 		priceLevels,
 		setPriceLevels,
 		saleBadgeRules,

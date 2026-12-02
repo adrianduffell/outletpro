@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
 	Button,
 	DropdownMenu,
@@ -45,6 +45,7 @@ export default function LevelsPanel( {
 	formatRemoveLabel,
 	min,
 	max,
+	children,
 }: LevelsProps & {
 	labels: {
 		title: string;
@@ -57,6 +58,7 @@ export default function LevelsPanel( {
 	formatRemoveLabel: ( level: number ) => string;
 	min: number;
 	max?: number;
+	children?: ReactNode;
 } ) {
 	const [ editing, setEditing ] = useState<
 		| { level: 'add'; anchor: HTMLButtonElement }
@@ -175,6 +177,7 @@ export default function LevelsPanel( {
 							} );
 						} }
 					/>
+					{ children }
 					{ onDisplayInSaleBadgeChange && (
 						<Flex
 							className="outletpro-levels-sale-badge"

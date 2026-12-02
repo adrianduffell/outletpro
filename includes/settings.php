@@ -33,6 +33,13 @@ const OUTLET_PAGE_OPTION = 'outletpro_page_id';
 const OUTLET_MARKDOWN_LEVELS_OPTION = 'outletpro_markdown_levels';
 
 /**
+ * WordPress option key used to store whether outlet products should be marked down automatically.
+ *
+ * @internal
+ */
+const OUTLET_AUTO_MARKDOWN_OPTION = 'outletpro_auto_markdown';
+
+/**
  * WordPress option key used to store price levels (in the store's currency).
  *
  * @internal
@@ -242,6 +249,7 @@ function settings_screen_enabled(): bool {
 function init_settings(): void {
 	register_outlet_page_setting();
 	register_outlet_markdown_levels_setting();
+	register_outlet_auto_markdown_setting();
 	register_outlet_price_levels_setting();
 	register_outlet_sale_badge_rules_setting();
 	register_outlet_badge_label_setting();
@@ -278,6 +286,7 @@ function init_settings(): void {
 function deinit_settings(): void {
 	unregister_setting( 'outletpro', OUTLET_PAGE_OPTION );
 	unregister_setting( 'outletpro', OUTLET_MARKDOWN_LEVELS_OPTION );
+	unregister_setting( 'outletpro', OUTLET_AUTO_MARKDOWN_OPTION );
 	unregister_setting( 'outletpro', OUTLET_PRICE_LEVELS_OPTION );
 	unregister_setting( 'outletpro', OUTLET_SALE_BADGE_RULES_OPTION );
 	unregister_setting( 'outletpro', OUTLET_BADGE_LABEL_OPTION );
@@ -348,6 +357,7 @@ function seed_settings(): void {
 	add_option( OUTLET_MESSAGE_OPTION, get_default_outlet_message() );
 	add_option( OUTLET_PRICE_LEVELS_OPTION, get_default_outlet_price_levels() ?? array( 10, 25, 50, 100 ) );
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, DEFAULT_DISCOUNT_TIERS );
+	add_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
 	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price[1..2]', 'markdown' ) );
 }
 
@@ -371,6 +381,28 @@ function register_outlet_sale_badge_rules_setting(): void {
 						'type'    => 'string',
 						'pattern' => '^(price|markdown)(\[[1-9][0-9]*(\.\.([1-9][0-9]*)?)?\])?$',
 					),
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Register automatic markdowns for new outlet products.
+ *
+ * @internal
+ */
+function register_outlet_auto_markdown_setting(): void {
+	register_setting(
+		'outletpro',
+		OUTLET_AUTO_MARKDOWN_OPTION,
+		array(
+			'type'         => 'boolean',
+			'default'      => false,
+			'show_in_rest' => array(
+				'schema' => array(
+					'title' => __( 'Automatically markdown new outlet products', 'outletpro' ),
+					'type'  => 'boolean',
 				),
 			),
 		)
