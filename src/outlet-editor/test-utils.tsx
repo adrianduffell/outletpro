@@ -22,6 +22,7 @@ export function createEditorRegistry( settings?: Record< string, unknown > ) {
 		outletpro_markdown_levels: 'Markdown Levels',
 		outletpro_auto_markdown: 'Automatically markdown new outlet products',
 		outletpro_price_levels: 'Price Levels',
+		outletpro_sales_badge_rules: 'Sale badge rules',
 	} );
 	registry.register( commandsStore );
 	registry.register( blockEditorStore );

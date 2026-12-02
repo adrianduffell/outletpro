@@ -24,6 +24,8 @@ import BadgeSettings from '../settings-sidebar/BadgeSettings';
 import MessageSettings from '../settings-sidebar/MessageSettings';
 import { getErrorMessage } from './error-message';
 import type { EditorConfig } from './types';
+import buildSaleBadgeRules from './build-sale-badge-rules';
+import parseSaleBadgeRule from './parse-sale-badge-rule';
 
 export type EditorState = { busy: boolean; disabled: boolean };
 type ReviewedEntity = { kind: string; name: string; key?: number | string };
@@ -39,8 +41,29 @@ export default function OutletEditor( {
 } ) {
 	const details = useOutletPage( config.pageId );
 	const outletSettings = useSettings();
-	const { markdownLevels, setMarkdownLevels, priceLevels, setPriceLevels } =
-		outletSettings;
+	const {
+		markdownLevels,
+		setMarkdownLevels,
+		priceLevels,
+		setPriceLevels,
+		saleBadgeRules,
+		setSaleBadgeRules,
+	} = outletSettings;
+	const rules = saleBadgeRules?.map( parseSaleBadgeRule );
+	const priceRule = rules?.find( ( rule ) => rule.type === 'price' );
+	const displayPrice = rules?.some( ( rule ) => rule.type === 'price' );
+	const displayMarkdown = rules?.some( ( rule ) => rule.type === 'markdown' );
+	const sortedPrices = priceLevels
+		?.slice()
+		.sort( ( first, second ) => first - second );
+	const count = sortedPrices?.length ?? 0;
+	const lastRank = count === 0 ? 2 : count;
+	const maximumRank =
+		priceRule === undefined
+			? Math.min( 2, lastRank )
+			: ( priceRule.end ?? lastRank );
+	const maximumLevel =
+		sortedPrices?.[ Math.min( maximumRank, count ) - 1 ] ?? 0;
 	const { editEntityRecord } = useDispatch( coreStore );
 	const { isDirty } = useEntitiesSavedStatesIsDirty();
 	const { busy, hasSettings, settingsFailure } = useSelect(
@@ -178,6 +201,16 @@ export default function OutletEditor( {
 								: ''
 						}
 						onChange={ setMarkdownLevels }
+						displayInSaleBadge={ displayMarkdown }
+						onDisplayInSaleBadgeChange={ ( enabled ) =>
+							setSaleBadgeRules(
+								buildSaleBadgeRules(
+									displayPrice === true,
+									enabled,
+									maximumRank
+								)
+							)
+						}
 						disabled={ busy }
 					/>
 					<PriceLevels
@@ -194,6 +227,28 @@ export default function OutletEditor( {
 								: ''
 						}
 						onChange={ setPriceLevels }
+						displayInSaleBadge={ displayPrice }
+						onDisplayInSaleBadgeChange={ ( enabled ) =>
+							setSaleBadgeRules(
+								buildSaleBadgeRules(
+									enabled,
+									displayMarkdown === true,
+									maximumRank
+								)
+							)
+						}
+						maximumSaleBadgeLevel={ maximumLevel }
+						onMaximumSaleBadgeLevelChange={ ( value ) => {
+							const rank =
+								( sortedPrices?.indexOf( value ) ?? -1 ) + 1;
+							setSaleBadgeRules(
+								buildSaleBadgeRules(
+									displayPrice === true,
+									displayMarkdown === true,
+									rank
+								)
+							);
+						} }
 						disabled={ busy }
 					/>
 					{ settingsPanels?.( state ) }
