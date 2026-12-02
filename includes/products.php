@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * @internal
  */
 function init_products(): void {
+	add_filter( 'woocommerce_sale_badge_text', 'OutletPro\sale_badge_text_hook', PHP_INT_MAX, 2 );
+	add_filter( 'woocommerce_sale_flash', 'OutletPro\sale_flash_hook', PHP_INT_MAX, 3 );
 	add_action( 'woocommerce_after_product_object_save', 'OutletPro\update_search_index_hook' );
 	add_action( 'outletpro_reindex_search_facets', 'OutletPro\reindex_search_facets' );
 	add_action( 'outletpro_reindex_search_facets_batch', 'OutletPro\reindex_search_facets_batch' );
@@ -103,6 +105,104 @@ function get_product_price_level( \WC_Product $product ): ?int {
 	}
 
 	return null;
+}
+
+/**
+ * Returns text for the sale badge.
+ *
+ * @param \WC_Product $product Product displayed by the badge.
+ * @return string|null Sale badge label, or null when no label applies.
+ * @throws \RuntimeException If the outlet status, product prices, or price tiers cannot be determined.
+ * @internal
+ */
+function get_sale_badge_label( \WC_Product $product ): ?string {
+	if ( ! is_outlet( $product ) ) {
+		return null;
+	}
+
+	$level = get_product_price_level( $product );
+	if ( null !== $level && in_array( $level, array_slice( get_price_tiers(), 0, 2 ), true ) ) {
+		$amount = html_entity_decode( wp_strip_all_tags( wc_price( $level, array( 'decimals' => 0 ) ) ), ENT_QUOTES, 'UTF-8' );
+		/* translators: %s: formatted outlet price level, including the currency symbol. */
+		return sprintf( __( 'Under %s', 'outletpro' ), $amount );
+	}
+
+	$discount = get_product_markdown_amount( $product );
+	if ( $discount <= 0 ) {
+		return null;
+	}
+
+	/* translators: %s: rounded discount percentage. */
+	return sprintf( __( '%s%% off', 'outletpro' ), $discount );
+}
+
+/**
+ * Customize sale badge block label for outlet products.
+ *
+ * Fired by `woocommerce_sale_badge_text`.
+ *
+ * @param string      $text Original sale badge text.
+ * @param \WC_Product $product Product displayed by the badge.
+ * @return string Sale badge text.
+ * @internal WordPress filter hook
+ */
+function sale_badge_text_hook( string $text, \WC_Product $product ): string {
+	try {
+		return get_sale_badge_label( $product ) ?? $text;
+	} catch ( \Throwable $e ) {
+		return $text;
+	}
+}
+
+/**
+ * Customize classic sale badge label for outlet products.
+ *
+ * Fired by `woocommerce_sale_flash`.
+ *
+ * @param string      $html Original sale badge markup.
+ * @param \WP_Post    $post Product post.
+ * @param \WC_Product $product Product displayed by the badge.
+ * @return string Sale badge markup with its original attributes.
+ * @internal WordPress filter hook
+ */
+function sale_flash_hook( string $html, \WP_Post $post, \WC_Product $product ): string {
+	try {
+		$label = get_sale_badge_label( $product );
+	} catch ( \Throwable $e ) {
+		return $html;
+	}
+
+	if ( null === $label ) {
+		return $html;
+	}
+	if ( '' === $label ) {
+		return $html;
+	}
+
+	$processor = new \WP_HTML_Tag_Processor( $html );
+	if ( ! $processor->next_tag( array( 'class_name' => 'onsale' ) ) ) {
+		return $html;
+	}
+
+	$tag_name = $processor->get_tag();
+	if ( ! $processor->next_token() ) {
+		return $html;
+	}
+	if ( '#text' !== $processor->get_token_type() ) {
+		return $html;
+	}
+	$processor->set_modifiable_text( $label );
+	if ( ! $processor->next_token() ) {
+		return $html;
+	}
+	if ( ! $processor->is_tag_closer() ) {
+		return $html;
+	}
+	if ( $tag_name !== $processor->get_tag() ) {
+		return $html;
+	}
+
+	return $processor->get_updated_html();
 }
 
 /**
