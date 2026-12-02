@@ -498,6 +498,8 @@ function admin_bar_hook( \WP_Admin_Bar $admin_bar ): void {
 /**
  * Use the outlet page title in the canonical term archive.
  *
+ * Prefixes with the category, price or discount level name if the outlet page is currently filtered.
+ *
  * Fired by `single_term_title`.
  *
  * @internal WordPress filter hook
@@ -516,7 +518,37 @@ function outlet_page_title_hook( string $title ): string {
 	if ( null === $page_title ) {
 		return $title;
 	}
-	return $page_title;
+
+	$labels       = array();
+	$level_labels = array();
+	$filters      = array(
+		array( 'product_cat', get_category_filter_query_param() ),
+		array( OUTLET_SEARCH_INDEX_TAXONOMY, get_price_filter_query_param() ),
+		array( OUTLET_SEARCH_INDEX_TAXONOMY, get_discount_filter_query_param() ),
+	);
+	foreach ( $filters as list( $taxonomy, $slug ) ) {
+		if ( null === $slug ) {
+			continue;
+		}
+		$term = get_term_by( 'slug', $slug, $taxonomy );
+		if ( ! $term instanceof \WP_Term ) {
+			continue;
+		}
+		if ( 'product_cat' === $taxonomy ) {
+			$labels[] = $term->name;
+			continue;
+		}
+		$level_labels[] = get_search_index_facet_nice_name( $term );
+	}
+	if ( ! empty( $level_labels ) ) {
+		$labels[] = implode( ', ', $level_labels );
+	}
+	if ( empty( $labels ) ) {
+		return $page_title;
+	}
+
+	// translators: 1: Selected outlet filter labels, 2: Configured outlet page title.
+	return sprintf( __( '%1$s %2$s', 'outletpro' ), implode( ' ', $labels ), $page_title );
 }
 
 /**
