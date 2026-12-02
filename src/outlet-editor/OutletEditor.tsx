@@ -69,10 +69,13 @@ export default function OutletEditor( {
 		null
 	);
 	const state = { busy, disabled: busy };
+	const savingDraft =
+		details.status === 'draft' && details.page?.status !== 'draft';
 	const publishing =
 		details.page !== null &&
 		details.page.status !== 'publish' &&
-		config.canPublish;
+		config.canPublish &&
+		! savingDraft;
 	useEffect( () => {
 		if ( reviewing ) {
 			return;

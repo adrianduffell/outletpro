@@ -250,6 +250,99 @@ test( 'publishes and unpublishes through the shared review flow', async () => {
 	} );
 } );
 
+test.each( [
+	{ status: 'future', label: 'Scheduled' },
+	{ status: 'private', label: 'Private' },
+	{ status: 'pending', label: 'Pending review' },
+] )(
+	'saves an explicit Draft selection for a $status page',
+	async ( { status, label } ) => {
+		// Arrange.
+		vi.stubGlobal(
+			'matchMedia',
+			vi.fn( () => ( {
+				matches: true,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+			} ) )
+		);
+		vi.mocked( apiFetch )
+			.mockReset()
+			.mockResolvedValueOnce(
+				new Response( JSON.stringify( page( status ) ) )
+			)
+			.mockResolvedValueOnce( page() );
+		const { registry, wrapper } = createEditorRegistry( {
+			outletpro_markdown_levels: [],
+		} );
+		const view = render(
+			<OutletEditor config={ { pageId: 39, canPublish: true } } />,
+			{ wrapper }
+		);
+		const action = await view.findByRole( 'button', { name: 'Publish' } );
+
+		// Act.
+		fireEvent.click( view.getByRole( 'button', { name: label } ) );
+		fireEvent.click( view.getByRole( 'radio', { name: 'Draft' } ) );
+		fireEvent.keyDown( view.getByRole( 'radio', { name: 'Draft' } ), {
+			key: 'Escape',
+			keyCode: 27,
+		} );
+
+		// Assert.
+		expect( action ).toHaveTextContent( 'Save' );
+		expect(
+			within(
+				view.getByRole( 'toolbar', { name: 'Page actions' } )
+			).getAllByRole( 'button', { name: /^(Save|Publish)$/ } )
+		).toEqual( [ action ] );
+
+		// Act.
+		fireEvent.click( action );
+		fireEvent.click(
+			within(
+				view.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+			).getByRole( 'button', { name: 'Cancel' } )
+		);
+
+		// Assert.
+		await waitFor( () => expect( action ).toHaveFocus() );
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecord( 'postType', 'page', 39 )
+		).toMatchObject( { status } );
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecordEdits( 'postType', 'page', 39 )
+		).toEqual( { status: 'draft' } );
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+
+		// Act.
+		fireEvent.click( action );
+		fireEvent.click(
+			within(
+				view.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+			).getByRole( 'button', { name: 'Save' } )
+		);
+		await within( view.container ).findByText( 'Site updated.' );
+
+		// Assert.
+		expect( apiFetch ).toHaveBeenLastCalledWith( {
+			path: '/wp/v2/pages/39',
+			method: 'PUT',
+			data: { id: 39, status: 'draft' },
+		} );
+		expect( action ).toHaveTextContent( 'Publish' );
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecord( 'postType', 'page', 39 )
+		).toMatchObject( { status: 'draft' } );
+	}
+);
+
 test.each( [ 'draft', 'publish' ] )(
 	'only saves a %s page without publishing permission',
 	async ( status ) => {
