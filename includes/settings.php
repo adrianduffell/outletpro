@@ -357,7 +357,7 @@ function seed_settings(): void {
 	add_option( OUTLET_MESSAGE_OPTION, get_default_outlet_message() );
 	add_option( OUTLET_PRICE_LEVELS_OPTION, get_default_outlet_price_levels() ?? array( 10, 25, 50, 100 ) );
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, DEFAULT_DISCOUNT_TIERS );
-	add_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+	add_option( OUTLET_AUTO_MARKDOWN_OPTION, '1' );
 	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price[1..2]', 'markdown' ) );
 }
 

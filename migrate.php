@@ -58,7 +58,7 @@ if ( version_compare( get_option( 'outletpro_db_version', '1' ), '3', '<' ) ) {
 
 if ( version_compare( get_option( 'outletpro_db_version', '1' ), '4', '<' ) ) {
 	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array() );
-	add_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+	add_option( OUTLET_AUTO_MARKDOWN_OPTION, '0' );
 }
 
 update_option( 'outletpro_db_version', DB_VERSION, true );
