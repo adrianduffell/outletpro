@@ -21,8 +21,32 @@ use const OutletPro\OUTLET_BADGE_TEXT_COLOR_OPTION;
 use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 use const OutletPro\OUTLET_MESSAGE_OPTION;
 use const OutletPro\OUTLET_PRICE_LEVELS_OPTION;
+use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
 
 class Test_Seed_Settings extends WP_UnitTestCase {
+
+	public function test_seeds_the_default_sale_badge_rules(): void {
+		// Arrange.
+		delete_option( OUTLET_SALE_BADGE_RULES_OPTION );
+
+		// Act.
+		seed_settings();
+
+		// Assert.
+		$this->assertSame( array( 'price[1..2]', 'markdown' ), get_option( OUTLET_SALE_BADGE_RULES_OPTION ) );
+	}
+
+	public function test_preserves_existing_sale_badge_rules(): void {
+		// Arrange.
+		$rules = array( 'markdown[1]', 'price[2..]' );
+		update_option( OUTLET_SALE_BADGE_RULES_OPTION, $rules );
+
+		// Act.
+		seed_settings();
+
+		// Assert.
+		$this->assertSame( $rules, get_option( OUTLET_SALE_BADGE_RULES_OPTION ) );
+	}
 
 	public function test_seeds_price_levels_from_the_catalog(): void {
 		// Arrange.
