@@ -26,7 +26,7 @@ class Test_Migrate extends WP_UnitTestCase {
 		// Act.
 		require dirname( PLUGIN_FILE ) . '/migrate.php';
 		// Assert.
-		$this->assertFalse( get_option( OUTLET_AUTO_MARKDOWN_OPTION, null ) );
+		$this->assertSame( '0', get_option( OUTLET_AUTO_MARKDOWN_OPTION, null ) );
 	}
 
 	public function test_migrates_sale_badge_rules_to_an_empty_array(): void {
