@@ -468,7 +468,7 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Outlet status taxonomy does not exist.' );
 	}
 
-	$apply_markdown = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) && ! is_outlet( $product );
+	$apply_markdown = 'yes' === get_option( OUTLET_AUTO_MARKDOWN_OPTION, 'no' ) && ! is_outlet( $product );
 	$result         = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 
 	if ( is_wp_error( $result ) ) {

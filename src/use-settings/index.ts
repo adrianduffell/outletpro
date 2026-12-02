@@ -78,9 +78,10 @@ const useSettings = (): Settings => {
 		'site',
 		'outletpro_auto_markdown'
 	);
-	if ( autoMarkdown !== undefined && autoMarkdown !== null ) {
-		if ( typeof autoMarkdown !== 'boolean' ) {
-			throw new Error( 'Auto-markdown setting must be a boolean.' );
+	const autoMarkdownValue = autoMarkdown ?? undefined;
+	if ( autoMarkdownValue !== undefined ) {
+		if ( ! [ 'yes', 'no' ].includes( autoMarkdownValue ) ) {
+			throw new Error( 'Auto-markdown setting must be yes or no.' );
 		}
 	}
 
@@ -130,8 +131,11 @@ const useSettings = (): Settings => {
 		setMessage,
 		markdownLevels,
 		setMarkdownLevels,
-		autoMarkdown: autoMarkdown ?? undefined,
-		setAutoMarkdown: ( value ) => setAutoMarkdown( value ),
+		autoMarkdown:
+			autoMarkdownValue === undefined
+				? undefined
+				: autoMarkdownValue === 'yes',
+		setAutoMarkdown: ( value ) => setAutoMarkdown( value ? 'yes' : 'no' ),
 		priceLevels,
 		setPriceLevels,
 		saleBadgeRules,

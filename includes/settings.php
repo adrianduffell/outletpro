@@ -357,7 +357,7 @@ function seed_settings(): void {
 	add_option( OUTLET_MESSAGE_OPTION, get_default_outlet_message() );
 	add_option( OUTLET_PRICE_LEVELS_OPTION, get_default_outlet_price_levels() ?? array( 10, 25, 50, 100 ) );
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, DEFAULT_DISCOUNT_TIERS );
-	add_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+	add_option( OUTLET_AUTO_MARKDOWN_OPTION, 'no' );
 	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price[1..2]', 'markdown' ) );
 }
 
@@ -397,12 +397,13 @@ function register_outlet_auto_markdown_setting(): void {
 		'outletpro',
 		OUTLET_AUTO_MARKDOWN_OPTION,
 		array(
-			'type'         => 'boolean',
-			'default'      => false,
+			'type'         => 'string',
+			'default'      => 'no',
 			'show_in_rest' => array(
 				'schema' => array(
 					'title' => __( 'Automatically markdown new outlet products', 'outletpro' ),
-					'type'  => 'boolean',
+					'type'  => 'string',
+					'enum'  => array( 'yes', 'no' ),
 				),
 			),
 		)

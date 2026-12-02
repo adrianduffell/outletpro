@@ -216,10 +216,11 @@ test( 'saves auto-markdowns with help reflecting the lowest edited level', async
 		.mockReset()
 		.mockResolvedValueOnce( new Response( JSON.stringify( page() ) ) )
 		.mockResolvedValueOnce( {
-			outletpro_auto_markdown: true,
+			outletpro_auto_markdown: 'yes',
 			outletpro_markdown_levels: [ 40, 70 ],
 		} );
 	const { registry, wrapper } = createEditorRegistry( {
+		outletpro_auto_markdown: 'no',
 		outletpro_markdown_levels: [ 70, 30 ],
 	} );
 	const view = render(
@@ -262,6 +263,6 @@ test( 'saves auto-markdowns with help reflecting the lowest edited level', async
 	await waitFor( () =>
 		expect(
 			registry.select( coreStore ).getEntityRecord( 'root', 'site' )
-		).toMatchObject( { outletpro_auto_markdown: true } )
+		).toMatchObject( { outletpro_auto_markdown: 'yes' } )
 	);
 } );

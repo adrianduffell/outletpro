@@ -49,7 +49,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
 	public function test_uses_lowest_level_and_currency_precision_and_clears_sale_dates(): void {
 		// Arrange.
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 70, 30, 50 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
@@ -68,7 +68,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
 	public function test_does_not_apply_a_price_without_markdown_levels(): void {
 		// Arrange.
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array() );
 		$product = WC_Helper_Product::create_simple_product();
 		// Act.
@@ -79,7 +79,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
 	public function test_marks_down_variable_product_children(): void {
 		// Arrange.
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 100 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_variation_product();
@@ -93,7 +93,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
 	public function test_rejects_out_of_range_levels(): void {
 		// Arrange.
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
 		$product = WC_Helper_Product::create_simple_product();
 		// Expect.

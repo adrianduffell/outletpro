@@ -26,7 +26,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
 		$product          = WC_Helper_Product::create_simple_product();
 		$rollback_failure = static function (): void {
@@ -48,7 +48,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
@@ -79,7 +79,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_variation_product();
@@ -121,7 +121,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
@@ -143,7 +143,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'no' );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50, 30 ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$existing = WC_Helper_Product::create_simple_product();
@@ -152,7 +152,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$product->save();
 		add_to_outlet( $existing );
 		// Act.
-		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, 'yes' );
 		add_to_outlet( $existing );
 		add_to_outlet( $product );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
