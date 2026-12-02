@@ -14,7 +14,8 @@ The name of the outlet appears in the page title and navigation.
 3. Click the pencil icon (**Rename page**) beside the current name and enter your
    outlet's name, such as "Clearance".
 4. If needed, click **Slug** to change its URL, such as `clearance`.
-5. Click **Save**, review the selected changes, and confirm the save.
+5. Click **Publish** (or **Save** for a published page), review the selected
+   changes, and confirm the save.
 
 Select outlet products
 ----------------------
@@ -22,7 +23,8 @@ Select outlet products
 1. In **Pages**, locate the page labelled **Outlet page** and click **Edit**.
 2. In the **Manage outlet products** panel, search by product name or SKU.
 3. Use the toggle to include products in your outlet.
-4. Click **Save**, review the selected changes, and confirm the save.
+4. Click **Publish** (or **Save** for a published page), review the selected
+   changes, and confirm the save.
 
 Customize the outlet badge
 --------------------------
