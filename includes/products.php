@@ -91,7 +91,7 @@ function get_markdown_amount( \WC_Product $product ): int {
  * @throws \RuntimeException If the price levels cannot be retrieved.
  * @internal
  */
-function get_price_level( \WC_Product $product ): ?int {
+function get_product_price_level( \WC_Product $product ): ?int {
 	foreach ( get_price_tiers() as $level ) {
 		if ( has_term( 'outlet-price-' . $level, OUTLET_SEARCH_INDEX_TAXONOMY, $product->get_id() ) ) {
 			return $level;

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for get_price_level().
+ * Tests for get_product_price_level().
  *
  * @package OutletPro
  * @copyright 2026 Adrian Duffell
@@ -9,12 +9,12 @@
 
 use function OutletPro\batch_price_tiers;
 use function OutletPro\deinit_taxonomies;
-use function OutletPro\get_price_level;
+use function OutletPro\get_product_price_level;
 use function OutletPro\init_taxonomies;
 use function OutletPro\set_search_index_facets;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
 
-class Test_Get_Price_Level extends WP_UnitTestCase {
+class Test_Get_Product_Price_Level extends WP_UnitTestCase {
 
 	public function test_returns_the_price_level_from_the_search_index(): void {
 		// Arrange.
@@ -25,7 +25,7 @@ class Test_Get_Price_Level extends WP_UnitTestCase {
 		set_search_index_facets( $product, 65, null );
 
 		// Act.
-		$level = get_price_level( $product );
+		$level = get_product_price_level( $product );
 
 		// Assert.
 		$this->assertSame( 65, $level );
@@ -42,7 +42,7 @@ class Test_Get_Price_Level extends WP_UnitTestCase {
 		set_search_index_facets( $product, null, null );
 
 		// Act.
-		$level = get_price_level( $product );
+		$level = get_product_price_level( $product );
 
 		// Assert.
 		$this->assertNull( $level );
@@ -58,6 +58,6 @@ class Test_Get_Price_Level extends WP_UnitTestCase {
 		$this->expectExceptionMessage( 'Outlet price tiers could not be retrieved.' );
 
 		// Act.
-		get_price_level( $product );
+		get_product_price_level( $product );
 	}
 }
