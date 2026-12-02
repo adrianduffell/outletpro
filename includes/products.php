@@ -85,12 +85,14 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 }
 
 /**
- * Return the percentage markdown (rounded) for a product.
+ * Return the percentage markdown for a product.
+ *
+ * The markdown is rounded down to avoid overstating the amount.
  *
  * Variable products must have the same markdown for all variations to return a markdown.
  *
  * @param \WC_Product $product Product to calculate the markdown for.
- * @return int Rounded discount percentage, or zero when there is no shared markdown.
+ * @return int Discount percentage rounded down, or zero when there is no shared markdown.
  * @throws \RuntimeException If product prices or the calculated markdown are invalid.
  * @internal
  */
@@ -127,9 +129,9 @@ function get_product_markdown_amount( \WC_Product $product ): int {
 
 		$discount = ( 1 - $price / $regular_price ) * 100;
 
-		// Allow tiny floating-point errors at half-percent boundaries.
+		// Allow tiny floating-point errors.
 		$epsilon = 1e-9;
-		$amount  = filter_var( round( $discount + $epsilon ), FILTER_VALIDATE_INT );
+		$amount  = filter_var( floor( $discount + $epsilon ), FILTER_VALIDATE_INT );
 		if ( false === $amount ) {
 			throw new \RuntimeException( 'Outlet product markdown amount is invalid.' );
 		}
