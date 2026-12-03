@@ -10,6 +10,8 @@ interface Window {
 				symbol: string;
 				priceFormat: string;
 				thousandSeparator: string;
+				decimalSeparator: string;
+				precision: number;
 			};
 		};
 	};
