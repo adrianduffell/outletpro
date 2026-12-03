@@ -38,7 +38,7 @@ class Test_Calculate_Sale_Price extends TestCase {
 		if ( false === $lines ) {
 			throw new RuntimeException( 'Sale price fixture could not be read.' );
 		}
-		if ( array( 'regular_price', 'markdown', 'expected' ) !== str_getcsv( array_shift( $lines ), ',', '"', '' ) ) {
+		if ( array( 'price', 'markdown', 'expected' ) !== str_getcsv( array_shift( $lines ), ',', '"', '' ) ) {
 			throw new RuntimeException( 'Sale price fixture header is invalid.' );
 		}
 
