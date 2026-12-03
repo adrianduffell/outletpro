@@ -4,14 +4,17 @@
  */
 
 import type { Field } from '@wordpress/dataviews/wp';
-import { RawHTML } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import OutletToggle from './OutletToggle';
+import ProductPrice from './ProductPrice';
+import type { MarkdownSettings } from './markdown-price';
 import { getStockLabel } from './stock';
 import type { Product } from './types';
 
-export function getProductFields(): Field< Product >[] {
+export function getProductFields(
+	settings?: MarkdownSettings
+): Field< Product >[] {
 	return [
 		{
 			id: 'image',
@@ -67,9 +70,7 @@ export function getProductFields(): Field< Product >[] {
 			enableSorting: false,
 			filterBy: false,
 			render: ( { item } ) => (
-				<RawHTML className="outletpro-editor-price">
-					{ item.price }
-				</RawHTML>
+				<ProductPrice item={ item } settings={ settings } />
 			),
 		},
 		{

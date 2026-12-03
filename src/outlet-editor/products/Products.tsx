@@ -4,21 +4,47 @@
  */
 
 import { Notice, Panel, PanelBody, ToggleControl } from '@wordpress/components';
+import { store as coreStore } from '@wordpress/core-data';
+import { useDispatch } from '@wordpress/data';
 import { DataViews } from '@wordpress/dataviews/wp';
 import type { View } from '@wordpress/dataviews/wp';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getProductFields } from './fields';
 import type { ProductQuery } from '../../data/products/product-entity';
+import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useProducts from '../../data/products/useProducts';
 import './style.css';
 import { getProductRow } from './presentation';
+import type { MarkdownSettings } from './markdown-price';
 
 export default function Products( {
 	disabled = false,
+	markdownSettings,
 }: {
 	disabled?: boolean;
+	markdownSettings?: MarkdownSettings;
 } ) {
+	const { receiveEntityRecords } = useDispatch( coreStore );
+	const settingsKey = JSON.stringify( [
+		markdownSettings?.outletpro_auto_markdown,
+		markdownSettings?.outletpro_markdown_levels,
+	] );
+	const previousSettings = useRef( settingsKey );
+	useEffect( () => {
+		if ( previousSettings.current === settingsKey ) {
+			return;
+		}
+		previousSettings.current = settingsKey;
+		// Refresh every cached product query after saved pricing settings change.
+		receiveEntityRecords(
+			PRODUCT_ENTITY.kind,
+			PRODUCT_ENTITY.name,
+			[],
+			undefined,
+			true
+		);
+	}, [ settingsKey, receiveEntityRecords ] );
 	const [ outletOnly, setOutletOnly ] = useState( false );
 	const [ view, setView ] = useState< View >( {
 		type: 'table',
@@ -72,7 +98,10 @@ export default function Products( {
 	const totalPages = Math.ceil(
 		( totalItems ?? 0 ) / ( view.perPage ?? 25 )
 	);
-	const fields = useMemo( getProductFields, [] );
+	const fields = useMemo(
+		() => getProductFields( markdownSettings ),
+		[ markdownSettings ]
+	);
 
 	useEffect( () => {
 		if ( totalItems === null ) {

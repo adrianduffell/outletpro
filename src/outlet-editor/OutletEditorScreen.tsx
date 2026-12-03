@@ -5,11 +5,13 @@
 
 import { Notice, Spinner } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Settings } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import OutletEditor from './OutletEditor';
 import Products from './products/Products';
 import type { EditorConfig } from './types';
+import type { MarkdownSettings } from './products/markdown-price';
 
 export default function OutletEditorScreen( {
 	config,
@@ -25,6 +27,9 @@ export default function OutletEditorScreen( {
 			'product',
 		] );
 		return {
+			markdownSettings: data.getEntityRecord<
+				Settings & MarkdownSettings
+			>( 'root', 'site' ),
 			canManageProducts: canManageProducts === true,
 			loading: ! finished,
 			error: finished && canManageProducts === undefined,
@@ -57,7 +62,14 @@ export default function OutletEditorScreen( {
 						</Notice>
 					);
 				}
-				return <Products disabled={ state.disabled } />;
+				return (
+					<Products
+						disabled={ state.disabled }
+						markdownSettings={
+							permissions.markdownSettings ?? undefined
+						}
+					/>
+				);
 			} }
 		/>
 	);

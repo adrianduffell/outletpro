@@ -11,6 +11,9 @@ export type RestProduct = {
 	status: string;
 	images: { src: string; thumbnail?: string }[];
 	price_html: string;
+	regular_price: string;
+	sale_price: string;
+	on_sale: boolean;
 	date_created_gmt: string | null;
 	stock_status: string;
 	manage_stock: boolean;
