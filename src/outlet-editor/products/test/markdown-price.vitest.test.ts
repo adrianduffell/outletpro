@@ -66,16 +66,23 @@ test.each( charmPricingCases )(
 );
 
 test.each( [
-	[ '19.99', [ 70, 30, 50 ], 2, 13.99 ],
-	[ '19.99', [ 30 ], 0, 13 ],
-	[ '2.991', [ 30 ], 2, 2.09 ],
-	[ '1080.01', [ 30 ], 0, 756 ],
-	[ '2.9900', [ 30 ], 2, 1.99 ],
-	[ '199500e-5', [ 30 ], 3, 1.395 ],
-	[ '+1.95', [ 30 ], 2, 1.35 ],
+	[ '19.99', [ 70, 30, 50 ], 2, 19.99, 13.99 ],
+	[ '19.99', [ 30 ], 0, 20, 14 ],
+	[ '2.991', [ 30 ], 2, 2.99, 1.99 ],
+	[ '1080.01', [ 30 ], 0, 1080, 750 ],
+	[ '2.9900', [ 30 ], 2, 2.99, 1.99 ],
+	[ '199500e-5', [ 30 ], 3, 1.995, 1.395 ],
+	[ '+1.95', [ 30 ], 2, 1.95, 1.35 ],
+	[ '19.955', [ 30 ], 2, 19.96, 13.97 ],
+	[ '19.9500', [ 30 ], 2, 19.95, 13.95 ],
+	[ '19.95', [ 30 ], 3, 19.95, 13.965 ],
+	[ '4.99', [ 30 ], 3, 4.99, 3.493 ],
+	[ '9.995', [ 30 ], 2, 10, 7 ],
+	[ '0.004', [ 30 ], 2, 0, 0 ],
+	[ '0.005', [ 30 ], 2, 0.01, 0 ],
 ] )(
-	'calculates markdown price for %s at %j with %i decimals',
-	( regularPrice, levels, precision, sale ) => {
+	'normalizes %s before calculating markdowns %j with %i decimals',
+	( regularPrice, levels, precision, regular, sale ) => {
 		// Arrange.
 		const product = createProduct( { regular_price: regularPrice } );
 		// Act.
@@ -88,7 +95,7 @@ test.each( [
 			precision
 		);
 		// Assert.
-		expect( price?.sale ).toBe( sale );
+		expect( price ).toEqual( { regular, sale } );
 		expect( product.regular_price ).toBe( regularPrice );
 	}
 );

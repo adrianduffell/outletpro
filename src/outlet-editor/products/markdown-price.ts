@@ -70,11 +70,11 @@ export function calculateMarkdownPrice(
 	if ( ! pricePattern.test( regularPrice ) ) {
 		throw new Error( 'Product regular price is invalid.' );
 	}
-	const regular = Number.parseFloat( regularPrice );
-	if ( ! Number.isFinite( regular ) ) {
+	const rawRegular = Number.parseFloat( regularPrice );
+	if ( ! Number.isFinite( rawRegular ) ) {
 		throw new Error( 'Product regular price is invalid.' );
 	}
-	if ( regular <= 0 ) {
+	if ( rawRegular <= 0 ) {
 		return null;
 	}
 	if ( ! Number.isInteger( precision ) ) {
@@ -86,17 +86,9 @@ export function calculateMarkdownPrice(
 	if ( precision > 20 ) {
 		throw new Error( 'Currency precision exceeds the allowed range.' );
 	}
+	// Match wc_format_decimal() before applying the server's pricing rules.
+	const regular = roundPriceUnits( rawRegular, precision );
 	const scale = 10 ** precision;
-	const [ mantissa, exponent ] = regularPrice.toLowerCase().split( 'e' );
-	const [ integer, fraction = '' ] = mantissa.split( '.' );
-	const digits = integer + fraction;
-	const trailingZeros = digits.length - digits.replace( /0+$/, '' ).length;
-	const pricePrecision = Math.max(
-		0,
-		fraction.length -
-			( exponent === undefined ? 0 : Number.parseInt( exponent, 10 ) ) -
-			trailingZeros
-	);
 	// Match calculate_sale_price() in PR #1493, including its noise normalization.
 	const roundingPrecision = Math.max( 2, 6 - precision );
 	const remainingPercent = 100 - Math.min( ...levels );
@@ -108,7 +100,6 @@ export function calculateMarkdownPrice(
 	let charmUnits = 0;
 	if (
 		[ 0, 2, 3 ].includes( precision ) &&
-		pricePrecision <= precision &&
 		Number.isFinite( regularUnits )
 	) {
 		const ending = regularUnits % 100;
@@ -126,14 +117,13 @@ export function calculateMarkdownPrice(
 		saleUnits =
 			( ( regularUnits + charmUnits ) / 100 ) * remainingPercent -
 			charmUnits;
-	} else if (
-		precision === 0 &&
-		pricePrecision === 0 &&
-		regular >= 1000 &&
-		regular % 10 === 0
-	) {
+	} else if ( precision === 0 && regular >= 1000 && regular % 10 === 0 ) {
 		saleUnits = Math.floor( normalUnits / 10 ) * 10;
-	} else if ( precision === 2 && pricePrecision === 0 && regular >= 10 ) {
+	} else if (
+		precision === 2 &&
+		Number.isInteger( regular ) &&
+		regular >= 10
+	) {
 		saleUnits = Math.floor( normalUnits / 50 ) * 50;
 	}
 	if ( saleUnits <= 0 ) {
