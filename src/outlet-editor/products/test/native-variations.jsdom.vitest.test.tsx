@@ -1,0 +1,150 @@
+/**
+ * Copyright 2026 Adrian Duffell
+ * Licensed under the GNU General Public License v2.0 or later.
+ */
+
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { store as coreStore } from '@wordpress/core-data';
+import { RegistryProvider } from '@wordpress/data';
+import { expect, test, vi } from 'vitest';
+import ProductPrice from '../ProductPrice';
+import OutletToggle from '../OutletToggle';
+import { getProductRow } from '../presentation';
+import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
+import {
+	createProduct,
+	createProductsRegistry,
+} from '../../../data/products/test-utils/store-fixtures';
+import { currency } from '../../test-utils';
+
+function variation( id: number, regular: string, sale = '' ) {
+	return {
+		id,
+		regular_price: regular,
+		sale_price: sale,
+		on_sale: sale !== '',
+	};
+}
+
+test( 'loads all native pages, keeps toggles unchanged, and refreshes saved variation prices', async () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const product = createProduct( {
+		type: 'variable',
+		regular_price: '',
+		price_html: 'taxed range',
+	} );
+	const registry = createProductsRegistry( [ product ] );
+	let finish: ( response: Response ) => void = vi.fn();
+	const secondPage = new Promise< Response >( ( resolve ) => {
+		finish = resolve;
+	} );
+	let saved = false;
+	const fetch = vi
+		.spyOn( globalThis, 'fetch' )
+		.mockImplementation( async ( input ) => {
+			if ( typeof input !== 'string' ) {
+				throw new Error( 'Unexpected request input.' );
+			}
+			const url = new URL( input, 'http://localhost' );
+			if ( saved ) {
+				return new Response(
+					JSON.stringify( [
+						variation( 1, '100', '70' ),
+						variation( 101, '500', '350' ),
+					] )
+				);
+			}
+			if ( url.searchParams.get( 'page' ) === '2' ) {
+				return secondPage;
+			}
+			expect( url.pathname ).toBe( '/wc/v3/products/1/variations' );
+			expect( url.searchParams.get( 'per_page' ) ).toBe( '100' );
+			expect( url.searchParams.get( 'status' ) ).toBe( 'publish' );
+			url.searchParams.set( 'page', '2' );
+			return new Response(
+				JSON.stringify(
+					Array.from( { length: 100 }, ( _, index ) =>
+						variation( index + 1, '100' )
+					)
+				),
+				{ headers: { Link: `<${ url.href }>; rel="next"` } }
+			);
+		} );
+	try {
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice item={ item } />
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		await waitFor( () => expect( fetch ).toHaveBeenCalledTimes( 2 ) );
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Assert.
+		expect( view.getByText( 'Loading price…' ) ).toBeVisible();
+		expect( view.container.querySelector( 'ins' ) ).toBeNull();
+		// Act.
+		await act( async () =>
+			finish(
+				new Response( JSON.stringify( [ variation( 101, '500' ) ] ) )
+			)
+		);
+		// Assert.
+		expect( await view.findByText( '£100.00–£500.00' ) ).toBeVisible();
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		expect( view.getByText( '£100.00–£500.00' ) ).toBeVisible();
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		// Act.
+		saved = true;
+		await act( async () => {
+			await registry
+				.dispatch( coreStore )
+				.receiveEntityRecords(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					[ { ...product, outletpro: { is_outlet: true } } ]
+				);
+		} );
+		// Assert.
+		expect( await view.findByText( '£70.00–£350.00' ) ).toBeVisible();
+		expect( fetch ).toHaveBeenCalledTimes( 3 );
+		view.unmount();
+	} finally {
+		fetch.mockRestore();
+	}
+} );
+
+test( 'shows a safe fallback when the native variations request fails', async () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const product = createProduct( { type: 'variable', regular_price: '' } );
+	const registry = createProductsRegistry( [ product ] );
+	const fetch = vi
+		.spyOn( globalThis, 'fetch' )
+		.mockResolvedValue(
+			new Response(
+				JSON.stringify( { code: 'error', message: 'Unavailable' } ),
+				{ status: 500 }
+			)
+		);
+	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	try {
+		// Act.
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice item={ getProductRow( product, true ) } />
+			</RegistryProvider>
+		);
+		// Assert.
+		expect( await view.findByText( 'Price unavailable' ) ).toBeVisible();
+		expect( error ).toHaveBeenCalledWith(
+			'Variation prices could not be loaded.'
+		);
+		view.unmount();
+	} finally {
+		fetch.mockRestore();
+		error.mockRestore();
+	}
+} );

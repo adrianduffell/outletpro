@@ -8,7 +8,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { expect, test, vi } from 'vitest';
 import Products from '../Products';
 import OutletEditorScreen from '../../OutletEditorScreen';
-import { createEditorRegistry } from '../../test-utils';
+import { createEditorRegistry, currency } from '../../test-utils';
 import {
 	createProduct,
 	productsResponse,
@@ -24,6 +24,7 @@ vi.hoisted( () => {
 
 test( 'renders product rows and searches names or SKUs on the server', async () => {
 	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async () =>
 		productsResponse( [ createProduct() ] )
@@ -147,14 +148,18 @@ test.each( [
 
 test( 'presents native product details and permits links according to REST permissions', async () => {
 	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const allowed = createProduct( {
 		name: 'Alpha &amp; Beta',
 		sku: 'SKU-1',
 		total_sales: 1234,
 		manage_stock: true,
 		stock_quantity: 8,
+		regular_price: '18',
+		sale_price: '12',
+		on_sale: true,
 		price_html:
-			'<del aria-hidden="true">£18</del><span class="screen-reader-text">Original price: £18</span><ins>£12</ins>',
+			'<del>£21.60</del><ins>£14.40</ins><small>including VAT</small>',
 	} );
 	const denied = createProduct( {
 		id: 2,
