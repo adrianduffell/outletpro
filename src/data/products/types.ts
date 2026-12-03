@@ -14,6 +14,7 @@ export type RestProduct = {
 	regular_price: string;
 	sale_price: string;
 	on_sale: boolean;
+	variations: number[];
 	date_created_gmt: string | null;
 	stock_status: string;
 	manage_stock: boolean;

@@ -10,15 +10,17 @@ import formatEnteredPrices from './price-display';
 import type { Product } from './types';
 
 export default function ProductPrice( { item }: { item: Product } ) {
-	const variations = useVariations(
-		item.type === 'variable' ? item.id : null
-	);
-	const records = item.type === 'simple' ? [ item ] : variations.records;
+	const hasVariations = item.variations.length > 0;
+	const variations = useVariations( hasVariations ? item.id : null );
+	let records = variations.records;
+	if ( ! hasVariations ) {
+		records = item.regular_price === '' ? null : [ item ];
+	}
 	const price =
 		records === null
 			? null
 			: formatEnteredPrices( records, window.wc.wcSettings.CURRENCY );
-	const waiting = item.type === 'variable' && variations.records === null;
+	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
 		: __( 'Loading price…', 'outletpro' );

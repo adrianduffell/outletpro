@@ -30,7 +30,8 @@ test( 'loads all native pages, keeps toggles unchanged, and refreshes saved vari
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( {
-		type: 'variable',
+		type: 'custom-variable',
+		variations: [ 1, 101 ],
 		regular_price: '',
 		price_html: 'taxed range',
 	} );
@@ -119,7 +120,7 @@ test( 'loads all native pages, keeps toggles unchanged, and refreshes saved vari
 test( 'shows a safe fallback when the native variations request fails', async () => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
-	const product = createProduct( { type: 'variable', regular_price: '' } );
+	const product = createProduct( { type: 'custom', variations: [ 1 ] } );
 	const registry = createProductsRegistry( [ product ] );
 	const fetch = vi
 		.spyOn( globalThis, 'fetch' )

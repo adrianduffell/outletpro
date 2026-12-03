@@ -164,6 +164,8 @@ test( 'presents native product details and permits links according to REST permi
 	const denied = createProduct( {
 		id: 2,
 		name: 'Restricted',
+		type: 'external',
+		price_html: '£12.00 <small>including VAT</small>',
 		_links: {
 			self: [
 				{
@@ -173,10 +175,23 @@ test( 'presents native product details and permits links according to REST permi
 			],
 		},
 	} );
-	const imageless = createProduct( { id: 3, name: 'No image', images: [] } );
+	const imageless = createProduct( {
+		id: 3,
+		name: 'No image',
+		images: [],
+		type: 'custom-quote',
+		regular_price: '',
+		price_html: 'Contact us',
+	} );
+	const extension = createProduct( {
+		id: 4,
+		name: 'Extension product',
+		type: 'custom-priced',
+		price_html: '£12.00 including VAT',
+	} );
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async () =>
-		productsResponse( [ allowed, denied, imageless ] )
+		productsResponse( [ allowed, denied, imageless, extension ] )
 	);
 	// Act.
 	const view = render( <Products />, { wrapper: ProductsRegistry } );
@@ -202,11 +217,21 @@ test( 'presents native product details and permits links according to REST permi
 		'true'
 	);
 	expect( row.querySelector( 'ins' ) ).toHaveTextContent( '£12' );
+	const restricted = await view.findByRole( 'row', { name: /Restricted/ } );
 	expect(
-		within(
-			await view.findByRole( 'row', { name: /Restricted/ } )
-		).queryByRole( 'link' )
+		within( restricted ).queryByRole( 'link' )
 	).not.toBeInTheDocument();
+	expect(
+		restricted.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( /^£10\.00$/ );
+	expect(
+		view
+			.getByRole( 'row', { name: /Extension product/ } )
+			.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( /^£10\.00$/ );
+	expect( view.getByRole( 'row', { name: /No image/ } ) ).toHaveTextContent(
+		'Contact us'
+	);
 	expect( view.getAllByRole( 'columnheader' ) ).toHaveLength( 8 );
 	expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 } );
