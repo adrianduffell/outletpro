@@ -39,7 +39,7 @@ test( 'includes product edits in native review and saves only selected products'
 		link: '/outlet/',
 	};
 	let products = [
-		createProduct(),
+		createProduct( { price_html: '£12.00 <small>including VAT</small>' } ),
 		createProduct( { id: 2, name: 'Scarf &amp; hat' } ),
 	];
 	const writes: { path: string; data: unknown }[] = [];
@@ -56,7 +56,12 @@ test( 'includes product edits in native review and saves only selected products'
 			}
 			products = products.map( ( product ) =>
 				path === `/wc/v3/products/${ product.id }`
-					? { ...product, ...options.data }
+					? {
+							...product,
+							...options.data,
+							sale_price: '7',
+							on_sale: true,
+						}
 					: product
 			);
 			return products.find( ( product ) =>
@@ -69,7 +74,8 @@ test( 'includes product edits in native review and saves only selected products'
 		return new Response( JSON.stringify( page ) );
 	} );
 	const { registry, wrapper } = createEditorRegistry( {
-		outletpro_markdown_levels: [],
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 30 ],
 	} );
 	registerProductEntity( registry );
 	const view = render(
@@ -92,6 +98,14 @@ test( 'includes product edits in native review and saves only selected products'
 	// Act.
 	fireEvent.click( hat );
 	fireEvent.click( scarf );
+	expect(
+		view
+			.getByRole( 'row', { name: /Hat/ } )
+			.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( '£10.00' );
+	expect(
+		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
+	).toBeNull();
 	fireEvent.click( slugButton );
 	const slug = view.getByRole( 'textbox', { name: 'Slug' } );
 	fireEvent.change( slug, { target: { value: 'sale' } } );
@@ -107,6 +121,9 @@ test( 'includes product edits in native review and saves only selected products'
 	await within( view.container ).findByText( 'Site updated.' );
 
 	// Assert.
+	expect(
+		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
+	).toHaveTextContent( '£7.00' );
 	expect( writes ).toEqual( [
 		{
 			path: '/wc/v3/products/1',

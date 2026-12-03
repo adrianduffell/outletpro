@@ -4,10 +4,10 @@
  */
 
 import type { Field } from '@wordpress/dataviews/wp';
-import { RawHTML } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import OutletToggle from './OutletToggle';
+import ProductPrice from './ProductPrice';
 import { getStockLabel } from './stock';
 import type { Product } from './types';
 
@@ -66,11 +66,7 @@ export function getProductFields(): Field< Product >[] {
 			label: __( 'Price', 'outletpro' ),
 			enableSorting: false,
 			filterBy: false,
-			render: ( { item } ) => (
-				<RawHTML className="outletpro-editor-price">
-					{ item.price }
-				</RawHTML>
-			),
+			render: ProductPrice,
 		},
 		{
 			id: 'stock_status',

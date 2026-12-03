@@ -8,7 +8,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { expect, test, vi } from 'vitest';
 import Products from '../Products';
 import OutletEditorScreen from '../../OutletEditorScreen';
-import { createEditorRegistry } from '../../test-utils';
+import { createEditorRegistry, currency } from '../../test-utils';
 import {
 	createProduct,
 	productsResponse,
@@ -24,6 +24,7 @@ vi.hoisted( () => {
 
 test( 'renders product rows and searches names or SKUs on the server', async () => {
 	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async () =>
 		productsResponse( [ createProduct() ] )
@@ -59,6 +60,41 @@ test( 'shows query failures', async () => {
 			'Products could not be loaded.'
 		)
 	).toBeVisible();
+} );
+
+test.each( [
+	{ regular_price: '10garbage' },
+	{ sale_price: 'Infinity', on_sale: true },
+] )( 'keeps invalid price rows usable %j', async ( prices ) => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	vi.mocked( apiFetch ).mockReset();
+	vi.mocked( apiFetch ).mockImplementation( async () =>
+		productsResponse( [
+			createProduct( prices ),
+			createProduct( { id: 2, name: 'Valid product' } ),
+		] )
+	);
+	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	try {
+		// Act.
+		const view = render( <Products />, { wrapper: ProductsRegistry } );
+		const row = await view.findByRole( 'row', { name: /Hat/ } );
+		fireEvent.click( within( row ).getByRole( 'checkbox' ) );
+		// Assert.
+		expect( within( row ).getByText( 'Price unavailable' ) ).toBeVisible();
+		expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
+		expect(
+			within(
+				view.getByRole( 'row', { name: /Valid product/ } )
+			).getByText( '£10.00' )
+		).toBeVisible();
+		expect( error ).toHaveBeenCalledWith(
+			'Product prices could not be formatted.'
+		);
+	} finally {
+		error.mockRestore();
+	}
 } );
 
 test( 'requests outlet products when the outlet-only filter is enabled', async () => {
@@ -147,18 +183,24 @@ test.each( [
 
 test( 'presents native product details and permits links according to REST permissions', async () => {
 	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const allowed = createProduct( {
 		name: 'Alpha &amp; Beta',
 		sku: 'SKU-1',
 		total_sales: 1234,
 		manage_stock: true,
 		stock_quantity: 8,
+		regular_price: '18',
+		sale_price: '12',
+		on_sale: true,
 		price_html:
-			'<del aria-hidden="true">£18</del><span class="screen-reader-text">Original price: £18</span><ins>£12</ins>',
+			'<del>£21.60</del><ins>£14.40</ins><small>including VAT</small>',
 	} );
 	const denied = createProduct( {
 		id: 2,
 		name: 'Restricted',
+		type: 'external',
+		price_html: '£12.00 <small>including VAT</small>',
 		_links: {
 			self: [
 				{
@@ -168,10 +210,23 @@ test( 'presents native product details and permits links according to REST permi
 			],
 		},
 	} );
-	const imageless = createProduct( { id: 3, name: 'No image', images: [] } );
+	const imageless = createProduct( {
+		id: 3,
+		name: 'No image',
+		images: [],
+		type: 'custom-quote',
+		regular_price: '',
+		price_html: 'Contact us',
+	} );
+	const extension = createProduct( {
+		id: 4,
+		name: 'Extension product',
+		type: 'custom-priced',
+		price_html: '£12.00 including VAT',
+	} );
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async () =>
-		productsResponse( [ allowed, denied, imageless ] )
+		productsResponse( [ allowed, denied, imageless, extension ] )
 	);
 	// Act.
 	const view = render( <Products />, { wrapper: ProductsRegistry } );
@@ -197,11 +252,21 @@ test( 'presents native product details and permits links according to REST permi
 		'true'
 	);
 	expect( row.querySelector( 'ins' ) ).toHaveTextContent( '£12' );
+	const restricted = await view.findByRole( 'row', { name: /Restricted/ } );
 	expect(
-		within(
-			await view.findByRole( 'row', { name: /Restricted/ } )
-		).queryByRole( 'link' )
+		within( restricted ).queryByRole( 'link' )
 	).not.toBeInTheDocument();
+	expect(
+		restricted.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( /^£10\.00$/ );
+	expect(
+		view
+			.getByRole( 'row', { name: /Extension product/ } )
+			.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( /^£10\.00$/ );
+	expect( view.getByRole( 'row', { name: /No image/ } ) ).toHaveTextContent(
+		'Contact us'
+	);
 	expect( view.getAllByRole( 'columnheader' ) ).toHaveLength( 8 );
 	expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 } );

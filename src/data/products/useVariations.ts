@@ -1,0 +1,67 @@
+/**
+ * Copyright 2026 Adrian Duffell
+ * Licensed under the GNU General Public License v2.0 or later.
+ */
+
+import apiFetch from '@wordpress/api-fetch';
+import { store as coreStore } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
+import { useEffect, useState } from '@wordpress/element';
+import { PRODUCT_ENTITY } from './product-entity';
+import type { RestProduct, RestVariation } from './types';
+
+export default function useVariations( id: number | null ) {
+	const product = useSelect(
+		( select ) =>
+			id === null
+				? null
+				: select( coreStore ).getEntityRecord< RestProduct >(
+						PRODUCT_ENTITY.kind,
+						PRODUCT_ENTITY.name,
+						id
+					),
+		[ id ]
+	);
+	const [ state, setState ] = useState< {
+		product: RestProduct;
+		records: RestVariation[] | null;
+		error: boolean;
+	} | null >( null );
+	useEffect( () => {
+		if ( ! product ) {
+			return;
+		}
+		const controller = new AbortController();
+		const query = new URLSearchParams( {
+			context: 'edit',
+			status: 'publish',
+			// api-fetch combines every page before resolving this request.
+			per_page: '-1',
+			_fields: 'id,regular_price,sale_price,on_sale',
+		} );
+		apiFetch< RestVariation[] >( {
+			path: `/wc/v3/products/${ product.id }/variations?${ query }`,
+			signal: controller.signal,
+		} )
+			.then( ( records ) => {
+				if ( controller.signal.aborted ) {
+					return;
+				}
+				setState( { product, records, error: false } );
+			} )
+			.catch( () => {
+				if ( controller.signal.aborted ) {
+					return;
+				}
+				// eslint-disable-next-line no-console -- Log request failures before showing the safe fallback.
+				console.error( 'Variation prices could not be loaded.' );
+				setState( { product, records: null, error: true } );
+			} );
+		return () => controller.abort();
+	}, [ product ] );
+	const current = state?.product === product;
+	return {
+		records: current ? ( state?.records ?? null ) : null,
+		error: current && state?.error === true,
+	};
+}
