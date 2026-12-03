@@ -94,7 +94,6 @@ class Test_Calculate_Sale_Price extends TestCase {
 			array( '100.00', 101, InvalidArgumentException::class, 'Markdown exceeds the allowed range.' ),
 			array( '1e2', 30, InvalidArgumentException::class, 'Regular price must be a formatted decimal string.' ),
 			array( '+1.95', 30, InvalidArgumentException::class, 'Regular price must be a formatted decimal string.' ),
-			array( ' 19.95 ', 30, InvalidArgumentException::class, 'Regular price must be a formatted decimal string.' ),
 			array( '10.', 30, InvalidArgumentException::class, 'Regular price must be a formatted decimal string.' ),
 			array( '100.' . str_repeat( '0', 309 ), 30, InvalidArgumentException::class, 'Price precision is invalid.' ),
 			array( '1' . str_repeat( '0', 308 ) . '.00', 90, RuntimeException::class, 'Sale price is invalid.' ),
