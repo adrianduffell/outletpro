@@ -157,7 +157,7 @@ export function formatProductPrice(
 	amount: number,
 	currency: Window[ 'wc' ][ 'wcSettings' ][ 'CURRENCY' ]
 ): string {
-	const [ integer, fraction ] = amount
+	const [ integer, fraction ] = roundPriceUnits( amount, currency.precision )
 		.toFixed( currency.precision )
 		.split( '.' );
 	const grouped = integer.replace(
