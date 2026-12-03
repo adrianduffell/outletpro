@@ -62,6 +62,41 @@ test( 'shows query failures', async () => {
 	).toBeVisible();
 } );
 
+test.each( [
+	{ regular_price: '10garbage' },
+	{ sale_price: 'Infinity', on_sale: true },
+] )( 'keeps invalid price rows usable %j', async ( prices ) => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	vi.mocked( apiFetch ).mockReset();
+	vi.mocked( apiFetch ).mockImplementation( async () =>
+		productsResponse( [
+			createProduct( prices ),
+			createProduct( { id: 2, name: 'Valid product' } ),
+		] )
+	);
+	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	try {
+		// Act.
+		const view = render( <Products />, { wrapper: ProductsRegistry } );
+		const row = await view.findByRole( 'row', { name: /Hat/ } );
+		fireEvent.click( within( row ).getByRole( 'checkbox' ) );
+		// Assert.
+		expect( within( row ).getByText( 'Price unavailable' ) ).toBeVisible();
+		expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
+		expect(
+			within(
+				view.getByRole( 'row', { name: /Valid product/ } )
+			).getByText( '£10.00' )
+		).toBeVisible();
+		expect( error ).toHaveBeenCalledWith(
+			'Product prices could not be formatted.'
+		);
+	} finally {
+		error.mockRestore();
+	}
+} );
+
 test( 'requests outlet products when the outlet-only filter is enabled', async () => {
 	// Arrange.
 	vi.mocked( apiFetch ).mockReset();

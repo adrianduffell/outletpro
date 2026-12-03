@@ -117,19 +117,32 @@ test( 'loads all native pages, keeps toggles unchanged, and refreshes saved vari
 	}
 } );
 
-test( 'shows a safe fallback when the native variations request fails', async () => {
+test.each( [
+	{
+		status: 500,
+		body: { code: 'error', message: 'Unavailable' },
+		error: 'Variation prices could not be loaded.',
+	},
+	{
+		status: 200,
+		body: [ variation( 1, '10garbage' ) ],
+		error: 'Product prices could not be formatted.',
+	},
+	{
+		status: 200,
+		body: [ variation( 1, '10', 'Infinity' ) ],
+		error: 'Product prices could not be formatted.',
+	},
+] )( 'handles unavailable variation prices %j', async ( response ) => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( { type: 'custom', variations: [ 1 ] } );
 	const registry = createProductsRegistry( [ product ] );
-	const fetch = vi
-		.spyOn( globalThis, 'fetch' )
-		.mockResolvedValue(
-			new Response(
-				JSON.stringify( { code: 'error', message: 'Unavailable' } ),
-				{ status: 500 }
-			)
-		);
+	const fetch = vi.spyOn( globalThis, 'fetch' ).mockResolvedValue(
+		new Response( JSON.stringify( response.body ), {
+			status: response.status,
+		} )
+	);
 	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	try {
 		// Act.
@@ -140,9 +153,12 @@ test( 'shows a safe fallback when the native variations request fails', async ()
 		);
 		// Assert.
 		expect( await view.findByText( 'Price unavailable' ) ).toBeVisible();
-		expect( error ).toHaveBeenCalledWith(
-			'Variation prices could not be loaded.'
+		expect( view.queryByText( 'Loading price…' ) ).not.toBeInTheDocument();
+		expect( view.container.firstChild ).toHaveAttribute(
+			'aria-busy',
+			'false'
 		);
+		expect( error ).toHaveBeenCalledWith( response.error );
 		view.unmount();
 	} finally {
 		fetch.mockRestore();

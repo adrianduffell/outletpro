@@ -12,18 +12,30 @@ import type { Product } from './types';
 export default function ProductPrice( { item }: { item: Product } ) {
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations( hasVariations ? item.id : null );
-	let records = variations.records;
-	if ( ! hasVariations ) {
-		records = item.regular_price === '' ? null : [ item ];
-	}
-	const price =
-		records === null
-			? null
-			: formatEnteredPrices( records, window.wc.wcSettings.CURRENCY );
+	const enteredPrices = item.regular_price === '' ? null : [ item ];
+	const records = hasVariations ? variations.records : enteredPrices;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
 		: __( 'Loading price…', 'outletpro' );
+	const price = ( () => {
+		if ( records === null ) {
+			return null;
+		}
+		try {
+			return formatEnteredPrices(
+				records,
+				window.wc.wcSettings.CURRENCY
+			);
+		} catch {
+			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
+			console.error( 'Product prices could not be formatted.' );
+			return {
+				regular: __( 'Price unavailable', 'outletpro' ),
+				sale: null,
+			};
+		}
+	} )();
 	return (
 		<div
 			className="outletpro-editor-price"
