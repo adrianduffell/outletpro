@@ -34,7 +34,7 @@ class Test_Calculate_Sale_Price extends TestCase {
 	 * @throws RuntimeException If the shared CSV fixture cannot be read or is invalid.
 	 */
 	public static function calculate_sale_price(): array { // phpcs:ignore Generic.Metrics.NestingLevel.MaxExceeded -- Validate shared CSV rows before providing test cases.
-		$lines = file( dirname( __DIR__ ) . '/fixtures/calculate-sale-price.csv', FILE_IGNORE_NEW_LINES );
+		$lines = file( dirname( __DIR__ ) . '/fixtures/charm-pricing.csv', FILE_IGNORE_NEW_LINES );
 		if ( false === $lines ) {
 			throw new RuntimeException( 'Sale price fixture could not be read.' );
 		}
