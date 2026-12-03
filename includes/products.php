@@ -79,7 +79,8 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 	if ( $regular_price <= 0 ) {
 		return;
 	}
-	$sale_price          = calculate_sale_price( $regular_price, min( $levels ), wc_get_price_decimals() );
+	$regular_price       = wc_format_decimal( $regular_price, wc_get_price_decimals() );
+	$sale_price          = calculate_sale_price( $regular_price, min( $levels ) );
 	$existing_sale_price = $product->get_sale_price( 'edit' );
 	if ( $product->is_on_sale( 'edit' ) && $existing_sale_price <= $sale_price ) {
 		return;

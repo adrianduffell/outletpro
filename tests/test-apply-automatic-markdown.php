@@ -13,6 +13,47 @@ use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 
 class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
+	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
+	/**
+	 * @dataProvider formatted_regular_prices
+	 */
+	public function test_formats_regular_prices_using_the_store_precision( string $regular_price, int $decimals, string $expected ): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( 'woocommerce_price_num_decimals', $decimals );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( $regular_price );
+		$product->save();
+
+		// Act.
+		apply_automatic_markdown( $product );
+
+		// Assert.
+		$saved = wc_get_product( $product->get_id() );
+		$this->assertSame( $regular_price, $saved->get_regular_price( 'edit' ) );
+		$this->assertSame( $expected, $saved->get_sale_price( 'edit' ) );
+		$this->assertSame( $expected, $saved->get_price( 'edit' ) );
+	}
+
+	/**
+	 * Provide raw product prices and the sale prices at each store precision.
+	 *
+	 * @return array<int, array{string, int, string}>
+	 */
+	public static function formatted_regular_prices(): array {
+		return array(
+			array( '499', 0, '349' ),
+			array( '499', 2, '349.00' ),
+			array( '499', 3, '349.300' ),
+			array( '1995.00', 0, '1395' ),
+			array( '19.9500', 2, '13.95' ),
+			array( '19.955', 2, '13.97' ),
+			array( '19.95', 3, '13.965' ),
+			array( '4.99', 3, '3.493' ),
+			array( '1080.01', 0, '750' ),
+		);
+	}
+
 	public function test_replaces_scheduled_sale_price(): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30, 50, 70 ) );

@@ -101,15 +101,14 @@ function parse_range( string $range ): array {
  *
  * Charm pricing may increase the markdown to produce a more appealing price.
  *
- * @param string $regular_price Numeric regular price.
+ * @param string $regular_price Regular price formatted with the store's decimal places.
  * @param int    $markdown Markdown percentage between one and 100.
- * @param int    $decimals Number of decimal places in the result.
- * @return string Sale price formatted with the requested decimal places.
+ * @return string Sale price formatted with the same decimal places as the regular price.
  * @throws \InvalidArgumentException If the arguments are invalid.
  * @throws \RuntimeException If the calculated price is not finite.
  * @internal
  */
-function calculate_sale_price( string $regular_price, int $markdown, int $decimals ): string {
+function calculate_sale_price( string $regular_price, int $markdown ): string {
 	if ( ! is_numeric( $regular_price ) ) {
 		throw new \InvalidArgumentException( 'Regular price must be numeric.' );
 	}
@@ -119,34 +118,28 @@ function calculate_sale_price( string $regular_price, int $markdown, int $decima
 	if ( $regular_price < 0 ) {
 		throw new \InvalidArgumentException( 'Regular price must not be negative.' );
 	}
+	if ( 1 !== preg_match( '/^\d+(?:\.\d+)?$/D', $regular_price ) ) {
+		throw new \InvalidArgumentException( 'Regular price must be a formatted decimal string.' );
+	}
 	if ( $markdown < 1 ) {
 		throw new \InvalidArgumentException( 'Markdown is below the allowed range.' );
 	}
 	if ( $markdown > 100 ) {
 		throw new \InvalidArgumentException( 'Markdown exceeds the allowed range.' );
 	}
-	if ( $decimals < 0 ) {
-		throw new \InvalidArgumentException( 'Price precision must not be negative.' );
-	}
-	$scale = 10 ** $decimals;
+	$fraction = explode( '.', $regular_price, 2 )[1] ?? '';
+	$decimals = strlen( $fraction );
+	$scale    = 10 ** $decimals;
 	if ( ! is_finite( $scale ) ) {
 		throw new \InvalidArgumentException( 'Price precision is invalid.' );
 	}
-	// Inspect the original precision without rounding extra decimal places away.
-	$notation        = explode( 'e', strtolower( trim( $regular_price ) ), 2 );
-	$parts           = explode( '.', $notation[0], 2 );
-	$fraction        = $parts[1] ?? '';
-	$digits          = $parts[0] . $fraction;
-	$trailing_zeros  = strlen( $digits ) - strlen( rtrim( $digits, '0' ) );
-	$price_precision = max( 0, strlen( $fraction ) - ( $notation[1] ?? 0 ) - $trailing_zeros );
-
 	// Keep extra precision to normalize floating-point noise before rounding down.
 	$rounding_precision = max( 2, 6 - $decimals );
 	$remaining_percent  = 100 - $markdown;
 	$regular_units      = round( $regular_price * $scale, $rounding_precision, PHP_ROUND_HALF_UP );
 	$normal_units       = round( $regular_price * ( $remaining_percent / 100 ) * $scale, $rounding_precision, PHP_ROUND_HALF_UP );
 	$charm_units        = 0;
-	if ( in_array( $decimals, array( 0, 2, 3 ), true ) && $price_precision <= $decimals && is_finite( $regular_units ) ) {
+	if ( in_array( $decimals, array( 0, 2, 3 ), true ) && is_finite( $regular_units ) ) {
 		$ending = fmod( $regular_units, 100 );
 		if ( in_array( $ending, array( 95.0, 99.0 ), true ) ) {
 			$charm_units = 100 - $ending;
@@ -161,9 +154,9 @@ function calculate_sale_price( string $regular_price, int $markdown, int $decima
 		}
 	} elseif ( $charm_units > 0 ) {
 		$sale_units = ( ( $regular_units + $charm_units ) / 100 ) * $remaining_percent - $charm_units;
-	} elseif ( 0 === $decimals && 0 === $price_precision && $regular_price >= 1000 && 0.0 === fmod( $regular_price, 10 ) ) {
+	} elseif ( 0 === $decimals && $regular_price >= 1000 && 0.0 === fmod( $regular_price, 10 ) ) {
 		$sale_units = floor( $normal_units / 10 ) * 10;
-	} elseif ( 2 === $decimals && 0 === $price_precision && $regular_price >= 10 ) {
+	} elseif ( 2 === $decimals && '00' === $fraction && $regular_price >= 10 ) {
 		$sale_units = floor( $normal_units / 50 ) * 50;
 	}
 	if ( $sale_units <= 0 ) {
