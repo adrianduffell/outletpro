@@ -33,6 +33,8 @@ function init_products(): void {
  * Replaces regular sale prices only when it would make the new price lower.
  * Replaces existing scheduled sale prices in all cases.
  *
+ * Uses calculate_sale_price() to match the original price format.
+ *
  * @param \WC_Product $product Product to mark down.
  * @throws \RuntimeException If markdown levels or product prices are invalid.
  * @internal
@@ -77,11 +79,8 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 	if ( $regular_price <= 0 ) {
 		return;
 	}
-	$sale_price = $regular_price * ( 100 - min( $levels ) ) / 100;
-	if ( ! is_finite( $sale_price ) ) {
-		throw new \RuntimeException( 'Outlet product sale price is invalid.' );
-	}
-	$sale_price          = wc_format_decimal( $sale_price, wc_get_price_decimals() );
+	$regular_price       = wc_format_decimal( $regular_price, wc_get_price_decimals() );
+	$sale_price          = calculate_sale_price( $regular_price, min( $levels ) );
 	$existing_sale_price = $product->get_sale_price( 'edit' );
 	if ( $product->is_on_sale( 'edit' ) && $existing_sale_price <= $sale_price ) {
 		return;
