@@ -14,6 +14,8 @@ export const currency = {
 	symbol: '£',
 	priceFormat: '%1$s%2$s',
 	thousandSeparator: ',',
+	decimalSeparator: '.',
+	precision: 2,
 };
 
 export function createEditorRegistry( settings?: Record< string, unknown > ) {

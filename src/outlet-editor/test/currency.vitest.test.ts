@@ -15,7 +15,13 @@ test.each( [
 	'formats whole prices with %s',
 	( symbol, priceFormat, thousandSeparator, expected ) => {
 		// Arrange.
-		const currency = { symbol, priceFormat, thousandSeparator };
+		const currency = {
+			symbol,
+			priceFormat,
+			thousandSeparator,
+			decimalSeparator: '.',
+			precision: 2,
+		};
 		// Act.
 		const formatted = formatPrice( 1250, currency );
 		// Assert.
