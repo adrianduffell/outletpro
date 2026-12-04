@@ -66,25 +66,22 @@ function renderPrice( changes: Partial< RestProduct > = {}, canEdit = true ) {
 	};
 }
 
-test( 'shows the saved price outside outlet and restores the staged markdown on readdition', () => {
+test( 'saves only membership removal after discarding manual price edits', async () => {
 	// Arrange.
 	vi.mocked( window.matchMedia ).mockReturnValue( {
 		...window.matchMedia( '' ),
 		matches: true,
 	} );
 	const view = renderPrice( {
-		outletpro: { is_outlet: false },
+		outletpro: { is_outlet: true },
 		sale_price: '5.00',
 		on_sale: true,
+		date_on_sale_to: '2027-01-01T00:00:00',
 	} );
 	const toggle = view.getByRole( 'checkbox', {
 		name: 'Include Hat in outlet',
 	} );
-	expect(
-		view.queryByRole( 'button', { name: 'Edit price markdown for Hat' } )
-	).not.toBeInTheDocument();
 	// Act.
-	fireEvent.click( toggle );
 	fireEvent.click(
 		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	);
@@ -99,19 +96,27 @@ test( 'shows the saved price outside outlet and restores the staged markdown on 
 	).not.toBeInTheDocument();
 	expect( view.getByText( '£5.00' ) ).toBeInTheDocument();
 	expect( view.queryByText( '£7.00' ) ).not.toBeInTheDocument();
-	expect( view.edits() ).toEqual( {
-		sale_price: '7.00',
+	expect( view.edits() ).toEqual( { outletpro: { is_outlet: false } } );
+	vi.mocked( apiFetch ).mockResolvedValueOnce( {
+		...view.product,
+		outletpro: { is_outlet: false },
+	} );
+	await act( async () => {
+		await view.save();
+	} );
+	expect( apiFetch ).toHaveBeenCalledExactlyOnceWith( {
+		path: '/wc/v3/products/1',
+		method: 'PUT',
+		data: { id: 1, outletpro: { is_outlet: false } },
 	} );
 	fireEvent.click( toggle );
 	expect(
 		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).toBeEnabled();
-	expect( view.getByText( '£7.00' ) ).toBeInTheDocument();
+	expect( view.getByText( '£5.00' ) ).toBeInTheDocument();
 	expect( view.edits() ).toEqual( {
-		sale_price: '7.00',
 		outletpro: { is_outlet: true },
 	} );
-	expect( apiFetch ).not.toHaveBeenCalled();
 } );
 
 test( 'stages configured markdowns live without requests', () => {
