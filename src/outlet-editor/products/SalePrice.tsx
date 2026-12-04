@@ -61,6 +61,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 	const { editEntityRecord } = useDispatch( coreStore );
 	const [ markdownLevels ]: [ number[] | undefined, unknown, unknown ] =
 		useEntityProp( 'root', 'site', 'outletpro_markdown_levels' );
+	const hasLevels = ( markdownLevels?.length ?? 0 ) > 0;
 	const product = { ...( saved ?? item ), ...edits };
 	const currency = window.wc.wcSettings.CURRENCY;
 	const regularPrice = decodeEntities(
@@ -94,7 +95,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 			/>
 		</div>
 	);
-	const control = product.outletpro.is_outlet === true && (
+	const control = product.outletpro.is_outlet === true && hasLevels && (
 		<Dropdown
 			focusOnMount={ true }
 			popoverProps={ {

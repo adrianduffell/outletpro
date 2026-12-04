@@ -151,6 +151,18 @@ test( 'stages configured markdowns live without requests', () => {
 	expect( view.edits()?.sale_price ).toBe( '13.95' );
 	fireEvent.click( trigger.getElementsByTagName( 'svg' )[ 0 ] );
 	expect( view.getByRole( 'dialog' ) ).toBeInTheDocument();
+	act( () => {
+		view.registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [],
+			} );
+	} );
+	expect(
+		view.queryByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	).not.toBeInTheDocument();
+	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	expect( view.getByText( '£13.95' ) ).toBeVisible();
 	expect( apiFetch ).not.toHaveBeenCalled();
 } );
 
