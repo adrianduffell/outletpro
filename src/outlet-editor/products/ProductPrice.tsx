@@ -10,6 +10,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
 import formatEnteredPrices from './price-display';
+import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
 
@@ -36,10 +37,9 @@ export default function ProductPrice( {
 	);
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
+	const membership = outletpro?.is_outlet === true;
 	const markdownSettings =
-		outletpro?.is_outlet === true && item.outletpro.is_outlet === false
-			? settings
-			: undefined;
+		membership && item.outletpro.is_outlet === false ? settings : undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
@@ -63,6 +63,11 @@ export default function ProductPrice( {
 			};
 		}
 	} )();
+	const animation = usePriceAnimation(
+		membership,
+		price?.sale ?? price?.regular ?? null,
+		waiting
+	);
 	return (
 		<div
 			className="outletpro-editor-price"
@@ -83,7 +88,14 @@ export default function ProductPrice( {
 									price.regular
 								) }
 							</VisuallyHidden>
-							<ins>{ price.sale }</ins>
+							<ins
+								ref={ animation.ref }
+								key={ animation.key }
+								className={ animation.className }
+								onAnimationEnd={ animation.onAnimationEnd }
+							>
+								{ price.sale }
+							</ins>
 						</>
 					) : (
 						price.regular
