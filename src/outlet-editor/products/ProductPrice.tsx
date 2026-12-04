@@ -4,7 +4,9 @@
  */
 
 import { VisuallyHidden } from '@wordpress/components';
-import { useEntityProp } from '@wordpress/core-data';
+import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
+import { decodeEntities } from '@wordpress/html-entities';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
@@ -13,13 +15,22 @@ import formatEnteredPrices from './price-display';
 import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
+import type { SalePriceUpdate } from '../../data/products/types';
+import MarkdownPricePopover from './MarkdownPricePopover';
+import {
+	getEffectivePrices,
+	getMarkdownOptions,
+	getSelectedMarkdown,
+} from './markdown-options';
 
 export default function ProductPrice( {
 	item,
 	settings,
+	disabled = false,
 }: {
 	item: Product;
 	settings?: MarkdownSettings;
+	disabled?: boolean;
 } ) {
 	const [ outletpro ] = useEntityProp(
 		PRODUCT_ENTITY.kind,
@@ -36,6 +47,22 @@ export default function ProductPrice( {
 		PRODUCT_ENTITY.name,
 		'meta_data',
 		item.id
+	);
+	const [ pendingValue, setPending ] = useEntityProp(
+		PRODUCT_ENTITY.kind,
+		PRODUCT_ENTITY.name,
+		'pending_sale_prices',
+		item.id
+	);
+	const pending: SalePriceUpdate[] | undefined = pendingValue;
+	const saving = useSelect(
+		( select ) =>
+			select( coreStore ).isSavingEntityRecord(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				item.id
+			),
+		[ item.id ]
 	);
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations(
@@ -62,29 +89,101 @@ export default function ProductPrice( {
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
 		: __( 'Loading price…', 'outletpro' );
-	const price = ( () => {
+	const prepared = ( () => {
 		if ( records === null ) {
-			return null;
+			return { price: null, options: [], selected: undefined };
 		}
 		try {
-			return formatEnteredPrices(
+			const currency = window.wc.wcSettings.CURRENCY;
+			const effective = getEffectivePrices(
 				records,
-				window.wc.wcSettings.CURRENCY,
-				markdownSettings
+				pending,
+				markdownSettings,
+				currency.precision
 			);
+			const visible = ! hasVariations
+				? records
+				: records.filter(
+						( record ) =>
+							( record.status ?? 'publish' ) === 'publish'
+					);
+			const current = ! hasVariations
+				? effective
+				: effective.filter(
+						( record ) =>
+							( record.status ?? 'publish' ) === 'publish'
+					);
+			const formatted = formatEnteredPrices( current, currency );
+			const price =
+				pending === undefined
+					? formatEnteredPrices( visible, currency, markdownSettings )
+					: {
+							regular: formatEnteredPrices(
+								visible.map( ( record ) => ( {
+									...record,
+									on_sale: false,
+								} ) ),
+								currency
+							).regular,
+							sale: formatted.sale ?? formatted.regular,
+						};
+			const options =
+				membership && item.canEdit
+					? getMarkdownOptions(
+							records,
+							settings?.outletpro_markdown_levels ?? [],
+							currency
+						)
+					: [];
+			return {
+				price,
+				options,
+				selected: getSelectedMarkdown( options, effective ),
+			};
 		} catch {
 			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
 			console.error( 'Product prices could not be formatted.' );
 			return {
-				regular: __( 'Price unavailable', 'outletpro' ),
-				sale: null,
+				price: {
+					regular: __( 'Price unavailable', 'outletpro' ),
+					sale: null,
+				},
+				options: [],
+				selected: undefined,
 			};
 		}
 	} )();
+	const { price, options, selected } = prepared;
 	const animation = usePriceAnimation(
 		membership,
 		price?.sale ?? price?.regular ?? null,
 		waiting
+	);
+	const amounts = price && (
+		<span className="outletpro-editor-price-amounts">
+			{ price.sale ? (
+				<>
+					<del aria-hidden="true">{ price.regular }</del>
+					<VisuallyHidden as="span">
+						{ sprintf(
+							/* translators: %s: formatted regular price. */
+							__( 'Original price: %s.', 'outletpro' ),
+							price.regular
+						) }
+					</VisuallyHidden>
+					<ins
+						ref={ animation.ref }
+						key={ animation.key }
+						className={ animation.className }
+						onAnimationEnd={ animation.onAnimationEnd }
+					>
+						{ price.sale }
+					</ins>
+				</>
+			) : (
+				price.regular
+			) }
+		</span>
 	);
 	return (
 		<div
@@ -94,32 +193,24 @@ export default function ProductPrice( {
 			aria-busy={ waiting && ! variations.error }
 		>
 			{ waiting && status }
-			{ price && (
-				<div className="outletpro-editor-price-amounts">
-					{ price.sale ? (
-						<>
-							<del aria-hidden="true">{ price.regular }</del>
-							<VisuallyHidden as="span">
-								{ sprintf(
-									/* translators: %s: formatted regular price. */
-									__( 'Original price: %s.', 'outletpro' ),
-									price.regular
-								) }
-							</VisuallyHidden>
-							<ins
-								ref={ animation.ref }
-								key={ animation.key }
-								className={ animation.className }
-								onAnimationEnd={ animation.onAnimationEnd }
-							>
-								{ price.sale }
-							</ins>
-						</>
-					) : (
-						price.regular
+			{ options.length > 0 ? (
+				<MarkdownPricePopover
+					label={ sprintf(
+						/* translators: %s: product name. */
+						__( 'Change markdown for %s', 'outletpro' ),
+						decodeEntities( item.name )
 					) }
-				</div>
+					options={ options }
+					selected={ selected }
+					disabled={ disabled || saving }
+					onSelect={ ( option ) => setPending( option.prices ) }
+				>
+					{ amounts }
+				</MarkdownPricePopover>
+			) : (
+				amounts
 			) }
+
 			{ ! waiting && price === null && (
 				<RawHTML className="outletpro-editor-price-amounts">
 					{ item.price }

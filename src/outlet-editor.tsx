@@ -4,9 +4,11 @@
  */
 
 import { createRoot } from '@wordpress/element';
+import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 import OutletEditorScreen from './outlet-editor/OutletEditorScreen';
 import { registerProductEntity } from './data/products';
+import { createProductPriceMiddleware } from './data/products/price-save';
 import type { EditorConfig } from './outlet-editor/types';
 import './outlet-editor/style.css';
 
@@ -26,6 +28,7 @@ if ( container !== null ) {
 			throw new Error( 'Outlet publishing permission is invalid.' );
 		}
 		registerProductEntity();
+		apiFetch.use( createProductPriceMiddleware() );
 		createRoot( container ).render(
 			<OutletEditorScreen config={ config } />
 		);

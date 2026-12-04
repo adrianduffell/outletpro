@@ -99,8 +99,8 @@ export default function Products( {
 		( totalItems ?? 0 ) / ( view.perPage ?? 25 )
 	);
 	const fields = useMemo(
-		() => getProductFields( markdownSettings ),
-		[ markdownSettings ]
+		() => getProductFields( markdownSettings, disabled ),
+		[ markdownSettings, disabled ]
 	);
 
 	useEffect( () => {

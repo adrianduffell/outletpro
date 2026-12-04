@@ -5,7 +5,11 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { calculateMarkdownPrice, formatProductPrice } from '../markdown-price';
+import {
+	calculateMarkdownPrice,
+	calculateSalePrice,
+	formatProductPrice,
+} from '../markdown-price';
 
 const [ header, ...rows ] = readFileSync(
 	new URL( '../../../../fixtures/charm-pricing.csv', import.meta.url ),
@@ -240,5 +244,15 @@ test.each( [
 		const formatted = formatProductPrice( amount, currency );
 		// Assert.
 		expect( formatted ).toBe( expected );
+	}
+);
+
+test.each( charmPricingCases )(
+	'calculates explicit sale price for $regularPrice at $markdown% with $precision decimals',
+	( { regularPrice, markdown, precision, expected } ) => {
+		// Arrange and act.
+		const price = calculateSalePrice( regularPrice, markdown, precision );
+		// Assert.
+		expect( price?.sale ).toBe( expected );
 	}
 );

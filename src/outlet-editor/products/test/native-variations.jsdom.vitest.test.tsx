@@ -65,7 +65,7 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 			}
 			expect( url.pathname ).toBe( '/wc/v3/products/1/variations' );
 			expect( url.searchParams.get( 'per_page' ) ).toBe( '100' );
-			expect( url.searchParams.get( 'status' ) ).toBe( 'publish' );
+			expect( url.searchParams.get( 'status' ) ).toBe( 'any' );
 			url.searchParams.set( 'page', '2' );
 			return new Response(
 				JSON.stringify(

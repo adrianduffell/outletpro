@@ -20,7 +20,7 @@ function parseEnteredPrice( value: string ): number {
 	return amount;
 }
 
-function formatRange(
+export function formatRange(
 	values: number[],
 	currency: Window[ 'wc' ][ 'wcSettings' ][ 'CURRENCY' ]
 ): string {

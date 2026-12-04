@@ -5,7 +5,7 @@
 
 import { FormToggle } from '@wordpress/components';
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
@@ -13,12 +13,8 @@ import type { Product } from './types';
 
 export default function OutletToggle( { item }: { item: Product } ) {
 	const { kind, name } = PRODUCT_ENTITY;
-	const [ outletpro, setOutletpro ] = useEntityProp(
-		kind,
-		name,
-		'outletpro',
-		item.id
-	);
+	const [ outletpro ] = useEntityProp( kind, name, 'outletpro', item.id );
+	const { editEntityRecord } = useDispatch( coreStore );
 	const saving = useSelect(
 		( select ) =>
 			select( coreStore ).isSavingEntityRecord( kind, name, item.id ),
@@ -35,9 +31,14 @@ export default function OutletToggle( { item }: { item: Product } ) {
 				checked={ outletpro?.is_outlet === true }
 				disabled={ ! item.canEdit || saving }
 				onChange={ ( event ) =>
-					setOutletpro( {
-						...outletpro,
-						is_outlet: event.target.checked,
+					editEntityRecord( kind, name, item.id, {
+						outletpro: {
+							...outletpro,
+							is_outlet: event.target.checked,
+						},
+						...( event.target.checked
+							? {}
+							: { pending_sale_prices: undefined } ),
 					} )
 				}
 			/>

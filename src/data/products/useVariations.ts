@@ -35,10 +35,10 @@ export default function useVariations( id: number | null, settingsKey = '' ) {
 		const controller = new AbortController();
 		const query = new URLSearchParams( {
 			context: 'edit',
-			status: 'publish',
+			status: 'any',
 			// api-fetch combines every page before resolving this request.
 			per_page: '-1',
-			_fields: 'id,regular_price,sale_price,on_sale',
+			_fields: 'id,status,regular_price,sale_price,on_sale',
 		} );
 		apiFetch< RestVariation[] >( {
 			path: `/wc/v3/products/${ product.id }/variations?${ query }`,
@@ -48,7 +48,18 @@ export default function useVariations( id: number | null, settingsKey = '' ) {
 				if ( controller.signal.aborted ) {
 					return;
 				}
-				setState( { product, settingsKey, records, error: false } );
+				const children = records.filter( ( record ) =>
+					product.variations.includes( record.id )
+				);
+				if ( children.length !== product.variations.length ) {
+					throw new Error( 'Variation prices are incomplete.' );
+				}
+				setState( {
+					product,
+					settingsKey,
+					records: children,
+					error: false,
+				} );
 			} )
 			.catch( () => {
 				if ( controller.signal.aborted ) {

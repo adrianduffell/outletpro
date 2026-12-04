@@ -13,7 +13,8 @@ import { getStockLabel } from './stock';
 import type { Product } from './types';
 
 export function getProductFields(
-	settings?: MarkdownSettings
+	settings?: MarkdownSettings,
+	disabled = false
 ): Field< Product >[] {
 	return [
 		{
@@ -70,7 +71,11 @@ export function getProductFields(
 			enableSorting: false,
 			filterBy: false,
 			render: ( { item } ) => (
-				<ProductPrice item={ item } settings={ settings } />
+				<ProductPrice
+					item={ item }
+					settings={ settings }
+					disabled={ disabled }
+				/>
 			),
 		},
 		{

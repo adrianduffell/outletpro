@@ -19,54 +19,27 @@ function roundPriceUnits( units: number, precision: number ): number {
 	return Math.round( scaled + Math.abs( scaled ) * Number.EPSILON ) / factor;
 }
 
-export function calculateMarkdownPrice(
-	product: {
-		type: string;
-		outletpro: { is_outlet?: boolean };
-		regular_price: string;
-		sale_price: string;
-		on_sale: boolean;
-	},
-	settings: MarkdownSettings,
+export function calculateSalePrice(
+	regularPriceValue: string,
+	markdown: number,
 	precision: number
 ): { regular: number; sale: number } | null {
-	if ( product.type !== 'simple' ) {
+	if ( ! Number.isInteger( markdown ) ) {
+		throw new Error( 'Markdown level must be an integer.' );
+	}
+	if ( markdown < 1 ) {
+		throw new Error( 'Markdown level is below the allowed range.' );
+	}
+	if ( markdown > 100 ) {
+		throw new Error( 'Markdown level exceeds the allowed range.' );
+	}
+	if ( regularPriceValue === '' ) {
 		return null;
 	}
-	if ( product.outletpro.is_outlet !== false ) {
-		return null;
-	}
-	if ( settings.outletpro_auto_markdown !== true ) {
-		return null;
-	}
-	const levels = settings.outletpro_markdown_levels;
-	if ( levels === undefined ) {
-		return null;
-	}
-	if ( ! Array.isArray( levels ) ) {
-		throw new Error( 'Markdown levels must be an array.' );
-	}
-	if ( levels.length === 0 ) {
-		return null;
-	}
-	for ( const level of levels ) {
-		if ( ! Number.isInteger( level ) ) {
-			throw new Error( 'Markdown level must be an integer.' );
-		}
-		if ( level < 1 ) {
-			throw new Error( 'Markdown level is below the allowed range.' );
-		}
-		if ( level > 100 ) {
-			throw new Error( 'Markdown level exceeds the allowed range.' );
-		}
-	}
-	if ( product.regular_price === '' ) {
-		return null;
-	}
-	if ( typeof product.regular_price !== 'string' ) {
+	if ( typeof regularPriceValue !== 'string' ) {
 		throw new Error( 'Product regular price must be a string.' );
 	}
-	const regularPrice = product.regular_price.trim();
+	const regularPrice = regularPriceValue.trim();
 	if ( ! pricePattern.test( regularPrice ) ) {
 		throw new Error( 'Product regular price is invalid.' );
 	}
@@ -91,7 +64,7 @@ export function calculateMarkdownPrice(
 	const scale = 10 ** precision;
 	// Match calculate_sale_price() in PR #1493, including its noise normalization.
 	const roundingPrecision = Math.max( 2, 6 - precision );
-	const remainingPercent = 100 - Math.min( ...levels );
+	const remainingPercent = 100 - markdown;
 	const regularUnits = roundPriceUnits( regular * scale, roundingPrecision );
 	const normalUnits = roundPriceUnits(
 		regular * ( remainingPercent / 100 ) * scale,
@@ -134,6 +107,59 @@ export function calculateMarkdownPrice(
 	}
 	const sale =
 		Math.floor( roundPriceUnits( saleUnits, roundingPrecision ) ) / scale;
+	return { regular, sale };
+}
+
+export function calculateMarkdownPrice(
+	product: {
+		type: string;
+		outletpro: { is_outlet?: boolean };
+		regular_price: string;
+		sale_price: string;
+		on_sale: boolean;
+	},
+	settings: MarkdownSettings,
+	precision: number
+): { regular: number; sale: number } | null {
+	if ( product.type !== 'simple' ) {
+		return null;
+	}
+	if ( product.outletpro.is_outlet !== false ) {
+		return null;
+	}
+	if ( settings.outletpro_auto_markdown !== true ) {
+		return null;
+	}
+	const levels = settings.outletpro_markdown_levels;
+	if ( levels === undefined ) {
+		return null;
+	}
+	if ( ! Array.isArray( levels ) ) {
+		throw new Error( 'Markdown levels must be an array.' );
+	}
+	if ( levels.length === 0 ) {
+		return null;
+	}
+	for ( const level of levels ) {
+		if ( ! Number.isInteger( level ) ) {
+			throw new Error( 'Markdown level must be an integer.' );
+		}
+		if ( level < 1 ) {
+			throw new Error( 'Markdown level is below the allowed range.' );
+		}
+		if ( level > 100 ) {
+			throw new Error( 'Markdown level exceeds the allowed range.' );
+		}
+	}
+	const price = calculateSalePrice(
+		product.regular_price,
+		Math.min( ...levels ),
+		precision
+	);
+	if ( price === null ) {
+		return null;
+	}
+	const { regular, sale } = price;
 	if ( product.on_sale ) {
 		// WooCommerce can serialize an active zero sale price as an empty string.
 		if ( product.sale_price === '' ) {

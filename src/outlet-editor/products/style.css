@@ -196,3 +196,107 @@ td:has(.outletpro-editor-outlet-cell) {
 		padding: 0;
 	}
 }
+
+.outletpro-editor-price-button.components-button {
+	height: auto;
+	padding: 6px;
+	color: inherit;
+	font-weight: 400;
+}
+
+.outletpro-editor-markdown-popover .components-popover__content {
+	width: 680px;
+	max-width: calc(100vw - 32px);
+	padding: 16px;
+}
+
+.outletpro-editor-markdown-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 12px;
+}
+
+.outletpro-editor-markdown-options .outletpro-editor-markdown-option.components-button {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-end;
+	gap: 12px;
+	height: auto;
+	min-height: 160px;
+	padding: 20px 16px;
+	border: 1px solid #ddd;
+	border-radius: 8px;
+	color: #1e1e1e;
+	white-space: normal;
+	font-weight: 400;
+	text-align: start;
+	background: #fff;
+}
+
+.outletpro-editor-markdown-options .outletpro-editor-markdown-option.components-button[aria-pressed="true"] {
+	border-color: var(--wp-admin-theme-color);
+	box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color);
+	background: color-mix(in srgb, var(--wp-admin-theme-color) 5%, #fff);
+	color: #1e1e1e;
+}
+
+.outletpro-editor-markdown-rank {
+	align-self: flex-end;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #f0f0f0;
+	color: #757575;
+}
+
+[aria-pressed="true"] > .outletpro-editor-markdown-rank {
+	background: var(--wp-admin-theme-color);
+	color: #fff;
+}
+
+.outletpro-editor-markdown-price {
+	font-size: 24px;
+	line-height: 1.2;
+}
+
+.outletpro-editor-markdown-percentage {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: #f0f0f0;
+}
+
+[aria-pressed="true"] > .outletpro-editor-markdown-percentage {
+	color: var(--wp-admin-theme-color);
+}
+
+.outletpro-editor-markdown-savings {
+	padding-inline-end: 20px;
+	color: #757575;
+}
+
+.outletpro-editor-markdown-check {
+	position: absolute;
+	inset-inline-end: 12px;
+	bottom: 16px;
+	fill: var(--wp-admin-theme-color);
+	color: var(--wp-admin-theme-color);
+}
+
+@media (max-width: 400px) {
+
+	.outletpro-editor-markdown-options {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.outletpro-editor-markdown-options .outletpro-editor-markdown-option.components-button {
+		padding: 12px;
+	}
+
+	.outletpro-editor-markdown-price {
+		font-size: 20px;
+	}
+}

@@ -72,6 +72,7 @@ export default function OutletEditor( {
 			return {
 				hasSettings: !! core.getEntityRecord( 'root', 'site' ),
 				busy:
+					core.__experimentalGetEntitiesBeingSaved().length > 0 ||
 					core.isSavingEntityRecord( 'root', 'site' ) ||
 					core.isSavingEntityRecord(
 						'postType',
