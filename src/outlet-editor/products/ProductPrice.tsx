@@ -106,14 +106,7 @@ export default function ProductPrice( {
 									price.regular
 								) }
 							</VisuallyHidden>
-							<ins
-								ref={ animation.ref }
-								key={ animation.key }
-								className={ animation.className }
-								onAnimationEnd={ animation.onAnimationEnd }
-							>
-								{ price.sale }
-							</ins>
+							<ins ref={ animation }>{ price.sale }</ins>
 						</>
 					) : (
 						price.regular

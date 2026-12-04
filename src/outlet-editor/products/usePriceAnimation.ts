@@ -3,18 +3,20 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import { useEffect, useRef, useState } from '@wordpress/element';
-import { gradient, range, sparkles } from 'party-js';
-import type { AnimationEvent } from 'react';
+import { store as coreStore } from '@wordpress/core-data';
+import { useRegistry } from '@wordpress/data';
+import { useEffect, useRef } from '@wordpress/element';
+import { range, sparkles } from 'party-js';
+import { createSparkleColorSampler } from './sparkle-colors';
 
 export default function usePriceAnimation(
 	membership: boolean,
 	price: string | null,
 	waiting: boolean
 ) {
+	const registry = useRegistry();
 	const previous = useRef( { membership, price } );
 	const amount = useRef< HTMLModElement >( null );
-	const [ shimmer, setShimmer ] = useState( 0 );
 
 	useEffect( () => {
 		if ( waiting ) {
@@ -24,15 +26,12 @@ export default function usePriceAnimation(
 		const priceChanged = previous.current.price !== price;
 		previous.current = { membership, price };
 		if ( ! membership ) {
-			setShimmer( 0 );
 			return;
 		}
 		if ( ! membershipChanged ) {
-			setShimmer( 0 );
 			return;
 		}
 		if ( ! priceChanged ) {
-			setShimmer( 0 );
 			return;
 		}
 		if ( ! amount.current ) {
@@ -41,26 +40,27 @@ export default function usePriceAnimation(
 		if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
 			return;
 		}
-		setShimmer( ( current ) => current + 1 );
+		const badge = registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' );
+		const background =
+			badge && 'outletpro_badge_bg_color' in badge
+				? badge.outletpro_badge_bg_color
+				: undefined;
+		const text =
+			badge && 'outletpro_badge_text_color' in badge
+				? badge.outletpro_badge_text_color
+				: undefined;
 		const effect = sparkles( amount.current, {
 			reducedMotion: 'skip',
-			count: 3,
+			count: 5,
 			startVelocity: range( 50, 100 ),
 			size: 20,
-			lifetime: range( 0.35, 0.7 ),
-			colors: gradient( [ '#ff5a5f', '#ffb400' ] ),
+			lifetime: 0.6,
+			colors: createSparkleColorSampler( background, text ),
 		} );
 		return () => effect.stop();
-	}, [ membership, price, waiting ] );
+	}, [ membership, price, waiting, registry ] );
 
-	return {
-		ref: amount,
-		key: shimmer,
-		className: shimmer > 0 ? 'outletpro-editor-price-shimmer' : undefined,
-		onAnimationEnd: ( event: AnimationEvent< HTMLModElement > ) => {
-			if ( event.animationName === 'outletpro-price-shimmer' ) {
-				setShimmer( 0 );
-			}
-		},
-	};
+	return amount;
 }

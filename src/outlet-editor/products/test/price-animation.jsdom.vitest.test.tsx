@@ -7,7 +7,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
-import { sparkles } from 'party-js';
+import { color, sparkles } from 'party-js';
 import { expect, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
@@ -45,13 +45,41 @@ function mockSparkles() {
 	return stop;
 }
 
-function renderPrice( product: RestProduct, reducedMotion: boolean ) {
+function getEmittedColors() {
+	const sampler = vi.mocked( sparkles ).mock.lastCall?.[ 1 ]?.colors;
+	if ( typeof sampler !== 'function' ) {
+		throw new Error( 'Sparkle color sampler is unavailable.' );
+	}
+	return Array.from( { length: 5 }, ( _, index ) =>
+		color( sampler( { index, rng: () => 0 } ) )
+	);
+}
+
+function renderPrice(
+	product: RestProduct,
+	reducedMotion: boolean,
+	badgeSettings: Record< string, string | undefined > = {
+		outletpro_badge_bg_color: '#FFEE85',
+		outletpro_badge_text_color: '#222',
+	}
+) {
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	vi.mocked( window.matchMedia ).mockReturnValue( {
 		...window.matchMedia( '' ),
 		matches: reducedMotion,
 	} );
 	const registry = createProductsRegistry( [ product ] );
+	registry.dispatch( coreStore ).addEntities( [
+		{
+			kind: 'root',
+			name: 'site',
+			key: false,
+			baseURL: '/wp/v2/settings',
+		},
+	] );
+	registry
+		.dispatch( coreStore )
+		.receiveEntityRecords( 'root', 'site', badgeSettings );
 	const item = getProductRow( product, true );
 	const view = render(
 		<RegistryProvider value={ registry }>
@@ -62,34 +90,31 @@ function renderPrice( product: RestProduct, reducedMotion: boolean ) {
 	return { ...view, registry };
 }
 
-test( 'animates only the discount and restarts cleanly on rapid toggles', () => {
+test( 'sparkles only on the discount and restarts cleanly on rapid toggles', () => {
 	// Arrange.
 	const stop = mockSparkles();
 	const view = renderPrice( createProduct(), false );
 	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 	// Act.
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
 	const discount = view.container.querySelector( 'ins' );
 	expect( discount ).toHaveTextContent( '£7.00' );
-	expect( discount ).toHaveClass( 'outletpro-editor-price-shimmer' );
-	expect( view.container.querySelector( 'del' ) ).not.toHaveClass(
-		'outletpro-editor-price-shimmer'
-	);
-	expect( sparkles ).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining( { tagName: 'INS' } ),
-		{
-			reducedMotion: 'skip',
-			count: 3,
-			startVelocity: expect.any( Function ),
-			size: 20,
-			lifetime: expect.any( Function ),
-			colors: expect.any( Function ),
-		}
-	);
+	expect( discount ).not.toHaveAttribute( 'class' );
+	expect( sparkles ).toHaveBeenCalledExactlyOnceWith( discount, {
+		reducedMotion: 'skip',
+		count: 5,
+		startVelocity: expect.any( Function ),
+		size: 20,
+		lifetime: 0.6,
+		colors: expect.any( Function ),
+	} );
+	const colors = getEmittedColors();
+	expect( colors[ 0 ] ).toEqual( color( '#FFEE85' ) );
+	expect( colors[ 1 ] ).toEqual( colors[ 0 ] );
+	expect( colors[ 2 ].l ).toBeGreaterThan( colors[ 0 ].l );
+	expect( colors[ 3 ].l ).toBeLessThan( colors[ 0 ].l );
+	expect( colors[ 4 ] ).toEqual( color( '#222' ) );
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	expect( view.container.querySelector( 'ins' ) ).toBeNull();
 	expect( stop ).toHaveBeenCalledTimes( 1 );
@@ -99,6 +124,90 @@ test( 'animates only the discount and restarts cleanly on rapid toggles', () => 
 	view.unmount();
 	expect( stop ).toHaveBeenCalledTimes( 2 );
 } );
+
+test.each( [
+	{
+		badgeSettings: { outletpro_badge_bg_color: '#123456' },
+		colors: [ '#123456' ],
+	},
+	{
+		badgeSettings: {
+			outletpro_badge_bg_color: '',
+			outletpro_badge_text_color: '#654321',
+		},
+		colors: [ '#654321' ],
+	},
+	{
+		badgeSettings: {
+			outletpro_badge_bg_color: '',
+			outletpro_badge_text_color: '',
+		},
+		colors: undefined,
+	},
+	{ badgeSettings: {}, colors: undefined },
+] )( 'handles unset badge colors %j', ( { badgeSettings, colors } ) => {
+	// Arrange.
+	mockSparkles();
+	const view = renderPrice( createProduct(), false, badgeSettings );
+	// Act.
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	// Assert.
+	expect( sparkles ).toHaveBeenCalledExactlyOnceWith(
+		view.container.querySelector( 'ins' ),
+		expect.objectContaining( { colors: expect.any( Function ) } )
+	);
+	const emitted = getEmittedColors();
+	expect( emitted[ 0 ] ).toEqual( color( colors?.[ 0 ] ?? '#FACC15' ) );
+	expect( emitted[ 4 ] ).toEqual( color( colors?.[ 0 ] ?? '#FACC15' ) );
+} );
+
+test.each( [
+	{
+		background: '#F81240',
+		text: '#222',
+		colors: [ '#F81240', '#222' ],
+	},
+	{
+		background: '#F81240',
+		text: '#FFFFFF',
+		colors: [ '#F81240' ],
+	},
+	{
+		background: '#EFEFEF',
+		text: '#000',
+		colors: [ '#000' ],
+	},
+	{
+		background: '#FDFBF7',
+		text: '#fff',
+		colors: undefined,
+	},
+] )(
+	'uses both badge colors while excluding whiteish shades %j',
+	( { background, text, colors } ) => {
+		// Arrange.
+		mockSparkles();
+		const view = renderPrice( createProduct(), false, {
+			outletpro_badge_bg_color: background,
+			outletpro_badge_text_color: text,
+		} );
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Assert.
+		expect( sparkles ).toHaveBeenCalledExactlyOnceWith(
+			view.container.querySelector( 'ins' ),
+			expect.objectContaining( {
+				count: 5,
+				colors: expect.any( Function ),
+			} )
+		);
+		const emitted = getEmittedColors();
+		expect( emitted[ 0 ] ).toEqual( color( colors?.[ 0 ] ?? '#FACC15' ) );
+		expect( emitted[ 4 ] ).toEqual(
+			color( colors?.[ 1 ] ?? colors?.[ 0 ] ?? '#FACC15' )
+		);
+	}
+);
 
 test( 'restores an existing sale price without animating when toggled off', () => {
 	// Arrange.
@@ -118,9 +227,6 @@ test( 'restores an existing sale price without animating when toggled off', () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£8.00'
 	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 	expect( stop ).toHaveBeenCalledTimes( 1 );
 	// Act.
@@ -129,32 +235,7 @@ test( 'restores an existing sale price without animating when toggled off', () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£7.00'
 	);
-	expect( view.container.querySelector( 'ins' ) ).toHaveClass(
-		'outletpro-editor-price-shimmer'
-	);
 	expect( sparkles ).toHaveBeenCalledTimes( 2 );
-} );
-
-test( 'returns the discount to normal text when the shimmer ends', () => {
-	// Arrange.
-	mockSparkles();
-	const view = renderPrice( createProduct(), false );
-	fireEvent.click( view.getByRole( 'checkbox' ) );
-	// jsdom has no AnimationEvent constructor, so React uses the prefixed event.
-	const end = new Event( 'webkitAnimationEnd', { bubbles: true } );
-	Object.defineProperty( end, 'animationName', {
-		value: 'outletpro-price-shimmer',
-	} );
-	// Act.
-	fireEvent( view.getByText( '£7.00' ), end );
-	// Assert.
-	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
-		'£7.00'
-	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
-	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
 
 test.each( [
@@ -169,9 +250,6 @@ test.each( [
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
 	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 } );
 
 test( 'updates the price without motion when reduced motion is preferred', () => {
@@ -185,9 +263,6 @@ test( 'updates the price without motion when reduced motion is preferred', () =>
 		'£7.00'
 	);
 	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 } );
 
 test( 'animates a toggled variation preview when its prices finish loading', async () => {
@@ -208,9 +283,7 @@ test( 'animates a toggled variation preview when its prices finish loading', asy
 	// Assert.
 	expect( view.getByText( 'Loading price…' ) ).toBeVisible();
 	await waitFor( () =>
-		expect( view.getByText( '£7.00–£14.00' ) ).toHaveClass(
-			'outletpro-editor-price-shimmer'
-		)
+		expect( view.getByText( '£7.00–£14.00' ) ).toBeVisible()
 	);
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
@@ -245,8 +318,5 @@ test( 'accepts authoritative saved prices without another animation', async () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£6.50'
 	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
