@@ -7,7 +7,7 @@ import type { Field } from '@wordpress/dataviews/wp';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import OutletToggle from './OutletToggle';
-import ProductPrice from './ProductPrice';
+import SalePrice from './SalePrice';
 import { getStockLabel } from './stock';
 import type { Product } from './types';
 
@@ -66,7 +66,7 @@ export function getProductFields(): Field< Product >[] {
 			label: __( 'Price', 'outletpro' ),
 			enableSorting: false,
 			filterBy: false,
-			render: ProductPrice,
+			render: SalePrice,
 		},
 		{
 			id: 'stock_status',

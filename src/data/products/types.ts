@@ -13,6 +13,8 @@ export type RestProduct = {
 	price_html: string;
 	regular_price: string;
 	sale_price: string;
+	date_on_sale_from: string | null;
+	date_on_sale_to: string | null;
 	on_sale: boolean;
 	variations: number[];
 	date_created_gmt: string | null;

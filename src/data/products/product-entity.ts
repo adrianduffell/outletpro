@@ -31,6 +31,8 @@ export const PRODUCT_FIELDS = [
 	'price_html',
 	'regular_price',
 	'sale_price',
+	'date_on_sale_from',
+	'date_on_sale_to',
 	'on_sale',
 	'variations',
 	'date_created_gmt',
