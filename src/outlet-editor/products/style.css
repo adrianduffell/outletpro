@@ -96,6 +96,7 @@
 }
 
 .outletpro-editor-products .dataviews-view-table td {
+	color: var(--wpds-color-foreground-content-neutral);
 	vertical-align: middle;
 }
 
