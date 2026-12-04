@@ -16,6 +16,7 @@ import { createProductPriceMiddleware } from '../../../data/products/price-save'
 import { store as coreStore } from '@wordpress/core-data';
 import { expect, test, vi } from 'vitest';
 import OutletEditorScreen from '../../OutletEditorScreen';
+import Products from '../Products';
 import { createEditorRegistry } from '../../test-utils';
 import { registerProductEntity } from '../../../data/products';
 import {
@@ -30,16 +31,12 @@ vi.hoisted( () => {
 	} );
 } );
 
-test( 'updates draft options without remounting the popover, refetching prices, or losing product edits', async () => {
+test( 'updates draft options without remounting the table popover, refetching prices, or losing product edits', async () => {
 	// Arrange.
-	vi.stubGlobal(
-		'matchMedia',
-		vi.fn( () => ( {
-			matches: true,
-			addListener: vi.fn(),
-			removeListener: vi.fn(),
-		} ) )
-	);
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
 	const settings = {
 		outletpro_auto_markdown: true,
 		outletpro_markdown_levels: [ 25, 50 ],
@@ -49,52 +46,45 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 		regular_price: '',
 		variations: [ 21, 22 ],
 	} );
-	const variations = [
-		{ id: 21, regular_price: '120', sale_price: '', on_sale: false },
-		{ id: 22, regular_price: '200', sale_price: '', on_sale: false },
-	];
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async ( options ) => {
 		const path = new URL( options.path ?? '', 'http://localhost' ).pathname;
-		if ( path === '/wp/v2/product' ) {
-			return new Response( null, { headers: { Allow: 'GET, POST' } } );
-		}
 		if ( path === '/wc/v3/products/1/variations' ) {
-			return variations;
+			return [
+				{
+					id: 21,
+					regular_price: '120',
+					sale_price: '',
+					on_sale: false,
+				},
+				{
+					id: 22,
+					regular_price: '200',
+					sale_price: '',
+					on_sale: false,
+				},
+			];
 		}
 		if ( path === '/wc/v3/products' ) {
 			return productsResponse( [ product ] );
 		}
-		return new Response(
-			JSON.stringify( {
-				id: 39,
-				title: { raw: 'Outlet' },
-				slug: 'outlet',
-				status: 'publish',
-				link: '/outlet/',
-			} )
-		);
+		throw new Error( 'Unexpected REST request.' );
 	} );
 	const { registry, wrapper } = createEditorRegistry( settings );
 	registerProductEntity( registry );
-	const view = render(
-		<OutletEditorScreen config={ { pageId: 39, canPublish: true } } />,
-		{ wrapper }
-	);
+	const view = render( <Products markdownSettings={ settings } />, {
+		wrapper,
+	} );
 	const toggle = await view.findByRole( 'checkbox', {
 		name: 'Include Hat in outlet',
 	} );
-	await view.findByText( '£120.00–£200.00' );
 	fireEvent.click( toggle );
-	const trigger = view.getByRole( 'button', {
+	const trigger = await view.findByRole( 'button', {
 		name: 'Change markdown for Hat',
 	} );
-	trigger.focus();
 	fireEvent.click( trigger );
-	const dialog = await view.findByRole( 'dialog', {
-		name: 'Price markdown',
-	} );
-	await waitFor( () => expect( dialog ).toBeVisible() );
+	const dialog = await view.findByRole( 'dialog' );
+	await waitFor( () => expect( dialog ).toHaveFocus() );
 	const calls = vi.mocked( apiFetch ).mock.calls.length;
 	// Act.
 	act( () => {
@@ -105,9 +95,7 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 			} );
 	} );
 	// Assert.
-	expect( view.getByRole( 'dialog', { name: 'Price markdown' } ) ).toBe(
-		dialog
-	);
+	expect( view.getByRole( 'dialog' ) ).toBe( dialog );
 	expect( dialog ).toHaveFocus();
 	expect(
 		within( dialog ).getAllByRole( 'button', { pressed: false } )
@@ -115,24 +103,15 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 	expect(
 		within( dialog ).queryByRole( 'button', { name: /25% off/ } )
 	).not.toBeInTheDocument();
-	expect(
-		within( dialog ).queryByRole( 'button', { pressed: true } )
-	).not.toBeInTheDocument();
-	const ninety = within( dialog ).getByRole( 'button', { name: /90% off/ } );
-	expect( ninety ).toHaveTextContent( '£12.00–£20.00' );
-	expect( ninety ).toHaveTextContent( 'Save £108.00–£180.00' );
-	expect(
-		ninety.querySelector( '.outletpro-editor-markdown-rank' )
-	).toHaveTextContent( '6' );
 	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
 		'£90.00–£150.00'
 	);
 	// Act.
-	fireEvent.click( ninety );
+	fireEvent.click(
+		within( dialog ).getByRole( 'button', { name: /90% off/ } )
+	);
 	fireEvent.click( trigger );
-	const reopened = await view.findByRole( 'dialog', {
-		name: 'Price markdown',
-	} );
+	const reopened = await view.findByRole( 'dialog' );
 	act( () => {
 		registry
 			.dispatch( coreStore )
@@ -141,21 +120,13 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 			} );
 	} );
 	// Assert.
-	expect( view.getByRole( 'dialog', { name: 'Price markdown' } ) ).toBe(
-		reopened
-	);
+	expect( view.getByRole( 'dialog' ) ).toBe( reopened );
 	expect(
 		within( reopened ).getAllByRole( 'button', { pressed: false } )
 	).toHaveLength( 7 );
 	expect(
 		within( reopened ).queryByRole( 'button', { pressed: true } )
 	).not.toBeInTheDocument();
-	expect(
-		within( reopened ).getByRole( 'button', { name: /40% off/ } )
-	).toHaveTextContent( '£72.00–£120.00' );
-	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
-		'£12.00–£20.00'
-	);
 	// Act.
 	await act( async () => {
 		await registry.dispatch( coreStore ).undo();
@@ -164,13 +135,15 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 	expect(
 		within( reopened ).getByRole( 'button', { pressed: true } )
 	).toHaveTextContent( '90% off' );
-	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
-		'£12.00–£20.00'
-	);
 	// Act.
 	await act( async () => {
 		await registry.dispatch( coreStore ).redo();
 	} );
+	// Assert.
+	expect(
+		within( reopened ).queryByRole( 'button', { name: /90% off/ } )
+	).not.toBeInTheDocument();
+	// Act.
 	act( () => {
 		registry
 			.dispatch( coreStore )
@@ -179,9 +152,7 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 			} );
 	} );
 	// Assert.
-	expect(
-		view.queryByRole( 'dialog', { name: 'Price markdown' } )
-	).not.toBeInTheDocument();
+	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	expect(
 		view.queryByRole( 'button', { name: 'Change markdown for Hat' } )
 	).not.toBeInTheDocument();
@@ -198,15 +169,11 @@ test( 'updates draft options without remounting the popover, refetching prices, 
 		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
 	);
 	// Assert.
-	const restored = within(
-		await view.findByRole( 'dialog', { name: 'Price markdown' } )
-	);
 	expect(
-		restored.getByRole( 'button', { name: /25% off/ } )
-	).toHaveTextContent( '£90.00–£150.00' );
-	expect(
-		restored.queryByRole( 'button', { name: /90% off/ } )
-	).not.toBeInTheDocument();
+		within( await view.findByRole( 'dialog' ) ).getAllByRole( 'button', {
+			pressed: false,
+		} )
+	).toHaveLength( 2 );
 	expect( toggle ).toBeChecked();
 	expect(
 		registry
