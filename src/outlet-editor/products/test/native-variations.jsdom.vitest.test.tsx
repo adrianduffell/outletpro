@@ -26,7 +26,7 @@ function variation( id: number, regular: string, sale = '' ) {
 	};
 }
 
-test( 'loads all native pages, keeps toggles unchanged, and refreshes saved variation prices', async () => {
+test( 'previews all native pages, reverses locally, and refreshes saved variation prices', async () => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( {
@@ -76,7 +76,13 @@ test( 'loads all native pages, keeps toggles unchanged, and refreshes saved vari
 		const item = getProductRow( product, true );
 		const view = render(
 			<RegistryProvider value={ registry }>
-				<ProductPrice item={ item } />
+				<ProductPrice
+					item={ item }
+					settings={ {
+						outletpro_auto_markdown: true,
+						outletpro_markdown_levels: [ 30 ],
+					} }
+				/>
 				<OutletToggle item={ item } />
 			</RegistryProvider>
 		);
@@ -93,9 +99,17 @@ test( 'loads all native pages, keeps toggles unchanged, and refreshes saved vari
 			)
 		);
 		// Assert.
-		expect( await view.findByText( '£100.00–£500.00' ) ).toBeVisible();
+		expect( await view.findByText( '£70.00–£350.00' ) ).toBeVisible();
+		expect( view.container.querySelector( 'del' ) ).toHaveTextContent(
+			'£100.00–£500.00'
+		);
 		fireEvent.click( view.getByRole( 'checkbox' ) );
 		expect( view.getByText( '£100.00–£500.00' ) ).toBeVisible();
+		expect( view.container.querySelector( 'ins' ) ).toBeNull();
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+			'£70.00–£350.00'
+		);
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
 		// Act.
 		saved = true;
