@@ -96,6 +96,7 @@
 }
 
 .outletpro-editor-products .dataviews-view-table td {
+	color: var(--wpds-color-foreground-content-neutral);
 	vertical-align: middle;
 }
 
@@ -172,10 +173,8 @@ td:has(.outletpro-editor-outlet-cell) {
 		background-size: 200% auto;
 		background-clip: text;
 		-webkit-background-clip: text;
-		-webkit-text-fill-color: currentcolor;
-		animation:
-			outletpro-price-shimmer 1.6s ease-in,
-			outletpro-price-highlight 1000ms linear;
+		-webkit-text-fill-color: transparent;
+		animation: outletpro-price-shimmer 0.4s ease-in;
 	}
 }
 
@@ -186,18 +185,7 @@ td:has(.outletpro-editor-outlet-cell) {
 	}
 
 	to {
-		background-position: 160% center;
-	}
-}
-
-@keyframes outletpro-price-highlight {
-
-	from {
-		-webkit-text-fill-color: transparent;
-	}
-
-	to {
-		-webkit-text-fill-color: currentcolor;
+		background-position: 150% center;
 	}
 }
 

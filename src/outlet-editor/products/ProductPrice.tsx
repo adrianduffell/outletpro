@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
+import { VisuallyHidden } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -98,13 +99,13 @@ export default function ProductPrice( {
 					{ price.sale ? (
 						<>
 							<del aria-hidden="true">{ price.regular }</del>
-							<span className="screen-reader-text">
+							<VisuallyHidden as="span">
 								{ sprintf(
 									/* translators: %s: formatted regular price. */
 									__( 'Original price: %s.', 'outletpro' ),
 									price.regular
 								) }
-							</span>
+							</VisuallyHidden>
 							<ins
 								ref={ animation.ref }
 								key={ animation.key }
