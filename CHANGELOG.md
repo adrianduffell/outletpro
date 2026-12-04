@@ -2,7 +2,7 @@
 
 © 2026 Adrian Duffell
 
-## 1.3.0 (2026-12-05)
+## 1.3.0 (2026-12-04)
 
 Outlet products are now automatically discounted, with the first markdown 
 level applied to the sale price when an outlet product is made. This may
