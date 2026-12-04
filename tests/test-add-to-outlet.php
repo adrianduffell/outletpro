@@ -139,7 +139,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$this->assertSame( '80', wc_get_product( $product->get_id() )->get_sale_price() );
 	}
 
-	public function test_only_marks_down_new_members_when_enabled(): void {
+	public function test_only_marks_down_new_members_when_enabled_globally_and_for_the_product(): void {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
@@ -150,16 +150,23 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$product  = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
 		$product->save();
+		$disabled = WC_Helper_Product::create_simple_product();
+		$disabled->set_regular_price( '100' );
+		$disabled->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$disabled->save();
 		add_to_outlet( $existing );
 		// Act.
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, '1' );
 		add_to_outlet( $existing );
 		add_to_outlet( $product );
+		add_to_outlet( $disabled );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
 		add_to_outlet( $product );
 		// Assert.
 		$this->assertSame( '', wc_get_product( $existing->get_id() )->get_sale_price() );
 		$this->assertSame( '70.00', wc_get_product( $product->get_id() )->get_sale_price() );
+		$this->assertSame( '', wc_get_product( $disabled->get_id() )->get_sale_price() );
+		$this->assertTrue( is_outlet( $disabled ) );
 	}
 
 	public function test_throws_exception_when_taxonomy_not_registered(): void {
