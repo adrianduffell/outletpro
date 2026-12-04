@@ -11,6 +11,8 @@ import {
 	waitFor,
 } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
+import type { APIFetchOptions } from '@wordpress/api-fetch';
+import { createProductPriceMiddleware } from '../../../data/products/price-save';
 import { store as coreStore } from '@wordpress/core-data';
 import { expect, test, vi } from 'vitest';
 import OutletEditorScreen from '../../OutletEditorScreen';
@@ -62,7 +64,7 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	];
 	const writes: { path: string; data: unknown }[] = [];
 	vi.mocked( apiFetch ).mockReset();
-	vi.mocked( apiFetch ).mockImplementation( async ( options ) => {
+	const request = async ( options: APIFetchOptions ) => {
 		const path = new URL( options.path ?? '', 'http://localhost' ).pathname;
 		if ( path === '/wp/v2/product' ) {
 			return new Response( null, { headers: { Allow: 'GET, POST' } } );
@@ -112,12 +114,16 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 			return productsResponse( products );
 		}
 		return new Response( JSON.stringify( page ) );
-	} );
+	};
 	const { registry, wrapper } = createEditorRegistry( {
 		outletpro_auto_markdown: true,
 		outletpro_markdown_levels: [ 30 ],
 	} );
 	registerProductEntity( registry );
+	const middleware = createProductPriceMiddleware( registry );
+	vi.mocked( apiFetch ).mockImplementation( ( options ) =>
+		middleware( options, request )
+	);
 	const view = render(
 		<OutletEditorScreen config={ { pageId: 39, canPublish: true } } />,
 		{ wrapper }

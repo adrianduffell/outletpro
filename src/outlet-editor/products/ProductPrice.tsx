@@ -11,17 +11,12 @@ import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
-import formatEnteredPrices from './price-display';
+import prepareProductPrice from './prepare-product-price';
 import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
 import type { SalePriceUpdate } from '../../data/products/types';
 import MarkdownPricePopover from './MarkdownPricePopover';
-import {
-	getEffectivePrices,
-	getMarkdownOptions,
-	getSelectedMarkdown,
-} from './markdown-options';
 
 export default function ProductPrice( {
 	item,
@@ -75,16 +70,6 @@ export default function ProductPrice( {
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
 	const membership = outletpro?.is_outlet === true;
-	const disableAutoMarkdown = metaData?.find(
-		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
-	)?.value;
-	const markdownSettings =
-		membership &&
-		// Product is not already in outlet.
-		item.outletpro.is_outlet === false &&
-		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? settings
-			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
@@ -94,52 +79,15 @@ export default function ProductPrice( {
 			return { price: null, options: [], selected: undefined };
 		}
 		try {
-			const currency = window.wc.wcSettings.CURRENCY;
-			const effective = getEffectivePrices(
+			return prepareProductPrice( {
+				product: item,
 				records,
 				pending,
-				markdownSettings,
-				currency.precision
-			);
-			const visible = ! hasVariations
-				? records
-				: records.filter(
-						( record ) =>
-							( record.status ?? 'publish' ) === 'publish'
-					);
-			const current = ! hasVariations
-				? effective
-				: effective.filter(
-						( record ) =>
-							( record.status ?? 'publish' ) === 'publish'
-					);
-			const formatted = formatEnteredPrices( current, currency );
-			const price =
-				pending === undefined
-					? formatEnteredPrices( visible, currency, markdownSettings )
-					: {
-							regular: formatEnteredPrices(
-								visible.map( ( record ) => ( {
-									...record,
-									on_sale: false,
-								} ) ),
-								currency
-							).regular,
-							sale: formatted.sale ?? formatted.regular,
-						};
-			const options =
-				membership && item.canEdit
-					? getMarkdownOptions(
-							records,
-							settings?.outletpro_markdown_levels ?? [],
-							currency
-						)
-					: [];
-			return {
-				price,
-				options,
-				selected: getSelectedMarkdown( options, effective ),
-			};
+				isOutlet: membership,
+				metaData,
+				settings,
+				currency: window.wc.wcSettings.CURRENCY,
+			} );
 		} catch {
 			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
 			console.error( 'Product prices could not be formatted.' );

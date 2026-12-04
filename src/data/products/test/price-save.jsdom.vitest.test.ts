@@ -62,7 +62,7 @@ test( 'saves membership before an explicit simple sale and clears the grouped ed
 	).toBe( false );
 	expect(
 		registry.select( coreStore ).getEntityRecord( kind, name, 1 )
-	).toEqual( { ...saved, price_revision: 1 } );
+	).toEqual( saved );
 } );
 
 test.each( [ 100, 101 ] )(
@@ -218,17 +218,27 @@ test( 'keeps the uncertain batch after a transport failure without retrying succ
 	const product = createProduct( {
 		variations: prices.map( ( price ) => price.id ),
 	} );
+	const error = new Error( 'Offline' );
 	const request = vi
 		.fn()
 		.mockResolvedValueOnce( { update: prices.slice( 0, 100 ) } )
-		.mockRejectedValueOnce( new Error( 'Offline' ) )
+		.mockRejectedValueOnce( error )
 		.mockResolvedValueOnce( product );
-	const onFailure = vi.fn();
-	// Act and assert.
-	await expect(
-		saveProductPrices( product, { id: 1 }, prices, request, onFailure )
-	).rejects.toThrow( 'Offline' );
-	expect( onFailure ).toHaveBeenCalledWith( product, [ prices[ 100 ] ], {} );
+	// Act.
+	const result = await saveProductPrices(
+		product,
+		{ id: 1 },
+		prices,
+		request
+	);
+	// Assert.
+	expect( result ).toEqual( {
+		success: false,
+		record: product,
+		remaining: [ prices[ 100 ] ],
+		committed: {},
+		error,
+	} );
 } );
 
 test.each( [
@@ -268,7 +278,6 @@ test( 'recovers from a failed final refresh without repeating a successful price
 		.mockResolvedValueOnce( saved )
 		.mockRejectedValueOnce( new Error( 'Offline' ) )
 		.mockResolvedValueOnce( saved );
-	const onFailure = vi.fn();
 	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	try {
 		// Act.
@@ -276,17 +285,20 @@ test( 'recovers from a failed final refresh without repeating a successful price
 			product,
 			{ id: 1 },
 			[ { id: 1, sale_price: '7.00' } ],
-			request,
-			onFailure
+			request
 		);
 		// Assert.
-		expect( result ).toEqual( saved );
+		expect( result ).toEqual( {
+			success: true,
+			record: saved,
+			remaining: [],
+			committed: {},
+		} );
 		expect(
 			request.mock.calls.filter(
 				( [ options ] ) => options.method === 'PUT'
 			)
 		).toHaveLength( 1 );
-		expect( onFailure ).not.toHaveBeenCalled();
 		expect( error ).toHaveBeenCalledWith(
 			'Product prices could not be refreshed.'
 		);
@@ -299,18 +311,28 @@ test( 'retains the pending preview when authoritative prices cannot be refreshed
 	// Arrange.
 	const product = createProduct();
 	const prices = [ { id: 1, sale_price: '7.00' } ];
+	const failure = new Error( 'Offline' );
 	const request = vi
 		.fn()
 		.mockResolvedValueOnce( product )
-		.mockRejectedValue( new Error( 'Offline' ) );
-	const onFailure = vi.fn();
+		.mockRejectedValue( failure );
 	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	try {
-		// Act and assert.
-		await expect(
-			saveProductPrices( product, { id: 1 }, prices, request, onFailure )
-		).rejects.toThrow( 'Offline' );
-		expect( onFailure ).toHaveBeenCalledWith( product, prices, {} );
+		// Act.
+		const result = await saveProductPrices(
+			product,
+			{ id: 1 },
+			prices,
+			request
+		);
+		// Assert.
+		expect( result ).toEqual( {
+			success: false,
+			record: product,
+			remaining: prices,
+			committed: {},
+			error: failure,
+		} );
 		expect( error ).toHaveBeenCalledWith(
 			'Product prices could not be refreshed.'
 		);
@@ -335,7 +357,7 @@ test.each( [
 		const request = vi.fn();
 		// Act and assert.
 		await expect(
-			saveProductPrices( createProduct(), {}, prices, request, vi.fn() )
+			saveProductPrices( createProduct(), {}, prices, request )
 		).rejects.toThrow();
 		expect( request ).not.toHaveBeenCalled();
 	}

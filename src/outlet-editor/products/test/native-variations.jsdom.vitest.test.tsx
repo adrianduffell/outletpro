@@ -10,6 +10,7 @@ import { expect, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
 import { getProductRow } from '../presentation';
+import { invalidateVariationPrices } from '../../../data/products/variation-entity';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
 import {
 	createProduct,
@@ -125,6 +126,7 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 					PRODUCT_ENTITY.name,
 					[ { ...product, outletpro: { is_outlet: true } } ]
 				);
+			invalidateVariationPrices( product.id, registry );
 		} );
 		// Assert.
 		expect( await view.findByText( '£70.00–£350.00' ) ).toBeVisible();

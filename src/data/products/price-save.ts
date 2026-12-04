@@ -5,8 +5,9 @@
 
 import type { APIFetchMiddleware, FetchHandler } from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
-import { dispatch, select } from '@wordpress/data';
+import { dispatch, resolveSelect, select } from '@wordpress/data';
 import { PRODUCT_ENTITY } from './product-entity';
+import { invalidateVariationPrices } from './variation-entity';
 import type { ProductRecord, RestProduct, SalePriceUpdate } from './types';
 
 function assertSalePrices(
@@ -45,17 +46,18 @@ function assertSalePrices(
 	}
 }
 
+type PriceSaveResult = {
+	record: RestProduct;
+	remaining: SalePriceUpdate[];
+	committed: Record< string, unknown >;
+} & ( { success: true } | { success: false; error: unknown } );
+
 export async function saveProductPrices(
 	product: RestProduct,
 	edits: Record< string, unknown >,
-	prices: SalePriceUpdate[],
-	request: FetchHandler,
-	onFailure: (
-		record: RestProduct,
-		remaining: SalePriceUpdate[],
-		committed: Record< string, unknown >
-	) => void
-): Promise< RestProduct > {
+	prices: unknown,
+	request: FetchHandler
+): Promise< PriceSaveResult > {
 	assertSalePrices( prices );
 	const variable = product.variations.length > 0;
 	const allowed = variable ? product.variations : [ product.id ];
@@ -121,10 +123,11 @@ export async function saveProductPrices(
 			remaining = [];
 		}
 		pricesSaved = true;
-		return await request( {
+		saved = await request( {
 			path: `${ path }?context=edit`,
 			method: 'GET',
 		} );
+		return { success: true, record: saved, remaining: [], committed };
 	} catch ( error ) {
 		if ( pricesSaved ) {
 			// eslint-disable-next-line no-console -- Record refresh failures even when the boundary retry succeeds.
@@ -136,7 +139,12 @@ export async function saveProductPrices(
 				method: 'GET',
 			} );
 			if ( pricesSaved ) {
-				return saved;
+				return {
+					success: true,
+					record: saved,
+					remaining: [],
+					committed,
+				};
 			}
 		} catch {
 			// eslint-disable-next-line no-console -- A failed refresh must not discard pending price edits.
@@ -146,13 +154,74 @@ export async function saveProductPrices(
 				remaining = prices;
 			}
 		}
-		onFailure( saved, remaining, committed );
+		return { success: false, record: saved, remaining, committed, error };
+	}
+}
+
+export async function saveProductPriceEdits(
+	id: number,
+	edits: Record< string, unknown >,
+	prices: unknown,
+	request: FetchHandler,
+	registry = { dispatch, select }
+): Promise< RestProduct > {
+	try {
+		const { kind, name } = PRODUCT_ENTITY;
+		const core = registry.select( coreStore );
+		const product = core.getEntityRecord< ProductRecord >( kind, name, id );
+		if ( ! product ) {
+			throw new Error(
+				'Product could not be retrieved for saving prices.'
+			);
+		}
+		const pendingEdits: Partial< ProductRecord > =
+			core.getEntityRecordEdits( kind, name, id ) ?? {};
+		if (
+			( pendingEdits.outletpro ?? product.outletpro ).is_outlet !== true
+		) {
+			throw new Error(
+				'Sale prices can only be applied to outlet products.'
+			);
+		}
+		const result = await saveProductPrices(
+			product,
+			edits,
+			prices,
+			request
+		);
+		if ( result.success ) {
+			return result.record;
+		}
+		registry
+			.dispatch( coreStore )
+			.receiveEntityRecords(
+				kind,
+				name,
+				[ result.record ],
+				undefined,
+				true,
+				result.committed
+			);
+		registry.dispatch( coreStore ).editEntityRecord(
+			kind,
+			name,
+			id,
+			{
+				pending_sale_prices:
+					result.remaining.length > 0 ? result.remaining : undefined,
+			},
+			{ undoIgnore: true }
+		);
+		throw result.error;
+	} catch ( error ) {
+		// eslint-disable-next-line no-console -- Report system failures at the product save boundary.
+		console.error( 'Product sale prices could not be saved.' );
 		throw error;
 	}
 }
 
 export function createProductPriceMiddleware(
-	registry = { dispatch, select }
+	registry = { dispatch, resolveSelect, select }
 ): APIFetchMiddleware {
 	return async ( options, next ) => {
 		if ( options.method !== 'PUT' ) {
@@ -164,79 +233,33 @@ export function createProductPriceMiddleware(
 		if ( ! match ) {
 			return next( options );
 		}
-		const data: unknown = options.data;
-		if ( data === null ) {
-			return next( options );
-		}
-		if ( typeof data !== 'object' ) {
-			return next( options );
-		}
-		if ( ! ( 'pending_sale_prices' in data ) ) {
-			return next( options );
-		}
-		const { pending_sale_prices: prices, ...edits } = data;
-		if ( prices === undefined ) {
-			return next( { ...options, data: edits } );
-		}
 		try {
-			assertSalePrices( prices );
-			const id = Number.parseInt( match[ 1 ], 10 );
-			const { kind, name } = PRODUCT_ENTITY;
-			const core = registry.select( coreStore );
-			const product = core.getEntityRecord< ProductRecord >(
-				kind,
-				name,
-				id
-			);
-			if ( ! product ) {
-				throw new Error(
-					'Product could not be retrieved for saving prices.'
-				);
+			const data: unknown = options.data;
+			if ( data === null ) {
+				return await next( options );
 			}
-			const pendingEdits: Partial< ProductRecord > =
-				core.getEntityRecordEdits( kind, name, id ) ?? {};
-			if (
-				( pendingEdits.outletpro ?? product.outletpro ).is_outlet !==
-				true
-			) {
-				throw new Error(
-					'Sale prices can only be applied to outlet products.'
-				);
+			if ( typeof data !== 'object' ) {
+				return await next( options );
 			}
-			const revision = ( product.price_revision ?? 0 ) + 1;
-			const saved = await saveProductPrices(
-				product,
+			if ( ! ( 'pending_sale_prices' in data ) ) {
+				return await next( options );
+			}
+			const { pending_sale_prices: prices, ...edits } = data;
+			if ( prices === undefined ) {
+				return await next( { ...options, data: edits } );
+			}
+			return await saveProductPriceEdits(
+				Number.parseInt( match[ 1 ], 10 ),
 				edits,
 				prices,
 				next,
-				( record, remaining, committed ) => {
-					registry
-						.dispatch( coreStore )
-						.receiveEntityRecords(
-							kind,
-							name,
-							[ { ...record, price_revision: revision } ],
-							undefined,
-							true,
-							committed
-						);
-					registry.dispatch( coreStore ).editEntityRecord(
-						kind,
-						name,
-						id,
-						{
-							pending_sale_prices:
-								remaining.length > 0 ? remaining : undefined,
-						},
-						{ undoIgnore: true }
-					);
-				}
+				registry
 			);
-			return { ...saved, price_revision: revision };
-		} catch ( error ) {
-			// eslint-disable-next-line no-console -- Log system failures at the save boundary before core-data reports the error.
-			console.error( 'Product sale prices could not be saved.' );
-			throw error;
+		} finally {
+			await invalidateVariationPrices(
+				Number.parseInt( match[ 1 ], 10 ),
+				registry
+			);
 		}
 	};
 }

@@ -36,6 +36,4 @@ export type SalePriceUpdate = { id: number; sale_price: string };
 // Editor-only edits. The save adapter removes these before calling WooCommerce.
 export type ProductRecord = RestProduct & {
 	pending_sale_prices?: SalePriceUpdate[];
-	// Invalidate variation-price readers even when the parent's range is unchanged.
-	price_revision?: number;
 };
