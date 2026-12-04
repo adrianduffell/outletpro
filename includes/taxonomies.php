@@ -468,8 +468,12 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Outlet status taxonomy does not exist.' );
 	}
 
-	$apply_markdown = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) && ! is_outlet( $product );
-	$result         = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+	$disable_auto_markdown = $product->get_meta( '_outletpro_disable_auto_markdown', true, 'edit' );
+	$apply_markdown        = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) &&
+		! is_outlet( $product ) &&
+		! in_array( $disable_auto_markdown, array( true, '1' ), true );
+
+	$result = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 
 	if ( is_wp_error( $result ) ) {
 		throw new \RuntimeException( 'Failed to assign outlet status term to product.' );

@@ -26,6 +26,16 @@ export default function ProductPrice( {
 		'outletpro',
 		item.id
 	);
+	const [ metaData ]: [
+		Product[ 'meta_data' ] | undefined,
+		unknown,
+		unknown,
+	] = useEntityProp(
+		PRODUCT_ENTITY.kind,
+		PRODUCT_ENTITY.name,
+		'meta_data',
+		item.id
+	);
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations(
 		hasVariations ? item.id : null,
@@ -37,8 +47,16 @@ export default function ProductPrice( {
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
 	const membership = outletpro?.is_outlet === true;
+	const disableAutoMarkdown = metaData?.find(
+		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
+	)?.value;
 	const markdownSettings =
-		membership && item.outletpro.is_outlet === false ? settings : undefined;
+		membership &&
+		// Product is not already in outlet.
+		item.outletpro.is_outlet === false &&
+		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
+			? settings
+			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )

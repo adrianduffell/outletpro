@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
@@ -29,7 +29,7 @@ const settings = {
 
 test.each( [ 'simple', 'external', 'custom-priced' ] )(
 	'previews %s prices, reverses safely, and stages only membership',
-	( type ) => {
+	async ( type ) => {
 		// Arrange.
 		vi.mocked( apiFetch ).mockReset();
 		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
@@ -40,10 +40,15 @@ test.each( [ 'simple', 'external', 'custom-priced' ] )(
 		const product = createProduct( {
 			type,
 			regular_price: '19.955',
+			meta_data: [
+				{ key: '_outletpro_disable_auto_markdown', value: false },
+			],
 			price_html:
 				'<span onclick="alert(1)">£23.95</span><small>including VAT</small><script>alert(1)</script>',
 		} );
 		const registry = createProductsRegistry( [ product ] );
+		const { kind, name } = PRODUCT_ENTITY;
+		const { editEntityRecord } = registry.dispatch( coreStore );
 		const item = getProductRow( product, true );
 		const view = render(
 			<RegistryProvider value={ registry }>
@@ -66,6 +71,24 @@ test.each( [ 'simple', 'external', 'custom-priced' ] )(
 		);
 		expect( price ).toHaveAttribute( 'aria-live', 'polite' );
 		expect( price ).toHaveAttribute( 'aria-atomic', 'true' );
+		// Act.
+		await act( async () => {
+			await editEntityRecord( kind, name, product.id, {
+				meta_data: [
+					{ key: '_outletpro_disable_auto_markdown', value: true },
+				],
+			} );
+		} );
+		// Assert.
+		expect( price?.querySelector( 'ins' ) ).toBeNull();
+		// Act.
+		await act( async () => {
+			await editEntityRecord( kind, name, product.id, {
+				meta_data: product.meta_data,
+			} );
+		} );
+		// Assert.
+		expect( price?.querySelector( 'ins' ) ).toHaveTextContent( '£13.97' );
 		expect(
 			registry
 				.select( coreStore )
@@ -99,6 +122,26 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	[ { regular_price: '0' }, settings, '£0.00' ],
 	[ { sale_price: '0', on_sale: true }, settings, '£0.00' ],
 	[ { sale_price: '', on_sale: true }, settings, '£0.00' ],
+	[
+		{
+			meta_data: [
+				{ key: '_outletpro_disable_auto_markdown', value: '1' },
+			],
+		},
+		settings,
+		'£10.00',
+	],
+	[
+		{
+			meta_data: [
+				{ key: '_outletpro_disable_auto_markdown', value: true },
+			],
+			sale_price: '8.00',
+			on_sale: true,
+		},
+		settings,
+		'£8.00',
+	],
 	[ { regular_price: '', price_html: '' }, settings, '' ],
 ] )( 'preserves entered prices %j', ( values, markdownSettings, expected ) => {
 	// Arrange.
