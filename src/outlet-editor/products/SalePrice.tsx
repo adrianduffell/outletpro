@@ -72,9 +72,10 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 	};
 	const sale = product.sale_price;
 	const preview =
-		edits?.sale_price !== undefined ||
-		edits?.date_on_sale_from === null ||
-		edits?.date_on_sale_to === null;
+		product.outletpro.is_outlet === true &&
+		( edits?.sale_price !== undefined ||
+			edits?.date_on_sale_from === null ||
+			edits?.date_on_sale_to === null );
 	const price = (
 		<div
 			id={ priceId }
@@ -89,7 +90,8 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 					...item,
 					...product,
 					outletpro: ( saved ?? item ).outletpro,
-					on_sale: preview ? sale !== '' : product.on_sale,
+					sale_price: preview ? sale : ( saved ?? item ).sale_price,
+					on_sale: preview ? sale !== '' : ( saved ?? item ).on_sale,
 				} }
 				settings={ preview ? undefined : settings }
 			/>

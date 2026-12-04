@@ -66,9 +66,17 @@ function renderPrice( changes: Partial< RestProduct > = {}, canEdit = true ) {
 	};
 }
 
-test( 'enables live markdowns for staged outlet membership and preserves pricing through removal and readdition', () => {
+test( 'shows the saved price outside outlet and restores the staged markdown on readdition', () => {
 	// Arrange.
-	const view = renderPrice( { outletpro: { is_outlet: false } } );
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
+	const view = renderPrice( {
+		outletpro: { is_outlet: false },
+		sale_price: '5.00',
+		on_sale: true,
+	} );
 	const toggle = view.getByRole( 'checkbox', {
 		name: 'Include Hat in outlet',
 	} );
@@ -89,7 +97,8 @@ test( 'enables live markdowns for staged outlet membership and preserves pricing
 	expect(
 		view.queryByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).not.toBeInTheDocument();
-	expect( view.getByText( '£7.00' ) ).toBeInTheDocument();
+	expect( view.getByText( '£5.00' ) ).toBeInTheDocument();
+	expect( view.queryByText( '£7.00' ) ).not.toBeInTheDocument();
 	expect( view.edits() ).toEqual( {
 		sale_price: '7.00',
 	} );
@@ -97,6 +106,7 @@ test( 'enables live markdowns for staged outlet membership and preserves pricing
 	expect(
 		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).toBeEnabled();
+	expect( view.getByText( '£7.00' ) ).toBeInTheDocument();
 	expect( view.edits() ).toEqual( {
 		sale_price: '7.00',
 		outletpro: { is_outlet: true },
