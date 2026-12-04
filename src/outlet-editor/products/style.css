@@ -140,13 +140,8 @@ td:has(.outletpro-editor-outlet-cell) {
 	column-gap: 4px;
 }
 
-.outletpro-editor-price del {
-	opacity: 0.6;
-}
-
 .outletpro-editor-price ins {
 	text-decoration: none;
-	font-weight: 600;
 }
 
 @media (max-width: 600px) {
