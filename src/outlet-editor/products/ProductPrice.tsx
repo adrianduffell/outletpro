@@ -7,7 +7,8 @@ import { useEntityProp } from '@wordpress/core-data';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
-import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
+import useVariations from '../../data/products/useVariations';
+import formatEnteredPrices from './price-display';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
 
@@ -24,44 +25,71 @@ export default function ProductPrice( {
 		'outletpro',
 		item.id
 	);
-	const markdownPrice =
-		outletpro?.is_outlet === true && settings
-			? calculateMarkdownPrice(
-					item,
-					settings,
-					window.wc.wcSettings.CURRENCY.precision
-				)
-			: null;
-	const currency = markdownPrice ? window.wc.wcSettings.CURRENCY : null;
-	const regular =
-		markdownPrice && currency
-			? formatProductPrice( markdownPrice.regular, currency )
-			: '';
-	const sale =
-		markdownPrice && currency
-			? formatProductPrice( markdownPrice.sale, currency )
-			: '';
+	const hasVariations = item.variations.length > 0;
+	const variations = useVariations(
+		hasVariations ? item.id : null,
+		JSON.stringify( [
+			settings?.outletpro_auto_markdown,
+			settings?.outletpro_markdown_levels,
+		] )
+	);
+	const enteredPrices = item.regular_price === '' ? null : [ item ];
+	const records = hasVariations ? variations.records : enteredPrices;
+	const markdownSettings =
+		outletpro?.is_outlet === true && item.outletpro.is_outlet === false
+			? settings
+			: undefined;
+	const waiting = hasVariations && variations.records === null;
+	const status = variations.error
+		? __( 'Price unavailable', 'outletpro' )
+		: __( 'Loading price…', 'outletpro' );
+	const price = ( () => {
+		if ( records === null ) {
+			return null;
+		}
+		try {
+			return formatEnteredPrices(
+				records,
+				window.wc.wcSettings.CURRENCY,
+				markdownSettings
+			);
+		} catch {
+			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
+			console.error( 'Product prices could not be formatted.' );
+			return {
+				regular: __( 'Price unavailable', 'outletpro' ),
+				sale: null,
+			};
+		}
+	} )();
 	return (
 		<div
 			className="outletpro-editor-price"
 			aria-live="polite"
 			aria-atomic="true"
+			aria-busy={ waiting && ! variations.error }
 		>
-			{ markdownPrice ? (
+			{ waiting && status }
+			{ price && (
 				<div className="outletpro-editor-price-amounts">
-					<del aria-hidden="true">{ regular }</del>
-					<span className="screen-reader-text">
-						{ sprintf(
-							/* translators: %s: formatted regular price. */ __(
-								'Original price: %s.',
-								'outletpro'
-							),
-							regular
-						) }
-					</span>
-					<ins>{ sale }</ins>
+					{ price.sale ? (
+						<>
+							<del aria-hidden="true">{ price.regular }</del>
+							<span className="screen-reader-text">
+								{ sprintf(
+									/* translators: %s: formatted regular price. */
+									__( 'Original price: %s.', 'outletpro' ),
+									price.regular
+								) }
+							</span>
+							<ins>{ price.sale }</ins>
+						</>
+					) : (
+						price.regular
+					) }
 				</div>
-			) : (
+			) }
+			{ ! waiting && price === null && (
 				<RawHTML className="outletpro-editor-price-amounts">
 					{ item.price }
 				</RawHTML>

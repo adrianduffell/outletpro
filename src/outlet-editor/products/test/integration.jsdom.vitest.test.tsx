@@ -46,8 +46,19 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 		link: '/outlet/',
 	};
 	let products = [
-		createProduct(),
-		createProduct( { id: 2, name: 'Scarf &amp; hat' } ),
+		createProduct( { price_html: '£12.00 <small>including VAT</small>' } ),
+		createProduct( {
+			id: 2,
+			name: 'Scarf &amp; hat',
+			type: 'variable',
+			variations: [ 21, 22 ],
+			regular_price: '',
+			price_html: '£12.00–£24.00',
+		} ),
+	];
+	let variations = [
+		{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+		{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
 	];
 	const writes: { path: string; data: unknown }[] = [];
 	vi.mocked( apiFetch ).mockReset();
@@ -56,19 +67,40 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 		if ( path === '/wp/v2/product' ) {
 			return new Response( null, { headers: { Allow: 'GET, POST' } } );
 		}
+		if ( path === '/wc/v3/products/2/variations' ) {
+			return variations;
+		}
 		if ( [ 'POST', 'PUT' ].includes( options.method ?? '' ) ) {
 			writes.push( { path, data: options.data } );
 			if ( path === '/wp/v2/pages/39' ) {
 				return { ...page, ...options.data };
+			}
+			if ( path === '/wc/v3/products/2' ) {
+				variations = [
+					{
+						id: 21,
+						regular_price: '10',
+						sale_price: '6.50',
+						on_sale: true,
+					},
+					{
+						id: 22,
+						regular_price: '20',
+						sale_price: '13.00',
+						on_sale: true,
+					},
+				];
 			}
 			products = products.map( ( product ) =>
 				path === `/wc/v3/products/${ product.id }`
 					? {
 							...product,
 							...options.data,
-							sale_price: '6.50',
+							sale_price:
+								product.type === 'variable' ? '' : '6.50',
 							on_sale: true,
-							price_html: '<del>£10.00</del><ins>£6.50</ins>',
+							price_html:
+								'<del>£12.00</del><ins>£7.80</ins><small>including VAT</small>',
 						}
 					: product
 			);
@@ -102,10 +134,19 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	const save = within(
 		view.getByRole( 'toolbar', { name: 'Page actions' } )
 	).getByRole( 'button', { name: 'Save' } );
+	await view.findByText( '£10.00–£20.00' );
+	expect(
+		view
+			.getByRole( 'row', { name: /Hat/ } )
+			.querySelector( '.outletpro-editor-price' )
+	).toHaveTextContent( '£10.00' );
 
 	// Act.
 	fireEvent.click( hat );
 	fireEvent.click( scarf );
+	expect(
+		view.getByRole( 'row', { name: /Scarf/ } ).querySelector( 'ins' )
+	).toHaveTextContent( '£7.00–£14.00' );
 	expect(
 		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
 	).toHaveTextContent( '£7.00' );
@@ -151,6 +192,7 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	).not.toBeInTheDocument();
 	fireEvent.click( remaining.getByRole( 'button', { name: 'Save' } ) );
 	await waitFor( () => expect( save ).toBeDisabled() );
+	expect( await view.findByText( '£6.50–£13.00' ) ).toBeVisible();
 	expect( writes.slice( 1 ) ).toEqual(
 		expect.arrayContaining( [
 			{
@@ -182,12 +224,24 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 		on_sale: true,
 		price_html: '<del>£10.00</del><ins>£7.00</ins>',
 	} );
-	const staged = createProduct( { id: 2, name: 'Scarf' } );
+	const staged = createProduct( {
+		id: 2,
+		name: 'Scarf',
+		type: 'variable',
+		variations: [ 21, 22 ],
+		regular_price: '',
+	} );
 	vi.mocked( apiFetch ).mockReset();
 	vi.mocked( apiFetch ).mockImplementation( async ( options ) => {
 		const path = new URL( options.path ?? '', 'http://localhost' ).pathname;
 		if ( path === '/wp/v2/product' ) {
 			return new Response( null, { headers: { Allow: 'GET, POST' } } );
+		}
+		if ( path === '/wc/v3/products/2/variations' ) {
+			return [
+				{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+				{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+			];
 		}
 		if ( path === '/wc/v3/products' ) {
 			return productsResponse( [ saved, staged ] );
@@ -219,6 +273,7 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 	const toggle = await view.findByRole( 'checkbox', {
 		name: 'Include Scarf in outlet',
 	} );
+	await view.findByText( '£10.00–£20.00' );
 	// Act.
 	fireEvent.click( toggle );
 	act( () => {
@@ -251,6 +306,9 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 		}
 	} );
 	expect( toggle ).toBeChecked();
+	expect(
+		view.getByRole( 'row', { name: /Scarf/ } ).querySelector( 'ins' )
+	).toHaveTextContent( '£5.00–£10.00' );
 	expect(
 		vi
 			.mocked( apiFetch )
