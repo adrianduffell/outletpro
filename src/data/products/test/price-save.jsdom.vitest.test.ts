@@ -188,10 +188,8 @@ test.each( [ '7.00', '' ] )(
 				'Some variation sale prices could not be saved.'
 			);
 			expect(
-				request.mock.calls.filter(
-					( [ options ] ) => options.method === 'POST'
-				)
-			).toHaveLength( 1 );
+				request.mock.calls.map( ( [ options ] ) => options.method )
+			).toEqual( [ 'PUT', 'POST' ] );
 			expect(
 				registry
 					.select( coreStore )
@@ -247,8 +245,7 @@ test( 'keeps the uncertain batch after a transport failure without retrying succ
 	const request = vi
 		.fn()
 		.mockResolvedValueOnce( { update: prices.slice( 0, 100 ) } )
-		.mockRejectedValueOnce( error )
-		.mockResolvedValueOnce( product );
+		.mockRejectedValueOnce( error );
 	// Act.
 	const result = await saveProductPrices(
 		product,
@@ -264,6 +261,9 @@ test( 'keeps the uncertain batch after a transport failure without retrying succ
 		committed: {},
 		error,
 	} );
+	expect(
+		request.mock.calls.map( ( [ options ] ) => options.method )
+	).toEqual( [ 'POST', 'POST' ] );
 } );
 
 test.each( [
@@ -294,45 +294,7 @@ test.each( [
 	expect( result ).toBe( 'response' );
 } );
 
-test( 'recovers from a failed final refresh without repeating a successful price write', async () => {
-	// Arrange.
-	const product = createProduct();
-	const saved = { ...product, sale_price: '7.00', on_sale: true };
-	const request = vi
-		.fn()
-		.mockResolvedValueOnce( saved )
-		.mockRejectedValueOnce( new Error( 'Offline' ) )
-		.mockResolvedValueOnce( saved );
-	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-	try {
-		// Act.
-		const result = await saveProductPrices(
-			product,
-			{ id: 1 },
-			[ { id: 1, sale_price: '7.00' } ],
-			request
-		);
-		// Assert.
-		expect( result ).toEqual( {
-			success: true,
-			record: saved,
-			remaining: [],
-			committed: {},
-		} );
-		expect(
-			request.mock.calls.filter(
-				( [ options ] ) => options.method === 'PUT'
-			)
-		).toHaveLength( 1 );
-		expect( error ).toHaveBeenCalledWith(
-			'Product prices could not be refreshed.'
-		);
-	} finally {
-		error.mockRestore();
-	}
-} );
-
-test( 'retains the pending preview when authoritative prices cannot be refreshed', async () => {
+test( 'fails without retrying a refresh and retains the pending preview', async () => {
 	// Arrange.
 	const product = createProduct();
 	const prices = [ { id: 1, sale_price: '7.00' } ];
@@ -358,6 +320,9 @@ test( 'retains the pending preview when authoritative prices cannot be refreshed
 			committed: {},
 			error: failure,
 		} );
+		expect(
+			request.mock.calls.map( ( [ options ] ) => options.method )
+		).toEqual( [ 'PUT', 'GET' ] );
 		expect( error ).toHaveBeenCalledWith(
 			'Product prices could not be refreshed.'
 		);

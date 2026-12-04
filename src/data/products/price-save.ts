@@ -133,29 +133,9 @@ export async function saveProductPrices(
 		return { success: true, record: saved, remaining: [], committed };
 	} catch ( error ) {
 		if ( pricesSaved ) {
-			// eslint-disable-next-line no-console -- Record refresh failures even when the boundary retry succeeds.
-			console.error( 'Product prices could not be refreshed.' );
-		}
-		try {
-			saved = await request( {
-				path: `${ path }?context=edit`,
-				method: 'GET',
-			} );
-			if ( pricesSaved ) {
-				return {
-					success: true,
-					record: saved,
-					remaining: [],
-					committed,
-				};
-			}
-		} catch {
 			// eslint-disable-next-line no-console -- A failed refresh must not discard pending price edits.
 			console.error( 'Product prices could not be refreshed.' );
-			if ( pricesSaved ) {
-				// Preserve the preview until a retry can retrieve authoritative prices.
-				remaining = prices;
-			}
+			remaining = prices;
 		}
 		return { success: false, record: saved, remaining, committed, error };
 	}
