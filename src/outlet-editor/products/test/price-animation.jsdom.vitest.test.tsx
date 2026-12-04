@@ -9,7 +9,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
 import { sparkles } from 'party-js';
 import { expect, test, vi } from 'vitest';
-import ProductPrice from '../ProductPrice';
+import SalePrice from '../SalePrice';
 import OutletToggle from '../OutletToggle';
 import { getProductRow } from '../presentation';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
@@ -55,7 +55,7 @@ function renderPrice( product: RestProduct, reducedMotion: boolean ) {
 	const item = getProductRow( product, true );
 	const view = render(
 		<RegistryProvider value={ registry }>
-			<ProductPrice item={ item } settings={ settings } />
+			<SalePrice item={ item } settings={ settings } />
 			<OutletToggle item={ item } />
 		</RegistryProvider>
 	);
@@ -200,7 +200,7 @@ test( 'accepts authoritative saved prices without another animation', async () =
 	} );
 	view.rerender(
 		<RegistryProvider value={ view.registry }>
-			<ProductPrice
+			<SalePrice
 				item={ getProductRow( saved, true ) }
 				settings={ settings }
 			/>

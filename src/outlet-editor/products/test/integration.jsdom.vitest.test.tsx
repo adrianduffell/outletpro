@@ -154,7 +154,7 @@ test( 'previews prices and saves selected product edits with authoritative price
 	).toHaveTextContent( '£7.00' );
 	expect( writes ).toEqual( [] );
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	);
 	fireEvent.change( view.getByRole( 'slider', { name: 'Markdown level' } ), {
 		target: { value: '2' },

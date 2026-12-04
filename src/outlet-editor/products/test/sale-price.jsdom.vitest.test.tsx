@@ -73,12 +73,12 @@ test( 'enables live markdowns for staged outlet membership and preserves pricing
 		name: 'Include Hat in outlet',
 	} );
 	expect(
-		view.queryByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.queryByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).not.toBeInTheDocument();
 	// Act.
 	fireEvent.click( toggle );
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	);
 	fireEvent.change( view.getByRole( 'slider', { name: 'Markdown level' } ), {
 		target: { value: '1' },
@@ -87,7 +87,7 @@ test( 'enables live markdowns for staged outlet membership and preserves pricing
 	// Assert.
 	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	expect(
-		view.queryByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.queryByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).not.toBeInTheDocument();
 	expect( view.getByText( '£7.00' ) ).toBeInTheDocument();
 	expect( view.edits() ).toEqual( {
@@ -95,7 +95,7 @@ test( 'enables live markdowns for staged outlet membership and preserves pricing
 	} );
 	fireEvent.click( toggle );
 	expect(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	).toBeEnabled();
 	expect( view.edits() ).toEqual( {
 		sale_price: '7.00',
@@ -121,8 +121,11 @@ test( 'stages configured markdowns live without requests', () => {
 			} );
 	} );
 	const trigger = view.getByRole( 'button', {
-		name: 'Edit sale price for Hat',
+		name: 'Edit price markdown for Hat',
 	} );
+	expect( trigger ).toHaveAccessibleDescription(
+		'Original price: £19.95.£9.95'
+	);
 	fireEvent.click( trigger );
 	const slider = view.getByRole( 'slider', { name: 'Markdown level' } );
 	expect(
@@ -131,14 +134,23 @@ test( 'stages configured markdowns live without requests', () => {
 	// Act.
 	fireEvent.change( slider, { target: { value: '1' } } );
 	// Assert.
-	expect( trigger.querySelector( 'del' ) ).toHaveTextContent( '£19.95' );
-	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent( '£13.95' );
+	expect( view.container.querySelector( 'del' ) ).toHaveTextContent(
+		'£19.95'
+	);
+	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+		'£13.95'
+	);
+	expect( trigger ).toHaveAccessibleDescription(
+		'Original price: £19.95.£13.95'
+	);
 	expect( view.edits() ).toEqual( {
 		sale_price: '13.95',
 	} );
 	fireEvent.keyDown( slider, { key: 'Escape', keyCode: 27 } );
 	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	expect( view.edits()?.sale_price ).toBe( '13.95' );
+	fireEvent.click( trigger.getElementsByTagName( 'svg' )[ 0 ] );
+	expect( view.getByRole( 'dialog' ) ).toBeInTheDocument();
 	expect( apiFetch ).not.toHaveBeenCalled();
 } );
 
@@ -149,7 +161,7 @@ test( 'stages an empty price to remove a sale', () => {
 		on_sale: true,
 	} );
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	);
 	// Act.
 	fireEvent.change( view.getByRole( 'slider', { name: 'Markdown level' } ), {
@@ -159,6 +171,9 @@ test( 'stages an empty price to remove a sale', () => {
 	expect( view.edits() ).toEqual( {
 		sale_price: '',
 	} );
+	expect(
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	).toHaveAccessibleDescription( '£10.00' );
 	expect( apiFetch ).not.toHaveBeenCalled();
 } );
 
@@ -178,7 +193,9 @@ test.each( [
 		const view = renderPrice( changes, canEdit );
 		// Assert.
 		expect(
-			view.queryByRole( 'button', { name: 'Edit sale price for Hat' } )
+			view.queryByRole( 'button', {
+				name: 'Edit price markdown for Hat',
+			} )
 		).not.toBeInTheDocument();
 		expect( apiFetch ).not.toHaveBeenCalled();
 	}
@@ -198,7 +215,7 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 		date_on_sale_to: null,
 	};
 	const trigger = view.getByRole( 'button', {
-		name: 'Edit sale price for Hat',
+		name: 'Edit price markdown for Hat',
 	} );
 	fireEvent.click( trigger );
 	const slider = view.getByRole( 'slider', { name: 'Markdown level' } );
@@ -210,7 +227,9 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 		date_on_sale_from: null,
 		date_on_sale_to: null,
 	} );
-	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent( '£5.00' );
+	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+		'£5.00'
+	);
 	fireEvent.change( slider, { target: { value: '1' } } );
 	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
 	vi.mocked( apiFetch ).mockRejectedValueOnce( new Error( 'Save failed.' ) );
@@ -220,8 +239,8 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 	} );
 	expect( view.edits() ).toEqual( changes );
 	expect(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
-	).toHaveTextContent( '£7.00' );
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	).toHaveAccessibleDescription( 'Original price: £10.00.£7.00' );
 	vi.mocked( apiFetch ).mockResolvedValueOnce( {
 		...view.product,
 		...changes,
@@ -243,10 +262,10 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 	}
 	expect( view.hasEdits() ).toBe( false );
 	expect(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
-	).toHaveTextContent( '£4.99' );
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	).toHaveAccessibleDescription( 'Original price: £10.00.£4.99' );
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
 	);
 	expect(
 		view.getByRole( 'slider', { name: 'Markdown level' } )

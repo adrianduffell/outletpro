@@ -144,6 +144,24 @@ td:has(.outletpro-editor-outlet-cell) {
 	text-decoration: none;
 }
 
+.outletpro-editor-price-toggle {
+	opacity: 0;
+}
+
+.outletpro-editor-price-toggle > svg {
+	pointer-events: none;
+}
+
+.outletpro-editor-price-toggle:enabled:hover,
+.outletpro-editor-price-toggle:focus-visible {
+	opacity: 1;
+}
+
+.outletpro-editor-price-control:has(.outletpro-editor-price-toggle:enabled:hover),
+.outletpro-editor-price-control:has(.outletpro-editor-price-toggle:focus-visible) {
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color));
+}
+
 @supports (background-clip: text) {
 
 	.outletpro-editor-price-shimmer {

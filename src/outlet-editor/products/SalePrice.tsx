@@ -6,9 +6,10 @@
 import { Button, Dropdown } from '@wordpress/components';
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { useId, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
+import { pencil } from '@wordpress/icons';
 import type { MouseEvent } from 'react';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import type { RestProduct } from '../../data/products/types';
@@ -40,6 +41,7 @@ export default function SalePrice( { item, settings }: SalePriceProps ) {
 
 function EditableSalePrice( { item, settings }: SalePriceProps ) {
 	const [ anchor, setAnchor ] = useState< Element | null >( null );
+	const priceId = useId();
 	const { kind, name } = PRODUCT_ENTITY;
 	const { saved, edits, saving } = useSelect(
 		( select ) => {
@@ -74,6 +76,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 		edits?.date_on_sale_to === null;
 	const price = (
 		<div
+			id={ priceId }
 			style={ {
 				...priceStyle,
 				display: 'inline-block',
@@ -91,10 +94,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 			/>
 		</div>
 	);
-	if ( product.outletpro.is_outlet !== true ) {
-		return price;
-	}
-	return (
+	const control = product.outletpro.is_outlet === true && (
 		<Dropdown
 			focusOnMount={ true }
 			popoverProps={ {
@@ -107,20 +107,24 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 			} }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
+					className="outletpro-editor-price-toggle"
 					style={ {
+						position: 'absolute',
+						inset: 0,
+						width: '100%',
+						height: '100%',
 						padding: 0,
-						height: 'auto',
-						minHeight: 24,
-						color: 'inherit',
-						fontWeight: 400,
+						justifyContent: 'flex-end',
 					} }
-					variant="tertiary"
+					icon={ pencil }
+					iconPosition="right"
 					disabled={ saving }
 					aria-haspopup="dialog"
 					aria-expanded={ isOpen }
+					aria-describedby={ priceId }
 					aria-label={ sprintf(
 						/* translators: %s: product name. */
-						__( 'Edit sale price for %s', 'outletpro' ),
+						__( 'Edit price markdown for %s', 'outletpro' ),
 						decodeEntities( item.name )
 					) }
 					onClick={ ( event: MouseEvent< HTMLButtonElement > ) => {
@@ -130,9 +134,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 						);
 						onToggle();
 					} }
-				>
-					{ price }
-				</Button>
+				/>
 			) }
 			renderContent={ ( { onClose } ) => (
 				<MarkdownControl
@@ -152,5 +154,20 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 				/>
 			) }
 		/>
+	);
+	return (
+		<div
+			className="outletpro-editor-price-control"
+			style={ {
+				position: 'relative',
+				display: 'inline-flex',
+				alignItems: 'center',
+				minHeight: 24,
+				paddingInline: 24,
+			} }
+		>
+			{ price }
+			{ control }
+		</div>
 	);
 }

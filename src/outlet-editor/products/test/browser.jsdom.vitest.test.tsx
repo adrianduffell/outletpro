@@ -87,7 +87,7 @@ test.each( [
 		expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
 		expect(
 			within( row ).queryAllByRole( 'button', {
-				name: 'Edit sale price for Hat',
+				name: 'Edit price markdown for Hat',
 			} )
 		).toHaveLength( editable ? 1 : 0 );
 		expect(
