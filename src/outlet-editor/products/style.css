@@ -149,10 +149,6 @@ td:has(.outletpro-editor-outlet-cell) {
 	opacity: 0;
 }
 
-.outletpro-editor-price-toggle > svg {
-	pointer-events: none;
-}
-
 .outletpro-editor-price-toggle:enabled:hover,
 .outletpro-editor-price-toggle:focus-visible {
 	opacity: 1;

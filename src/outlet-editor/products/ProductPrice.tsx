@@ -9,7 +9,6 @@ import { useSelect } from '@wordpress/data';
 import { RawHTML, useEffect, useId, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
-import { pencil } from '@wordpress/icons';
 import type { MouseEvent } from 'react';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import type { RestProduct } from '../../data/products/types';
@@ -224,9 +223,7 @@ export default function ProductPrice( {
 								inset: 0,
 								height: '100%',
 								padding: 0,
-								justifyContent: 'flex-end',
 							} }
-							icon={ pencil }
 							disabled={ saving }
 							aria-haspopup="dialog"
 							aria-expanded={ isOpen }
