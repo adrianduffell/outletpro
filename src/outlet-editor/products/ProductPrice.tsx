@@ -9,7 +9,9 @@ import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
-import formatEnteredPrices from './price-display';
+import formatEnteredPrices, {
+	getMarkdownPreviewSettings,
+} from './price-display';
 import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
@@ -48,16 +50,11 @@ export default function ProductPrice( {
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
 	const membership = outletpro?.is_outlet === true;
-	const disableAutoMarkdown = metaData?.find(
-		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
-	)?.value;
-	const markdownSettings =
-		membership &&
-		// Product is not already in outlet.
-		item.outletpro.is_outlet === false &&
-		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? settings
-			: undefined;
+	const markdownSettings = getMarkdownPreviewSettings(
+		{ ...item, meta_data: metaData ?? item.meta_data },
+		membership,
+		settings
+	);
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )

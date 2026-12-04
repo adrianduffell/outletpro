@@ -13,10 +13,10 @@ import { pencil } from '@wordpress/icons';
 import type { MouseEvent } from 'react';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import type { RestProduct } from '../../data/products/types';
-import { formatProductPrice } from './markdown-price';
+import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 import MarkdownControl from './MarkdownControl';
-import { parseEnteredPrice } from './price-display';
+import { getMarkdownPreviewSettings, parseEnteredPrice } from './price-display';
 import ProductPrice from './ProductPrice';
 import type { Product } from './types';
 
@@ -62,7 +62,7 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 	const [ markdownLevels ]: [ number[] | undefined, unknown, unknown ] =
 		useEntityProp( 'root', 'site', 'outletpro_markdown_levels' );
 	const hasLevels = ( markdownLevels?.length ?? 0 ) > 0;
-	const product = { ...( saved ?? item ), ...edits };
+	const product: RestProduct = { ...( saved ?? item ), ...edits };
 	const currency = window.wc.wcSettings.CURRENCY;
 	const regularPrice = decodeEntities(
 		formatProductPrice( parseFloat( product.regular_price ), currency )
@@ -76,6 +76,16 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 		( edits?.sale_price !== undefined ||
 			edits?.date_on_sale_from === null ||
 			edits?.date_on_sale_to === null );
+	const original = { ...product, outletpro: ( saved ?? item ).outletpro };
+	const automatic = calculateMarkdownPrice(
+		original,
+		getMarkdownPreviewSettings(
+			original,
+			product.outletpro.is_outlet === true,
+			preview ? undefined : settings
+		) ?? {},
+		currency.precision
+	);
 	const price = (
 		<div
 			id={ priceId }
@@ -143,6 +153,9 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 				<MarkdownControl
 					onClose={ onClose }
 					sale={ sale }
+					previewSale={ automatic?.sale.toFixed(
+						currency.precision
+					) }
 					regular={ product.regular_price }
 					markdownLevels={ markdownLevels ?? [] }
 					disabled={ saving }
@@ -152,6 +165,17 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 							sale_price: value,
 							date_on_sale_from: null,
 							date_on_sale_to: null,
+							meta_data: [
+								...product.meta_data.filter(
+									( meta ) =>
+										meta.key !==
+										'_outletpro_disable_auto_markdown'
+								),
+								{
+									key: '_outletpro_disable_auto_markdown',
+									value: true,
+								},
+							],
 						} )
 					}
 				/>

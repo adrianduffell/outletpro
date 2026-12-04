@@ -17,6 +17,7 @@ import {
 } from '../../../data/products/test-utils/store-fixtures';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
 import type { RestProduct } from '../../../data/products/types';
+import type { MarkdownSettings } from '../markdown-price';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 vi.hoisted( () => {
@@ -25,7 +26,11 @@ vi.hoisted( () => {
 	} );
 } );
 
-function renderPrice( changes: Partial< RestProduct > = {}, canEdit = true ) {
+function renderPrice(
+	changes: Partial< RestProduct > = {},
+	canEdit = true,
+	settings?: MarkdownSettings
+) {
 	const product = createProduct( {
 		outletpro: { is_outlet: true },
 		...changes,
@@ -39,7 +44,7 @@ function renderPrice( changes: Partial< RestProduct > = {}, canEdit = true ) {
 				<tbody>
 					<tr>
 						<td>
-							<SalePrice item={ item } />
+							<SalePrice item={ item } settings={ settings } />
 						</td>
 						<td>
 							<OutletToggle item={ item } />
@@ -160,6 +165,7 @@ test( 'stages configured markdowns live without requests', () => {
 	);
 	expect( view.edits() ).toEqual( {
 		sale_price: '13.95',
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
 	} );
 	fireEvent.keyDown( slider, { key: 'Escape', keyCode: 27 } );
 	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
@@ -181,6 +187,49 @@ test( 'stages configured markdowns live without requests', () => {
 	expect( apiFetch ).not.toHaveBeenCalled();
 } );
 
+test( 'opens at the automatic preview without staging a price and allows selecting None', async () => {
+	// Arrange.
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
+	const view = renderPrice( { outletpro: { is_outlet: false } }, true, {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 30 ],
+	} );
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	expect( view.getByText( '£7.00' ) ).toBeVisible();
+	// Act.
+	fireEvent.click(
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	);
+	// Assert.
+	const slider = view.getByRole( 'slider' );
+	expect( slider ).toHaveAttribute( 'aria-valuetext', '30% off' );
+	expect( view.edits() ).toEqual( { outletpro: { is_outlet: true } } );
+	expect( apiFetch ).not.toHaveBeenCalled();
+	fireEvent.change( slider, { target: { value: '0' } } );
+	expect( view.getByText( '£10.00' ) ).toBeVisible();
+	expect( view.queryByText( '£7.00' ) ).not.toBeInTheDocument();
+	const changes = {
+		outletpro: { is_outlet: true },
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
+	};
+	expect( view.edits() ).toEqual( changes );
+	vi.mocked( apiFetch ).mockResolvedValueOnce( {
+		...view.product,
+		...changes,
+	} );
+	await act( async () => {
+		await view.save();
+	} );
+	expect( apiFetch ).toHaveBeenCalledExactlyOnceWith( {
+		path: '/wc/v3/products/1',
+		method: 'PUT',
+		data: { id: 1, ...changes },
+	} );
+} );
+
 test( 'stages an empty price to remove a sale', () => {
 	// Arrange.
 	const view = renderPrice( {
@@ -197,6 +246,7 @@ test( 'stages an empty price to remove a sale', () => {
 	// Assert.
 	expect( view.edits() ).toEqual( {
 		sale_price: '',
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
 	} );
 	expect(
 		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
@@ -240,6 +290,7 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 		sale_price: '7.00',
 		date_on_sale_from: null,
 		date_on_sale_to: null,
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
 	};
 	const trigger = view.getByRole( 'button', {
 		name: 'Edit price markdown for Hat',
@@ -253,6 +304,7 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 	expect( view.edits() ).toEqual( {
 		date_on_sale_from: null,
 		date_on_sale_to: null,
+		meta_data: changes.meta_data,
 	} );
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£5.00'

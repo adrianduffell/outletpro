@@ -79,19 +79,19 @@ test( 'matches numeric prices and retains the chosen level when prices round to 
 	expect( view.change ).not.toHaveBeenCalled();
 } );
 
-test( 'keeps Other available to restore the original custom price after choosing a preset', () => {
+test( 'selects the preview and keeps Other available to restore the original custom price', () => {
 	// Arrange.
-	const view = renderControl( { sale: '6.25' } );
+	const view = renderControl( { sale: '8.00', previewSale: '7.00' } );
 	const slider = view.getByRole( 'slider' );
 	expect( slider ).toHaveValue( '2' );
-	expect( slider ).toHaveAttribute( 'aria-valuetext', 'Other' );
+	expect( slider ).toHaveAttribute( 'aria-valuetext', '30% off' );
 	expect( view.change ).not.toHaveBeenCalled();
 	// Act.
+	fireEvent.change( slider, { target: { value: '3' } } );
+	view.setSale( '5.00' );
 	fireEvent.change( slider, { target: { value: '1' } } );
-	view.setSale( '7.00' );
-	fireEvent.change( slider, { target: { value: '2' } } );
 	// Assert.
-	expect( view.change.mock.calls ).toEqual( [ [ '7.00' ], [ '6.25' ] ] );
+	expect( view.change.mock.calls ).toEqual( [ [ '5.00' ], [ '8.00' ] ] );
 	expect( slider ).toHaveAttribute( 'aria-valuetext', 'Other' );
 	expect( view.getByText( 'Other' ) ).toBeInTheDocument();
 } );

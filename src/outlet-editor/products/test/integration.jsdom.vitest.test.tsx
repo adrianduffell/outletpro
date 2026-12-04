@@ -185,7 +185,14 @@ test( 'previews prices and saves selected product edits with authoritative price
 	expect( writes ).toEqual( [
 		{
 			path: '/wc/v3/products/1',
-			data: { id: 1, sale_price: '5.00', outletpro: { is_outlet: true } },
+			data: {
+				id: 1,
+				sale_price: '5.00',
+				outletpro: { is_outlet: true },
+				meta_data: [
+					{ key: '_outletpro_disable_auto_markdown', value: true },
+				],
+			},
 		},
 	] );
 	expect( view.getByRole( 'button', { name: 'sale' } ) ).toHaveTextContent(

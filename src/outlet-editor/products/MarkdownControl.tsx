@@ -18,6 +18,7 @@ export default function MarkdownControl( {
 	markdownLevels,
 	precision,
 	disabled = false,
+	previewSale,
 	onChange,
 	onClose,
 }: {
@@ -26,16 +27,19 @@ export default function MarkdownControl( {
 	markdownLevels: number[];
 	precision: number;
 	disabled?: boolean;
+	previewSale?: string;
 	onChange: ( value: string ) => void;
 	onClose: () => void;
 } ) {
 	const [ initialSale ] = useState( sale );
+	const [ initialPreviewSale ] = useState( previewSale );
 	const [ chosenLevel, setChosenLevel ] = useState< number | null >();
 	const options = getSalePriceOptions(
 		regular,
 		initialSale,
 		markdownLevels,
-		precision
+		precision,
+		initialPreviewSale
 	);
 	const hasOther = options.some( ( option ) => option.level === null );
 	const sliderDisabled =
@@ -46,14 +50,20 @@ export default function MarkdownControl( {
 	const chosenIndex = options.findIndex(
 		( option ) => option.level === chosenLevel
 	);
-	const selected =
+	const matched =
 		chosenIndex === -1
 			? options.findIndex(
 					( option ) =>
-						option.price === initialSale ||
-						parseFloat( option.price ) === parseFloat( initialSale )
+						option.price ===
+							( initialPreviewSale ?? initialSale ) ||
+						parseFloat( option.price ) ===
+							parseFloat( initialPreviewSale ?? initialSale )
 				)
 			: chosenIndex;
+	const selected =
+		matched === -1
+			? options.findIndex( ( option ) => option.level === null )
+			: matched;
 	const selectedLevel = options[ selected ].level;
 	let selectedLabel: string = __( 'Other', 'outletpro' );
 	if ( selectedLevel !== null ) {
@@ -129,8 +139,8 @@ export default function MarkdownControl( {
 						}
 						setChosenLevel( option.level );
 						const unchanged =
-							option.price === sale ||
-							amount === parseFloat( sale );
+							option.price === ( previewSale ?? sale ) ||
+							amount === parseFloat( previewSale ?? sale );
 						if ( ! unchanged ) {
 							onChange( option.price );
 						}
@@ -146,7 +156,8 @@ function getSalePriceOptions(
 	regularPrice: string,
 	salePrice: string,
 	levels: number[],
-	precision: number
+	precision: number,
+	previewSale?: string
 ): { level: number | null; price: string }[] {
 	// Calculate each candidate independently of outlet membership or an active sale.
 	const product = {
@@ -186,10 +197,24 @@ function getSalePriceOptions(
 			option.price === salePrice ||
 			parseFloat( option.price ) === parseFloat( salePrice )
 	);
-	if ( matches ) {
+	const previewMatches =
+		previewSale === undefined ||
+		options.some(
+			( option ) =>
+				option.price === previewSale ||
+				parseFloat( option.price ) === parseFloat( previewSale )
+		);
+	if ( matches && previewMatches ) {
 		return options;
 	}
-	return [ ...options, { level: null, price: salePrice } ].sort(
+	return [
+		...options,
+		{
+			level: null,
+			price:
+				matches && previewSale !== undefined ? previewSale : salePrice,
+		},
+	].sort(
 		( first, second ) =>
 			parseFloat( second.price === '' ? regularPrice : second.price ) -
 			parseFloat( first.price === '' ? regularPrice : first.price )
