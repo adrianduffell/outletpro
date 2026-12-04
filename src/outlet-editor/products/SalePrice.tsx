@@ -13,22 +13,28 @@ import type { MouseEvent } from 'react';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import type { RestProduct } from '../../data/products/types';
 import { formatProductPrice } from './markdown-price';
+import type { MarkdownSettings } from './markdown-price';
 import MarkdownControl from './MarkdownControl';
 import ProductPrice from './ProductPrice';
 import type { Product } from './types';
 
-export default function SalePrice( { item }: { item: Product } ) {
+type SalePriceProps = {
+	item: Product;
+	settings?: MarkdownSettings;
+};
+
+export default function SalePrice( { item, settings }: SalePriceProps ) {
 	const editable =
 		item.canEdit &&
 		item.type === 'simple' &&
 		parseFloat( item.regular_price ) > 0;
 	if ( ! editable ) {
-		return <ProductPrice item={ item } />;
+		return <ProductPrice item={ item } settings={ settings } />;
 	}
-	return <EditableSalePrice item={ item } />;
+	return <EditableSalePrice item={ item } settings={ settings } />;
 }
 
-function EditableSalePrice( { item }: { item: Product } ) {
+function EditableSalePrice( { item, settings }: SalePriceProps ) {
 	const [ anchor, setAnchor ] = useState< Element | null >( null );
 	const { kind, name } = PRODUCT_ENTITY;
 	const { saved, edits, saving } = useSelect(
@@ -71,8 +77,10 @@ function EditableSalePrice( { item }: { item: Product } ) {
 				item={ {
 					...item,
 					...product,
+					outletpro: ( saved ?? item ).outletpro,
 					on_sale: preview ? sale !== '' : product.on_sale,
 				} }
+				settings={ preview ? undefined : settings }
 			/>
 		</div>
 	);

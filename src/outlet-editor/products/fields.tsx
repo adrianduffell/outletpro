@@ -8,10 +8,13 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import OutletToggle from './OutletToggle';
 import SalePrice from './SalePrice';
+import type { MarkdownSettings } from './markdown-price';
 import { getStockLabel } from './stock';
 import type { Product } from './types';
 
-export function getProductFields(): Field< Product >[] {
+export function getProductFields(
+	settings?: MarkdownSettings
+): Field< Product >[] {
 	return [
 		{
 			id: 'image',
@@ -66,7 +69,9 @@ export function getProductFields(): Field< Product >[] {
 			label: __( 'Price', 'outletpro' ),
 			enableSorting: false,
 			filterBy: false,
-			render: SalePrice,
+			render: ( { item } ) => (
+				<SalePrice item={ item } settings={ settings } />
+			),
 		},
 		{
 			id: 'stock_status',

@@ -50,3 +50,37 @@ test.each( [ '10garbage', 'Infinity' ] )(
 		);
 	}
 );
+
+test.each( [
+	[
+		[ variation( '19.99' ), variation( '20.95' ) ],
+		'£19.99–£20.95',
+		'£13.99–£14.65',
+	],
+	[
+		[ variation( '20', '5', true ), variation( '10' ) ],
+		'£10.00–£20.00',
+		'£5.00–£7.00',
+	],
+	[
+		[ variation( '10', '1' ), variation( '20' ) ],
+		'£10.00–£20.00',
+		'£7.00–£14.00',
+	],
+	[ [ variation( '0' ), variation( '20' ) ], '£0.00–£20.00', '£0.00–£14.00' ],
+	[
+		[ variation( '10', '2', true ), variation( '20', '3', true ) ],
+		'£2.00–£3.00',
+		null,
+	],
+] )( 'previews the variation range %j', ( records, regular, sale ) => {
+	// Arrange.
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 50, 30 ],
+	};
+	// Act.
+	const price = formatEnteredPrices( records, currency, settings );
+	// Assert.
+	expect( price ).toEqual( { regular, sale } );
+} );

@@ -3,17 +3,42 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
+import { useEntityProp } from '@wordpress/core-data';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
 import formatEnteredPrices from './price-display';
+import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
 
-export default function ProductPrice( { item }: { item: Product } ) {
+export default function ProductPrice( {
+	item,
+	settings,
+}: {
+	item: Product;
+	settings?: MarkdownSettings;
+} ) {
+	const [ outletpro ] = useEntityProp(
+		PRODUCT_ENTITY.kind,
+		PRODUCT_ENTITY.name,
+		'outletpro',
+		item.id
+	);
 	const hasVariations = item.variations.length > 0;
-	const variations = useVariations( hasVariations ? item.id : null );
+	const variations = useVariations(
+		hasVariations ? item.id : null,
+		JSON.stringify( [
+			settings?.outletpro_auto_markdown,
+			settings?.outletpro_markdown_levels,
+		] )
+	);
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
+	const markdownSettings =
+		outletpro?.is_outlet === true && item.outletpro.is_outlet === false
+			? settings
+			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
@@ -25,7 +50,8 @@ export default function ProductPrice( { item }: { item: Product } ) {
 		try {
 			return formatEnteredPrices(
 				records,
-				window.wc.wcSettings.CURRENCY
+				window.wc.wcSettings.CURRENCY,
+				markdownSettings
 			);
 		} catch {
 			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.

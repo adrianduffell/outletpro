@@ -4,7 +4,8 @@
  */
 
 import type { RestProduct } from '../../data/products/types';
-import { formatProductPrice } from './markdown-price';
+import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
+import type { MarkdownSettings } from './markdown-price';
 
 function parseEnteredPrice( value: string ): number {
 	if (
@@ -30,17 +31,33 @@ function formatRange(
 
 export default function formatEnteredPrices(
 	records: Pick< RestProduct, 'regular_price' | 'sale_price' | 'on_sale' >[],
-	currency: Window[ 'wc' ][ 'wcSettings' ][ 'CURRENCY' ]
+	currency: Window[ 'wc' ][ 'wcSettings' ][ 'CURRENCY' ],
+	settings?: MarkdownSettings
 ): { regular: string; sale: string | null } {
 	const prices = records
 		.filter( ( record ) => record.regular_price !== '' )
 		.map( ( record ) => {
 			const regular = parseEnteredPrice( record.regular_price );
 			const sale = record.sale_price === '' ? '0' : record.sale_price;
+			const current = record.on_sale
+				? parseEnteredPrice( sale )
+				: regular;
+			const markdown = settings
+				? calculateMarkdownPrice(
+						{
+							...record,
+							type: 'simple',
+							outletpro: { is_outlet: false },
+						},
+						settings,
+						currency.precision
+					)
+				: null;
 			return {
 				regular,
-				current: record.on_sale ? parseEnteredPrice( sale ) : regular,
+				current: markdown?.sale ?? current,
 				onSale: record.on_sale,
+				changed: markdown !== null,
 			};
 		} );
 	if ( prices.length === 0 ) {
@@ -56,7 +73,8 @@ export default function formatEnteredPrices(
 			price.current === prices[ 0 ].current
 	);
 	const onSale = prices.some( ( price ) => price.onSale );
-	return samePrices && onSale
+	const changed = prices.some( ( price ) => price.changed );
+	return changed || ( samePrices && onSale )
 		? {
 				regular: formatRange(
 					prices.map( ( price ) => price.regular ),
