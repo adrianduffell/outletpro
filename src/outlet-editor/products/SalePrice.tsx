@@ -68,7 +68,10 @@ function EditableSalePrice( { item, settings }: SalePriceProps ) {
 		width: `${ regularPrice.length * 2 + 2 }ch`,
 	};
 	const sale = product.sale_price;
-	const preview = edits?.sale_price !== undefined;
+	const preview =
+		edits?.sale_price !== undefined ||
+		edits?.date_on_sale_from === null ||
+		edits?.date_on_sale_to === null;
 	const price = (
 		<div
 			style={ {

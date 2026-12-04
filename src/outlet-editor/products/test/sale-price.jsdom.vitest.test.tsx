@@ -188,6 +188,7 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 	// Arrange.
 	const view = renderPrice( {
 		sale_price: '5.00',
+		on_sale: false,
 		date_on_sale_from: '2027-01-01T00:00:00',
 		date_on_sale_to: '2027-02-01T00:00:00',
 	} );
@@ -196,12 +197,21 @@ test( 'preserves markdown and cleared sale dates through a failed save and retry
 		date_on_sale_from: null,
 		date_on_sale_to: null,
 	};
-	fireEvent.click(
-		view.getByRole( 'button', { name: 'Edit sale price for Hat' } )
-	);
-	fireEvent.change( view.getByRole( 'slider', { name: 'Markdown level' } ), {
-		target: { value: '1' },
+	const trigger = view.getByRole( 'button', {
+		name: 'Edit sale price for Hat',
 	} );
+	fireEvent.click( trigger );
+	const slider = view.getByRole( 'slider', { name: 'Markdown level' } );
+	// Act.
+	fireEvent.change( slider, { target: { value: '1' } } );
+	fireEvent.change( slider, { target: { value: '2' } } );
+	// Assert.
+	expect( view.edits() ).toEqual( {
+		date_on_sale_from: null,
+		date_on_sale_to: null,
+	} );
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent( '£5.00' );
+	fireEvent.change( slider, { target: { value: '1' } } );
 	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
 	vi.mocked( apiFetch ).mockRejectedValueOnce( new Error( 'Save failed.' ) );
 	// Act and assert.
