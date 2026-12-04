@@ -7,7 +7,7 @@ import type { RestProduct } from '../../data/products/types';
 import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 
-function parseEnteredPrice( value: string ): number {
+export function parseEnteredPrice( value: string ): number {
 	if (
 		! /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test( value.trim() )
 	) {

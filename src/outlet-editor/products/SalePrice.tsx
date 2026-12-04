@@ -15,6 +15,7 @@ import type { RestProduct } from '../../data/products/types';
 import { formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 import MarkdownControl from './MarkdownControl';
+import { parseEnteredPrice } from './price-display';
 import ProductPrice from './ProductPrice';
 import type { Product } from './types';
 
@@ -24,10 +25,13 @@ type SalePriceProps = {
 };
 
 export default function SalePrice( { item, settings }: SalePriceProps ) {
-	const editable =
-		item.canEdit &&
-		item.type === 'simple' &&
-		parseFloat( item.regular_price ) > 0;
+	let regularPrice: number;
+	try {
+		regularPrice = parseEnteredPrice( item.regular_price );
+	} catch {
+		return <ProductPrice item={ item } settings={ settings } />;
+	}
+	const editable = item.canEdit && item.type === 'simple' && regularPrice > 0;
 	if ( ! editable ) {
 		return <ProductPrice item={ item } settings={ settings } />;
 	}
