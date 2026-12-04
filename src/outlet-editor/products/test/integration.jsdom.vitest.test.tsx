@@ -30,6 +30,201 @@ vi.hoisted( () => {
 	} );
 } );
 
+test( 'updates draft options without remounting the popover, refetching prices, or losing product edits', async () => {
+	// Arrange.
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn( () => ( {
+			matches: true,
+			addListener: vi.fn(),
+			removeListener: vi.fn(),
+		} ) )
+	);
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 25, 50 ],
+	};
+	const product = createProduct( {
+		type: 'variable',
+		regular_price: '',
+		variations: [ 21, 22 ],
+	} );
+	const variations = [
+		{ id: 21, regular_price: '120', sale_price: '', on_sale: false },
+		{ id: 22, regular_price: '200', sale_price: '', on_sale: false },
+	];
+	vi.mocked( apiFetch ).mockReset();
+	vi.mocked( apiFetch ).mockImplementation( async ( options ) => {
+		const path = new URL( options.path ?? '', 'http://localhost' ).pathname;
+		if ( path === '/wp/v2/product' ) {
+			return new Response( null, { headers: { Allow: 'GET, POST' } } );
+		}
+		if ( path === '/wc/v3/products/1/variations' ) {
+			return variations;
+		}
+		if ( path === '/wc/v3/products' ) {
+			return productsResponse( [ product ] );
+		}
+		return new Response(
+			JSON.stringify( {
+				id: 39,
+				title: { raw: 'Outlet' },
+				slug: 'outlet',
+				status: 'publish',
+				link: '/outlet/',
+			} )
+		);
+	} );
+	const { registry, wrapper } = createEditorRegistry( settings );
+	registerProductEntity( registry );
+	const view = render(
+		<OutletEditorScreen config={ { pageId: 39, canPublish: true } } />,
+		{ wrapper }
+	);
+	const toggle = await view.findByRole( 'checkbox', {
+		name: 'Include Hat in outlet',
+	} );
+	await view.findByText( '£120.00–£200.00' );
+	fireEvent.click( toggle );
+	const trigger = view.getByRole( 'button', {
+		name: 'Change markdown for Hat',
+	} );
+	trigger.focus();
+	fireEvent.click( trigger );
+	const dialog = await view.findByRole( 'dialog', {
+		name: 'Price markdown',
+	} );
+	await waitFor( () => expect( dialog ).toBeVisible() );
+	const calls = vi.mocked( apiFetch ).mock.calls.length;
+	// Act.
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [ 90, 80, 70, 60, 50, 40 ],
+			} );
+	} );
+	// Assert.
+	expect( view.getByRole( 'dialog', { name: 'Price markdown' } ) ).toBe(
+		dialog
+	);
+	expect( dialog ).toHaveFocus();
+	expect(
+		within( dialog ).getAllByRole( 'button', { pressed: false } )
+	).toHaveLength( 6 );
+	expect(
+		within( dialog ).queryByRole( 'button', { name: /25% off/ } )
+	).not.toBeInTheDocument();
+	expect(
+		within( dialog ).queryByRole( 'button', { pressed: true } )
+	).not.toBeInTheDocument();
+	const ninety = within( dialog ).getByRole( 'button', { name: /90% off/ } );
+	expect( ninety ).toHaveTextContent( '£12.00–£20.00' );
+	expect( ninety ).toHaveTextContent( 'Save £108.00–£180.00' );
+	expect(
+		ninety.querySelector( '.outletpro-editor-markdown-rank' )
+	).toHaveTextContent( '6' );
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
+		'£90.00–£150.00'
+	);
+	// Act.
+	fireEvent.click( ninety );
+	fireEvent.click( trigger );
+	const reopened = await view.findByRole( 'dialog', {
+		name: 'Price markdown',
+	} );
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [ 10, 20, 30, 40, 50, 60, 70 ],
+			} );
+	} );
+	// Assert.
+	expect( view.getByRole( 'dialog', { name: 'Price markdown' } ) ).toBe(
+		reopened
+	);
+	expect(
+		within( reopened ).getAllByRole( 'button', { pressed: false } )
+	).toHaveLength( 7 );
+	expect(
+		within( reopened ).queryByRole( 'button', { pressed: true } )
+	).not.toBeInTheDocument();
+	expect(
+		within( reopened ).getByRole( 'button', { name: /40% off/ } )
+	).toHaveTextContent( '£72.00–£120.00' );
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
+		'£12.00–£20.00'
+	);
+	// Act.
+	await act( async () => {
+		await registry.dispatch( coreStore ).undo();
+	} );
+	// Assert.
+	expect(
+		within( reopened ).getByRole( 'button', { pressed: true } )
+	).toHaveTextContent( '90% off' );
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent(
+		'£12.00–£20.00'
+	);
+	// Act.
+	await act( async () => {
+		await registry.dispatch( coreStore ).redo();
+	} );
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [],
+			} );
+	} );
+	// Assert.
+	expect(
+		view.queryByRole( 'dialog', { name: 'Price markdown' } )
+	).not.toBeInTheDocument();
+	expect(
+		view.queryByRole( 'button', { name: 'Change markdown for Hat' } )
+	).not.toBeInTheDocument();
+	expect(
+		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
+	).toHaveTextContent( '£12.00–£20.00' );
+	// Act.
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, settings );
+	} );
+	fireEvent.click(
+		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+	);
+	// Assert.
+	const restored = within(
+		await view.findByRole( 'dialog', { name: 'Price markdown' } )
+	);
+	expect(
+		restored.getByRole( 'button', { name: /25% off/ } )
+	).toHaveTextContent( '£90.00–£150.00' );
+	expect(
+		restored.queryByRole( 'button', { name: /90% off/ } )
+	).not.toBeInTheDocument();
+	expect( toggle ).toBeChecked();
+	expect(
+		registry
+			.select( coreStore )
+			.getEntityRecordEdits( 'outletpro', 'product', 1 )
+	).toEqual( {
+		outletpro: { is_outlet: true },
+		pending_sale_prices: [
+			{ id: 21, sale_price: '12.00' },
+			{ id: 22, sale_price: '20.00' },
+		],
+	} );
+	expect(
+		registry.select( coreStore ).hasEditsForEntityRecord( 'root', 'site' )
+	).toBe( false );
+	expect( apiFetch ).toHaveBeenCalledTimes( calls );
+} );
+
 test( 'previews prices and saves selected memberships with authoritative prices', async () => {
 	// Arrange.
 	vi.stubGlobal(

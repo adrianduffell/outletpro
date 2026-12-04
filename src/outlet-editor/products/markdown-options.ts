@@ -64,7 +64,11 @@ export function getEffectivePrices(
 	return records.map( ( record ) => {
 		const update = pending?.find( ( price ) => price.id === record.id );
 		if ( update ) {
-			return { ...record, sale_price: update.sale_price, on_sale: true };
+			return {
+				...record,
+				sale_price: update.sale_price,
+				on_sale: update.sale_price !== '',
+			};
 		}
 		if ( pending !== undefined ) {
 			return record;

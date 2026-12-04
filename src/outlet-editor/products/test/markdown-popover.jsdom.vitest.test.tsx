@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import { fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
@@ -19,6 +19,99 @@ import {
 import { currency } from '../../test-utils';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+
+test( 'shows only the lowest eight levels without changing a higher selected sale price', async () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	vi.mocked( apiFetch ).mockReset();
+	const levels = [ 100, 90, 80, 70, 60, 50, 40, 30, 20, 10 ];
+	const product = createProduct( {
+		regular_price: '120',
+		sale_price: '12.00',
+		on_sale: true,
+		outletpro: { is_outlet: true },
+	} );
+	const registry = createProductsRegistry( [ product ] );
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ { outletpro_markdown_levels: levels } }
+			/>
+		</RegistryProvider>
+	);
+	const trigger = view.getByRole( 'button', {
+		name: 'Change markdown for Hat',
+	} );
+	// Act.
+	trigger.focus();
+	fireEvent.click( trigger );
+	const dialog = await view.findByRole( 'dialog', {
+		name: 'Price markdown',
+	} );
+	const popover = within( dialog );
+	// Assert.
+	await waitFor( () => expect( dialog ).toHaveFocus() );
+	const buttons = popover.getAllByRole( 'button', { pressed: false } );
+	expect( buttons ).toHaveLength( 8 );
+	expect(
+		buttons.map(
+			( button ) =>
+				button.querySelector( '.outletpro-editor-markdown-percentage' )
+					?.textContent
+		)
+	).toEqual( [
+		'10% off',
+		'20% off',
+		'30% off',
+		'40% off',
+		'50% off',
+		'60% off',
+		'70% off',
+		'80% off',
+	] );
+	expect(
+		popover.queryByRole( 'button', { pressed: true } )
+	).not.toBeInTheDocument();
+	expect(
+		popover.queryByRole( 'button', { name: /90% off/ } )
+	).not.toBeInTheDocument();
+	expect(
+		popover.queryByRole( 'button', { name: /100% off/ } )
+	).not.toBeInTheDocument();
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent( '£12.00' );
+	expect(
+		registry
+			.select( coreStore )
+			.hasEditsForEntityRecord(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				1
+			)
+	).toBe( false );
+	expect( levels ).toEqual( [ 100, 90, 80, 70, 60, 50, 40, 30, 20, 10 ] );
+	// Act.
+	fireEvent.click( popover.getByRole( 'button', { name: /40% off/ } ) );
+	// Assert.
+	expect( trigger ).toHaveFocus();
+	expect( trigger.querySelector( 'ins' ) ).toHaveTextContent( '£72.00' );
+	// Act.
+	fireEvent.click( trigger );
+	fireEvent.click(
+		within( await view.findByRole( 'dialog' ) ).getByRole( 'button', {
+			pressed: true,
+		} )
+	);
+	// Assert.
+	expect( trigger ).toHaveTextContent( '£120.00' );
+	expect( trigger.querySelector( 'ins' ) ).toBeNull();
+	expect(
+		registry
+			.select( coreStore )
+			.getEntityRecordEdits( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, 1 )
+	).toEqual( { pending_sale_prices: [ { id: 1, sale_price: '' } ] } );
+	expect( apiFetch ).not.toHaveBeenCalled();
+} );
 
 test( 'stages prices, derives selection after remounting, and cancels pending markdowns on toggle off', async () => {
 	// Arrange.
@@ -48,10 +141,25 @@ test( 'stages prices, derives selection after remounting, and cancels pending ma
 	// Act.
 	trigger.focus();
 	fireEvent.click( trigger );
-	const popover = within(
-		await view.findByRole( 'dialog', { name: 'Price markdown' } )
-	);
+	const dialog = await view.findByRole( 'dialog', {
+		name: 'Price markdown',
+	} );
+	const popover = within( dialog );
 	// Assert.
+	await waitFor( () => expect( dialog ).toHaveFocus() );
+	await waitFor( () =>
+		expect(
+			popover.getByRole( 'heading', { name: 'Price markdown' } )
+		).toBeVisible()
+	);
+	expect( popover.queryByText( /^Regular price:/ ) ).not.toBeInTheDocument();
+	expect( popover.queryByText( 'Level' ) ).not.toBeInTheDocument();
+	expect( popover.queryByText( 'Hat' ) ).not.toBeInTheDocument();
+	expect(
+		view.container.ownerDocument.querySelector(
+			'.outletpro-editor-markdown-check'
+		)
+	).toBeNull();
 	expect(
 		popover.getByRole( 'button', { pressed: true } )
 	).toHaveTextContent( '25% off' );
@@ -68,9 +176,14 @@ test( 'stages prices, derives selection after remounting, and cancels pending ma
 	const reopened = within(
 		await view.findByRole( 'dialog', { name: 'Price markdown' } )
 	);
+	await waitFor( () =>
+		expect(
+			reopened.getByRole( 'heading', { name: 'Price markdown' } )
+		).toBeVisible()
+	);
 	expect(
-		reopened.getByRole( 'heading', { name: 'Price markdown' } )
-	).toBeVisible();
+		view.getByRole( 'dialog', { name: 'Price markdown' } )
+	).toHaveFocus();
 	fireEvent.click( reopened.getByRole( 'button', { name: 'Close' } ) );
 	// Assert.
 	expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
@@ -182,6 +295,7 @@ test( 'includes disabled variations in staged prices while preserving the publis
 		{ name: /25% off/ }
 	);
 	// Assert.
+	await waitFor( () => expect( option ).toBeVisible() );
 	expect( option ).toHaveTextContent( '£90.00–£150.00' );
 	expect( option ).toHaveTextContent( 'Save £30.00–£50.00' );
 	// Act.
@@ -201,4 +315,124 @@ test( 'includes disabled variations in staged prices while preserving the publis
 		],
 	} );
 	expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+	// Act.
+	fireEvent.click( trigger );
+	fireEvent.click(
+		within( await view.findByRole( 'dialog' ) ).getByRole( 'button', {
+			pressed: true,
+		} )
+	);
+	// Assert.
+	expect( trigger ).toHaveTextContent( '£120.00' );
+	expect( view.container.querySelector( 'ins' ) ).toBeNull();
+	expect(
+		registry
+			.select( coreStore )
+			.getEntityRecordEdits( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, 1 )
+	).toEqual( {
+		pending_sale_prices: [
+			{ id: 21, sale_price: '' },
+			{ id: 22, sale_price: '' },
+		],
+	} );
+	expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 } );
+
+test.each( [ false, true ] )(
+	'resets a simple product with pending markdown %s and cancels on toggle off',
+	async ( hasPending ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		vi.mocked( apiFetch ).mockReset();
+		const product = createProduct( {
+			regular_price: '120',
+			sale_price: '90',
+			on_sale: true,
+			outletpro: { is_outlet: true },
+		} );
+		const registry = createProductsRegistry( [ product ] );
+		if ( hasPending ) {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					1,
+					{ pending_sale_prices: [ { id: 1, sale_price: '60.00' } ] }
+				);
+		}
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ item }
+					settings={ { outletpro_markdown_levels: [ 25, 50 ] } }
+				/>
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		const trigger = view.getByRole( 'button', {
+			name: 'Change markdown for Hat',
+		} );
+		// Act.
+		trigger.focus();
+		fireEvent.click( trigger );
+		fireEvent.click(
+			within( await view.findByRole( 'dialog' ) ).getByRole( 'button', {
+				pressed: true,
+			} )
+		);
+		// Assert.
+		expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		expect( trigger ).toHaveFocus();
+		expect( trigger ).toHaveTextContent( '£120.00' );
+		expect( view.container.querySelector( 'del' ) ).toBeNull();
+		expect( view.container.querySelector( 'ins' ) ).toBeNull();
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecordEdits(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					1
+				)
+		).toEqual( { pending_sale_prices: [ { id: 1, sale_price: '' } ] } );
+		// Act.
+		fireEvent.click( trigger );
+		const resetPopover = within( await view.findByRole( 'dialog' ) );
+		// Assert.
+		expect(
+			resetPopover.queryByRole( 'button', { pressed: true } )
+		).not.toBeInTheDocument();
+		// Act.
+		fireEvent.click(
+			resetPopover.getByRole( 'button', { name: /50% off/ } )
+		);
+		// Assert.
+		expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+			'£60.00'
+		);
+		// Act.
+		fireEvent.click( trigger );
+		fireEvent.click(
+			within( await view.findByRole( 'dialog' ) ).getByRole( 'button', {
+				pressed: true,
+			} )
+		);
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Assert.
+		expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+			'£90.00'
+		);
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecordEdits(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					1
+				)
+		).toEqual( { outletpro: { is_outlet: false } } );
+		expect( apiFetch ).not.toHaveBeenCalled();
+	}
+);

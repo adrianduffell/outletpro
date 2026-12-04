@@ -137,3 +137,35 @@ test( 'matches an active zero sale and returns no options for unpriced records',
 		)
 	).toThrow( 'Product regular price is invalid.' );
 } );
+
+test.each( [
+	{ sale_price: '', on_sale: false, selected: undefined },
+	{ sale_price: '0.00', on_sale: true, selected: 100 },
+] )( 'distinguishes a pending reset from a zero sale %j', ( pending ) => {
+	// Arrange.
+	const records = [
+		{ id: 1, regular_price: '120', sale_price: '60', on_sale: true },
+	];
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 50, 100 ],
+	};
+	const options = getMarkdownOptions( records, [ 50, 100 ], currency );
+	// Act.
+	const effective = getEffectivePrices(
+		records,
+		[ { id: 1, sale_price: pending.sale_price } ],
+		settings,
+		2
+	);
+	// Assert.
+	expect( effective[ 0 ] ).toEqual( {
+		...records[ 0 ],
+		sale_price: pending.sale_price,
+		on_sale: pending.on_sale,
+	} );
+	expect( getSelectedMarkdown( options, effective ) ).toBe(
+		pending.selected
+	);
+	expect( records[ 0 ].sale_price ).toBe( '60' );
+} );

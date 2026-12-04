@@ -21,6 +21,7 @@ export default function prepareProductPrice( {
 	isOutlet,
 	metaData,
 	settings,
+	optionLevels,
 	currency,
 }: {
 	product: Pick< Product, 'variations' | 'outletpro' | 'canEdit' >;
@@ -29,14 +30,21 @@ export default function prepareProductPrice( {
 	isOutlet: boolean;
 	metaData?: Product[ 'meta_data' ];
 	settings?: MarkdownSettings;
+	optionLevels?: number[];
 	currency: Window[ 'wc' ][ 'wcSettings' ][ 'CURRENCY' ];
 } ): {
 	price: ReturnType< typeof formatEnteredPrices > | null;
 	options: MarkdownOption[];
+	resetPrices: SalePriceUpdate[];
 	selected: number | undefined;
 } {
 	if ( records === null ) {
-		return { price: null, options: [], selected: undefined };
+		return {
+			price: null,
+			options: [],
+			resetPrices: [],
+			selected: undefined,
+		};
 	}
 	const disabled = metaData?.find(
 		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
@@ -70,7 +78,8 @@ export default function prepareProductPrice( {
 			record.on_sale !== visible[ index ].on_sale
 	);
 	const price =
-		pending !== undefined || previewed
+		( pending !== undefined || previewed ) &&
+		current.some( ( record ) => record.on_sale )
 			? {
 					regular: formatEnteredPrices(
 						visible.map( ( record ) => ( {
@@ -86,13 +95,17 @@ export default function prepareProductPrice( {
 		isOutlet && product.canEdit
 			? getMarkdownOptions(
 					records,
-					settings?.outletpro_markdown_levels ?? [],
+					optionLevels ?? settings?.outletpro_markdown_levels ?? [],
 					currency
 				)
 			: [];
 	return {
 		price,
 		options,
+		resetPrices: records.map( ( record ) => ( {
+			id: record.id,
+			sale_price: '',
+		} ) ),
 		selected: getSelectedMarkdown( options, effective ),
 	};
 }

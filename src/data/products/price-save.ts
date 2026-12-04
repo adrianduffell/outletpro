@@ -37,6 +37,9 @@ function assertSalePrices(
 		if ( typeof price.sale_price !== 'string' ) {
 			throw new Error( 'Pending sale price must be a string.' );
 		}
+		if ( price.sale_price === '' ) {
+			continue;
+		}
 		if ( ! /^\d+(?:\.\d+)?$/.test( price.sale_price ) ) {
 			throw new Error( 'Pending sale price is invalid.' );
 		}

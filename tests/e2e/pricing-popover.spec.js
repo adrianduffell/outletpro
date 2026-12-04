@@ -5,7 +5,7 @@
 
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test( 'previews markdown cards and batch saves every variation on desktop and mobile', async ( {
+test( 'previews, saves, and resets every variation on desktop and mobile', async ( {
 	page,
 	requestUtils,
 } ) => {
@@ -83,31 +83,44 @@ test( 'previews markdown cards and batch saves every variation on desktop and mo
 			.getByRole( 'toolbar', { name: 'Page actions' } )
 			.getByRole( 'button', { name: 'Save', exact: true } );
 		// Act.
+		await expect( trigger ).toBeEnabled();
 		await trigger.focus();
+		await expect( trigger ).toBeFocused();
 		await trigger.press( 'Enter' );
 		// Assert.
-		await expect( popover.getByRole( 'button' ).first() ).toBeFocused();
+		await expect( popover ).toBeFocused();
+		await expect( trigger ).toHaveCSS( 'outline-style', 'solid' );
+		await page.keyboard.press( 'Tab' );
 		await expect(
-			popover.getByRole( 'heading', { name: 'Price markdown' } )
-		).toBeVisible();
+			popover.getByRole( 'button', { name: 'Close' } )
+		).toBeFocused();
+		await page.keyboard.press( 'Tab' );
+		await expect(
+			popover.getByRole( 'button', { name: /10% off/ } )
+		).toBeFocused();
 		await popover.getByRole( 'button', { name: 'Close' } ).click();
 		await expect( popover ).toHaveCount( 0 );
 		await expect( trigger ).toBeFocused();
 		await trigger.press( 'Enter' );
-		await expect(
-			popover.getByRole( 'button', { name: /25% off/ } )
-		).toContainText( 'Save' );
 		// Act.
 		await popover.getByRole( 'button', { name: /25% off/ } ).click();
 		await expect( trigger ).toBeFocused();
 		await trigger.press( 'Enter' );
+		const reset = popover.getByRole( 'button', { pressed: true } );
+		await expect( reset ).toContainText( '25% off' );
+		// Leave the reopened card before testing its mouse-enter tooltip.
+		await popover
+			.getByRole( 'heading', { name: 'Price markdown' } )
+			.hover();
+		const borderColor = await reset.evaluate(
+			( button ) => window.getComputedStyle( button ).borderColor
+		);
+		await reset.hover();
 		await expect(
-			popover.getByRole( 'button', { pressed: true } )
-		).toContainText( '25% off' );
-		await page.screenshot( {
-			path: test.info().outputPath( 'markdown-desktop.png' ),
-		} );
-		await popover.getByRole( 'button' ).first().press( 'Escape' );
+			page.getByRole( 'tooltip', { name: 'Remove markdown' } )
+		).toBeVisible();
+		await expect( reset ).toHaveCSS( 'border-color', borderColor );
+		await popover.press( 'Escape' );
 		await expect( popover ).toHaveCount( 0 );
 		await expect( trigger ).toBeFocused();
 		await page.setViewportSize( { width: 390, height: 844 } );
@@ -116,9 +129,6 @@ test( 'previews markdown cards and batch saves every variation on desktop and mo
 		await expect(
 			popover.getByRole( 'button', { name: /70% off/ } )
 		).toBeInViewport();
-		await page.screenshot( {
-			path: test.info().outputPath( 'markdown-mobile.png' ),
-		} );
 		await popover.getByRole( 'button', { name: /50% off/ } ).click();
 		expect( batches ).toHaveLength( 0 );
 		await save.click();
@@ -140,6 +150,115 @@ test( 'previews markdown cards and batch saves every variation on desktop and mo
 			expect( saved.date_on_sale_from ).toBeNull();
 			expect( saved.date_on_sale_to ).toBeNull();
 		}
+		// Act.
+		await trigger.click();
+		const selected = popover.getByRole( 'button', { pressed: true } );
+		await expect( selected ).toContainText( '50% off' );
+		await selected.click();
+		// Assert.
+		await expect( popover ).toHaveCount( 0 );
+		await expect( trigger ).toBeFocused();
+		await expect( trigger ).toHaveText( '$120.00' );
+		await expect( trigger.locator( 'del, ins' ) ).toHaveCount( 0 );
+		expect( batches ).toHaveLength( 1 );
+		// Act.
+		await save.click();
+		await page
+			.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+		await expect( save ).toBeDisabled();
+		await expect( trigger ).toBeEnabled();
+		// Assert.
+		expect( batches ).toHaveLength( 2 );
+		for ( const variation of variations.create ) {
+			const saved = await requestUtils.rest( {
+				path: `/wc/v3/products/${ product.id }/variations/${ variation.id }`,
+			} );
+			expect( saved.sale_price ).toBe( '' );
+			expect( saved.on_sale ).toBe( false );
+			expect( saved.date_on_sale_from ).toBeNull();
+			expect( saved.date_on_sale_to ).toBeNull();
+		}
+		await page.reload();
+		await expect( trigger ).toHaveText( '$120.00' );
+		await expect( trigger.locator( 'del, ins' ) ).toHaveCount( 0 );
+		await trigger.click();
+		await expect( popover ).toBeVisible();
+		await expect(
+			popover.getByRole( 'button', { pressed: true } )
+		).toHaveCount( 0 );
+		// Act.
+		await popover.press( 'Escape' );
+		await page.setViewportSize( { width: 1280, height: 900 } );
+		await page.getByRole( 'button', { name: 'Page settings' } ).click();
+		await page
+			.getByRole( 'button', { name: 'Markdown Levels', exact: true } )
+			.click();
+		await page
+			.getByRole( 'button', { name: 'Add markdown level' } )
+			.click();
+		const levelEditor = page.getByRole( 'dialog', {
+			name: 'Add markdown level',
+		} );
+		await levelEditor
+			.getByRole( 'spinbutton', { name: 'Percentage' } )
+			.fill( '90' );
+		await levelEditor
+			.getByRole( 'button', { name: 'Add', exact: true } )
+			.click();
+		await expect( levelEditor ).toHaveCount( 0 );
+		await page.getByRole( 'button', { name: 'Close settings' } ).click();
+		await trigger.click();
+		const draftOption = popover.getByRole( 'button', { name: /90% off/ } );
+		// Assert.
+		await expect( draftOption ).toContainText( '$12.00–$20.00' );
+		const beforeSave = await requestUtils.rest( {
+			path: '/wp/v2/settings',
+		} );
+		expect( beforeSave.outletpro_markdown_levels ).toEqual( [
+			10, 25, 50, 70,
+		] );
+		// Act.
+		await draftOption.click();
+		await save.click();
+		const review = page.getByRole( 'dialog', {
+			name: 'Are you ready to save?',
+		} );
+		await review
+			.getByRole( 'checkbox', { name: /markdown levels/i } )
+			.uncheck();
+		await review
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+		await expect( trigger ).toBeEnabled();
+		// Assert.
+		await expect( trigger.locator( 'ins' ) ).toHaveText( '$12.00' );
+		expect( batches ).toHaveLength( 3 );
+		for ( const [ index, price ] of [ '12.00', '20.00' ].entries() ) {
+			const saved = await requestUtils.rest( {
+				path: `/wc/v3/products/${ product.id }/variations/${ variations.create[ index ].id }`,
+			} );
+			expect( saved.sale_price ).toBe( price );
+		}
+		const afterSave = await requestUtils.rest( {
+			path: '/wp/v2/settings',
+		} );
+		expect( afterSave.outletpro_markdown_levels ).toEqual( [
+			10, 25, 50, 70,
+		] );
+		page.once( 'dialog', ( dialog ) => dialog.accept() );
+		await page.reload();
+		await expect( trigger.locator( 'ins' ) ).toHaveText( '$12.00' );
+		await trigger.click();
+		await expect( popover ).toBeVisible();
+		await expect(
+			popover.getByRole( 'button', { name: /90% off/ } )
+		).toHaveCount( 0 );
+		await expect(
+			popover.getByRole( 'button', { pressed: true } )
+		).toHaveCount( 0 );
+		await popover.press( 'Escape' );
 	} finally {
 		await requestUtils.rest( {
 			method: 'PUT',

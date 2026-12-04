@@ -11,6 +11,7 @@ import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
+import { assertArrayUnsignedIntegersValue } from '../../use-settings/use-array-unsigned-integers-entity-prop';
 import prepareProductPrice from './prepare-product-price';
 import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
@@ -50,13 +51,27 @@ export default function ProductPrice( {
 		item.id
 	);
 	const pending: SalePriceUpdate[] | undefined = pendingValue;
-	const saving = useSelect(
-		( select ) =>
-			select( coreStore ).isSavingEntityRecord(
-				PRODUCT_ENTITY.kind,
-				PRODUCT_ENTITY.name,
-				item.id
-			),
+	const { saving, optionLevels } = useSelect(
+		( select ) => {
+			const data = select( coreStore );
+			const site = data.hasEntityRecord( 'root', 'site' )
+				? data.getEditedEntityRecord( 'root', 'site' )
+				: false;
+			const levels =
+				site && 'outletpro_markdown_levels' in site
+					? site.outletpro_markdown_levels
+					: undefined;
+			const normalizedLevels = levels === null ? undefined : levels;
+			assertArrayUnsignedIntegersValue( normalizedLevels );
+			return {
+				saving: data.isSavingEntityRecord(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					item.id
+				),
+				optionLevels: normalizedLevels,
+			};
+		},
 		[ item.id ]
 	);
 	const hasVariations = item.variations.length > 0;
@@ -76,7 +91,12 @@ export default function ProductPrice( {
 		: __( 'Loading price…', 'outletpro' );
 	const prepared = ( () => {
 		if ( records === null ) {
-			return { price: null, options: [], selected: undefined };
+			return {
+				price: null,
+				options: [],
+				resetPrices: [],
+				selected: undefined,
+			};
 		}
 		try {
 			return prepareProductPrice( {
@@ -86,6 +106,7 @@ export default function ProductPrice( {
 				isOutlet: membership,
 				metaData,
 				settings,
+				optionLevels,
 				currency: window.wc.wcSettings.CURRENCY,
 			} );
 		} catch {
@@ -97,11 +118,12 @@ export default function ProductPrice( {
 					sale: null,
 				},
 				options: [],
+				resetPrices: [],
 				selected: undefined,
 			};
 		}
 	} )();
-	const { price, options, selected } = prepared;
+	const { price, options, resetPrices, selected } = prepared;
 	const animation = usePriceAnimation(
 		membership,
 		price?.sale ?? price?.regular ?? null,
@@ -152,6 +174,7 @@ export default function ProductPrice( {
 					selected={ selected }
 					disabled={ disabled || saving }
 					onSelect={ ( option ) => setPending( option.prices ) }
+					onReset={ () => setPending( resetPrices ) }
 				>
 					{ amounts }
 				</MarkdownPricePopover>
