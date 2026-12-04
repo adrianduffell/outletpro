@@ -7,6 +7,7 @@
 * New - Markdowns can be applied manually from the outlet editor using any configured markdown level.
 * Update - The outlet page title now shows active navigation filters.
 * Fixed - A redundant save button appeared for unpublished outlet pages.
+* Fixed - The outlet editor product table now has more contrast.
 
 2026-11-28 - version 1.2.1
 

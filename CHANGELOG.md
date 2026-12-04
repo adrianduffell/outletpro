@@ -21,8 +21,9 @@ editor’s markdown and price levels panels.
 
 Other changes:
 
-- The title on the outlet page shows any active navigation filters. 
+- The title on the outlet page shows any active navigation filters.
 - A redundant save button was appearing for unpublished outlet pages.
+- The outlet editor product table now has more contrast.
 
 ## 1.2.1 (2026-11-28)
 
