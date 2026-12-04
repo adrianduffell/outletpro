@@ -170,3 +170,119 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	// Assert.
 	expect( price?.innerHTML ).toBe( html );
 } );
+
+test( 'opens at the automatic price and stages None locally', () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
+	vi.mocked( apiFetch ).mockReset();
+	const product = createProduct();
+	const registry = createProductsRegistry( [ product ] );
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ settings }
+			/>
+			<OutletToggle item={ getProductRow( product, true ) } />
+		</RegistryProvider>
+	);
+	const { kind, name } = PRODUCT_ENTITY;
+	const data = registry.select( coreStore );
+	const id = product.id;
+	// Act.
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	const trigger = view.getByRole( 'button', {
+		name: 'Edit price markdown for Hat',
+	} );
+	fireEvent.click( trigger );
+	const slider = view.getByRole( 'slider' );
+	// Assert.
+	expect( trigger ).toHaveAccessibleDescription(
+		'Original price: £10.00.£7.00'
+	);
+	expect( slider ).toHaveAttribute( 'aria-valuetext', '30%' );
+	fireEvent.change( slider, { target: { value: '1' } } );
+	expect( data.getEntityRecordEdits( kind, name, id ) ).toEqual( {
+		outletpro: { is_outlet: true },
+	} );
+	fireEvent.change( slider, { target: { value: '0' } } );
+	fireEvent.keyDown( slider, { key: 'Escape', keyCode: 27 } );
+	expect( trigger ).toHaveAccessibleDescription( '£10.00' );
+	expect( data.getEntityRecordEdits( kind, name, id ) ).toEqual( {
+		outletpro: { is_outlet: true },
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
+	} );
+	expect( apiFetch ).not.toHaveBeenCalled();
+} );
+
+test( 'previews date-only edits through a failed save and follows the retry response while open', async () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
+	vi.mocked( apiFetch ).mockReset();
+	const product = createProduct( {
+		outletpro: { is_outlet: true },
+		sale_price: '7.00',
+		date_on_sale_from: '2027-01-01T00:00:00',
+		date_on_sale_to: '2027-02-01T00:00:00',
+	} );
+	const registry = createProductsRegistry( [ product ] );
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ {
+					...settings,
+					outletpro_markdown_levels: [ 30, 50 ],
+				} }
+			/>
+		</RegistryProvider>
+	);
+	const { kind, name } = PRODUCT_ENTITY;
+	const data = registry.select( coreStore );
+	const id = product.id;
+	const save = () =>
+		registry
+			.dispatch( coreStore )
+			.saveEditedEntityRecord( kind, name, product.id, {
+				throwOnError: true,
+			} );
+	const pending = {
+		date_on_sale_from: null,
+		date_on_sale_to: null,
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
+	};
+	// Act.
+	fireEvent.click(
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	);
+	const slider = view.getByRole( 'slider' );
+	fireEvent.change( slider, { target: { value: '2' } } );
+	fireEvent.change( slider, { target: { value: '1' } } );
+	// Assert.
+	expect( view.getByText( '£7.00' ) ).toBeVisible();
+	expect( data.getEntityRecordEdits( kind, name, id ) ).toEqual( pending );
+	vi.mocked( apiFetch ).mockRejectedValueOnce( new Error( 'Save failed.' ) );
+	await act( async () => {
+		await expect( save() ).rejects.toThrow( 'Save failed.' );
+	} );
+	expect( data.getEntityRecordEdits( kind, name, id ) ).toEqual( pending );
+	vi.mocked( apiFetch ).mockResolvedValueOnce( {
+		...product,
+		...pending,
+		sale_price: '4.99',
+		on_sale: true,
+	} );
+	await act( async () => {
+		await save();
+	} );
+	expect( view.getByText( '£4.99' ) ).toBeVisible();
+	expect( slider ).toHaveAttribute( 'aria-valuetext', 'Other' );
+} );

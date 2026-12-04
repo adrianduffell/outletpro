@@ -53,6 +53,8 @@ export function createProduct(
 		regular_price: '10',
 		sale_price: '',
 		on_sale: false,
+		date_on_sale_from: null,
+		date_on_sale_to: null,
 		variations: [],
 		date_created_gmt: '2026-11-01T00:00:00',
 		stock_status: 'instock',

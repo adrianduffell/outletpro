@@ -4,19 +4,20 @@
  */
 
 import { FormToggle } from '@wordpress/components';
-import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import { store as coreStore, useEntityRecord } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
+import type { RestProduct } from '../../data/products/types';
 import type { Product } from './types';
+import { getOutletMembershipEdits } from './price-edits';
 
 export default function OutletToggle( { item }: { item: Product } ) {
 	const { kind, name } = PRODUCT_ENTITY;
-	const [ outletpro, setOutletpro ] = useEntityProp(
+	const { record, edits, edit } = useEntityRecord< RestProduct >(
 		kind,
 		name,
-		'outletpro',
 		item.id
 	);
 	const saving = useSelect(
@@ -32,13 +33,19 @@ export default function OutletToggle( { item }: { item: Product } ) {
 					__( 'Include %s in outlet', 'outletpro' ),
 					decodeEntities( item.name )
 				) }
-				checked={ outletpro?.is_outlet === true }
+				checked={
+					( edits?.outletpro ?? record?.outletpro ?? item.outletpro )
+						.is_outlet === true
+				}
 				disabled={ ! item.canEdit || saving }
 				onChange={ ( event ) =>
-					setOutletpro( {
-						...outletpro,
-						is_outlet: event.target.checked,
-					} )
+					edit(
+						getOutletMembershipEdits(
+							record ?? item,
+							edits,
+							event.target.checked
+						)
+					)
 				}
 			/>
 		</div>

@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
@@ -44,6 +44,18 @@ test( 'stages membership in core-data without saving and removes reverted edits'
 			.getEntityRecordEdits( kind, name, product.id )
 	).toEqual( { outletpro: { is_outlet: true } } );
 	expect( apiFetch ).not.toHaveBeenCalled();
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( kind, name, product.id, {
+				sale_price: '7.00',
+				date_on_sale_from: null,
+				date_on_sale_to: null,
+				meta_data: [
+					{ key: '_outletpro_disable_auto_markdown', value: true },
+				],
+			} );
+	} );
 	fireEvent.click( toggle );
 	expect( toggle ).not.toBeChecked();
 	expect(

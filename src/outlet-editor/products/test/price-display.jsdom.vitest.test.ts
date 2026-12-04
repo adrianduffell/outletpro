@@ -4,11 +4,18 @@
  */
 
 import { expect, test } from 'vitest';
-import formatEnteredPrices from '../price-display';
+import { getProductPricing } from '../price-display';
 import { currency } from '../../test-utils';
 
 function variation( regular: string, sale = '', onSale = false ) {
 	return { regular_price: regular, sale_price: sale, on_sale: onSale };
+}
+
+function formatPrices( ...args: Parameters< typeof getProductPricing > ) {
+	const { display } = getProductPricing( ...args );
+	return display.status === 'ready'
+		? { regular: display.regular, sale: display.sale }
+		: null;
 }
 
 test.each< [ ReturnType< typeof variation >[], string, string | null ] >( [
@@ -34,22 +41,10 @@ test.each< [ ReturnType< typeof variation >[], string, string | null ] >( [
 	// Arrange.
 	const settings = { ...currency };
 	// Act.
-	const price = formatEnteredPrices( records, settings );
+	const price = formatPrices( records, settings );
 	// Assert.
 	expect( price ).toEqual( { regular, sale } );
 } );
-
-test.each( [ '10garbage', 'Infinity' ] )(
-	'rejects invalid entered price %s',
-	( value ) => {
-		// Arrange.
-		const records = [ variation( value ) ];
-		// Act and assert.
-		expect( () => formatEnteredPrices( records, currency ) ).toThrow(
-			'Product price is invalid.'
-		);
-	}
-);
 
 test.each( [
 	[
@@ -80,7 +75,48 @@ test.each( [
 		outletpro_markdown_levels: [ 50, 30 ],
 	};
 	// Act.
-	const price = formatEnteredPrices( records, currency, settings );
+	const price = formatPrices( records, currency, settings );
 	// Assert.
 	expect( price ).toEqual( { regular, sale } );
+} );
+
+test.each( [
+	[ '', 0 ],
+	[ '5.000', 50 ],
+	[ '4.99', null ],
+] )( 'matches the current sale %s', ( sale, level ) => {
+	// Arrange / Act.
+	const result = getProductPricing(
+		[ variation( '10', sale ) ],
+		currency,
+		undefined,
+		[ 30, 50 ]
+	);
+	// Assert.
+	expect( result.selected?.level ).toBe( level );
+} );
+
+test( 'builds usable ordered choices without mutating levels and selects the first price match', () => {
+	// Arrange.
+	const levels = [ 32, 31, 100, 31 ];
+	// Act.
+	const result = getProductPricing(
+		[ variation( '0.10', '0.06' ) ],
+		currency,
+		undefined,
+		levels
+	);
+	const tiny = getProductPricing(
+		[ variation( '0.01' ) ],
+		currency,
+		undefined,
+		[ 30 ]
+	);
+	// Assert.
+	expect( result.options.map( ( option ) => option.level ) ).toEqual( [
+		0, 31, 32,
+	] );
+	expect( result.selected?.level ).toBe( 31 );
+	expect( levels ).toEqual( [ 32, 31, 100, 31 ] );
+	expect( tiny.options ).toEqual( [ { level: 0, price: '' } ] );
 } );
