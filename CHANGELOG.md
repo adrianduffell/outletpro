@@ -2,11 +2,18 @@
 
 © 2026 Adrian Duffell
 
-## 1.3.0 (2026-12-02)
+## 1.3.0 (2026-12-04)
 
 Outlet products are now automatically discounted, with the first markdown 
 level applied to the sale price when an outlet product is made. This may
 be disabled using a toggle in the outlet editor’s markdown levels panel.
+
+Markdowns on outlet products may also be applied manually from the
+outlet editor. Any of the configured markdown levels may be selected to
+update the product’s sale price.
+
+Markdowns take into account any charm pricing on the original price
+when calculating the sale price.
 
 Price levels and markdowns now display in the sale badge for outlet
 products. This may be configured using new settings in the outlet
@@ -14,8 +21,9 @@ editor’s markdown and price levels panels.
 
 Other changes:
 
-- The title on the outlet page shows any active navigation filters. 
+- The title on the outlet page shows any active navigation filters.
 - A redundant save button was appearing for unpublished outlet pages.
+- The outlet editor product table now has more contrast.
 
 ## 1.2.1 (2026-11-28)
 

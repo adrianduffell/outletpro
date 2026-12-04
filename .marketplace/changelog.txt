@@ -1,11 +1,13 @@
 *** Outlet Pro Changelog ***
 
-2026-12-02 - version 1.3.0
+2026-12-04 - version 1.3.0
 
-* New - Outlet products are automatically discounted using the first markdown level.
+* New - Outlet products are automatically discounted using the first markdown level and charm pricing.
 * New - Sale badges for outlet products now display price levels and markdowns.
+* New - Markdowns can be applied manually from the outlet editor using any configured markdown level.
 * Update - The outlet page title now shows active navigation filters.
 * Fixed - A redundant save button appeared for unpublished outlet pages.
+* Fixed - The outlet editor product table now has more contrast.
 
 2026-11-28 - version 1.2.1
 
