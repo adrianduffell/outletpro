@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * @internal
  */
 function init_products(): void {
+	register_disable_auto_markdown_meta();
 	add_filter( 'woocommerce_sale_badge_text', 'OutletPro\sale_badge_text_hook', PHP_INT_MAX, 2 );
 	add_filter( 'woocommerce_sale_flash', 'OutletPro\sale_flash_hook', PHP_INT_MAX, 3 );
 	add_action( 'woocommerce_after_product_object_save', 'OutletPro\update_search_index_hook' );
@@ -25,6 +26,25 @@ function init_products(): void {
 	add_action( 'created_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
 	add_action( 'edited_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
 	add_action( 'delete_' . OUTLET_SEARCH_INDEX_TAXONOMY, 'OutletPro\defer_reindex_all_outlet_products_hook' );
+}
+
+/**
+ * Register meta to disable auto-markdown for the product.
+ *
+ * @internal
+ */
+function register_disable_auto_markdown_meta(): void {
+	register_post_meta(
+		'product',
+		'_outletpro_disable_auto_markdown',
+		array(
+			'description'  => __( 'Disable automatic markdowns if in outlet.', 'outletpro' ),
+			'type'         => 'boolean',
+			'single'       => true,
+			'default'      => '0',
+			'show_in_rest' => false,
+		)
+	);
 }
 
 /**

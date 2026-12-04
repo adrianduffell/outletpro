@@ -9,6 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
 import formatEnteredPrices from './price-display';
+import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
 import type { Product } from './types';
 
@@ -25,6 +26,16 @@ export default function ProductPrice( {
 		'outletpro',
 		item.id
 	);
+	const [ metaData ]: [
+		Product[ 'meta_data' ] | undefined,
+		unknown,
+		unknown,
+	] = useEntityProp(
+		PRODUCT_ENTITY.kind,
+		PRODUCT_ENTITY.name,
+		'meta_data',
+		item.id
+	);
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations(
 		hasVariations ? item.id : null,
@@ -35,8 +46,15 @@ export default function ProductPrice( {
 	);
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
+	const membership = outletpro?.is_outlet === true;
+	const disableAutoMarkdown = metaData?.find(
+		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
+	)?.value;
 	const markdownSettings =
-		outletpro?.is_outlet === true && item.outletpro.is_outlet === false
+		membership &&
+		// Product is not already in outlet.
+		item.outletpro.is_outlet === false &&
+		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
 			? settings
 			: undefined;
 	const waiting = hasVariations && variations.records === null;
@@ -62,6 +80,11 @@ export default function ProductPrice( {
 			};
 		}
 	} )();
+	const animation = usePriceAnimation(
+		membership,
+		price?.sale ?? price?.regular ?? null,
+		waiting
+	);
 	return (
 		<div
 			className="outletpro-editor-price"
@@ -82,7 +105,14 @@ export default function ProductPrice( {
 									price.regular
 								) }
 							</span>
-							<ins>{ price.sale }</ins>
+							<ins
+								ref={ animation.ref }
+								key={ animation.key }
+								className={ animation.className }
+								onAnimationEnd={ animation.onAnimationEnd }
+							>
+								{ price.sale }
+							</ins>
 						</>
 					) : (
 						price.regular

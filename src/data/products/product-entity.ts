@@ -27,6 +27,7 @@ export const PRODUCT_FIELDS = [
 	'status',
 	'categories',
 	'outletpro',
+	'meta_data',
 	'images',
 	'price_html',
 	'regular_price',

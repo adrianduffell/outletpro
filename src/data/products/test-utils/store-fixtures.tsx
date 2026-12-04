@@ -78,6 +78,7 @@ export function createProduct(
 		total_sales: 0,
 		categories: [],
 		outletpro: { is_outlet: false },
+		meta_data: [],
 		_links: {
 			self: [
 				{

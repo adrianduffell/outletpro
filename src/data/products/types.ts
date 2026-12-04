@@ -24,6 +24,7 @@ export type RestProduct = {
 	total_sales: number;
 	categories: { id: number; name: string }[];
 	outletpro: { is_outlet?: boolean };
+	meta_data: { key: string; value: unknown }[];
 	_links?: { self?: { href: string; targetHints?: { allow: string[] } }[] };
 };
 
