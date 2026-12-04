@@ -1,0 +1,122 @@
+/**
+ * Copyright 2026 Adrian Duffell
+ * Licensed under the GNU General Public License v2.0 or later.
+ */
+
+import { fireEvent, render } from '@testing-library/react';
+import apiFetch from '@wordpress/api-fetch';
+import { store as coreStore } from '@wordpress/core-data';
+import { RegistryProvider } from '@wordpress/data';
+import { expect, test, vi } from 'vitest';
+import ProductPrice from '../ProductPrice';
+import OutletToggle from '../OutletToggle';
+import type { MarkdownSettings } from '../markdown-price';
+import { getProductRow } from '../presentation';
+import {
+	createProduct,
+	createProductsRegistry,
+} from '../../../data/products/test-utils/store-fixtures';
+import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
+import type { RestProduct } from '../../../data/products/types';
+import { currency } from '../../test-utils';
+
+vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+
+const settings = {
+	outletpro_auto_markdown: true,
+	outletpro_markdown_levels: [ 30 ],
+};
+
+test.each( [ 'simple', 'external', 'custom-priced' ] )(
+	'previews %s prices, reverses safely, and stages only membership',
+	( type ) => {
+		// Arrange.
+		vi.mocked( apiFetch ).mockReset();
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const product = createProduct( {
+			type,
+			regular_price: '19.955',
+			price_html:
+				'<span onclick="alert(1)">£23.95</span><small>including VAT</small><script>alert(1)</script>',
+		} );
+		const registry = createProductsRegistry( [ product ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice item={ item } settings={ settings } />
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		const price = view.container.querySelector( '.outletpro-editor-price' );
+		expect( price ).toHaveTextContent( '£19.96' );
+		expect( price?.querySelector( 'ins' ) ).toBeNull();
+		expect( price ).not.toHaveTextContent( 'VAT' );
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Assert.
+		expect( price?.querySelector( 'ins' ) ).toHaveTextContent( '£13.97' );
+		expect( price?.querySelector( 'del' ) ).toHaveTextContent( '£19.96' );
+		expect( price?.querySelector( 'del' ) ).toHaveAttribute(
+			'aria-hidden',
+			'true'
+		);
+		expect( price ).toHaveAttribute( 'aria-live', 'polite' );
+		expect( price ).toHaveAttribute( 'aria-atomic', 'true' );
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecordEdits(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					product.id
+				)
+		).toEqual( { outletpro: { is_outlet: true } } );
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		expect( price ).toHaveTextContent( '£19.96' );
+		expect( price?.querySelector( 'ins' ) ).toBeNull();
+		expect( price?.querySelector( 'script, [onclick]' ) ).toBeNull();
+		expect( product.regular_price ).toBe( '19.955' );
+		expect( apiFetch ).not.toHaveBeenCalled();
+	}
+);
+
+test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
+	[
+		{ outletpro: { is_outlet: true }, sale_price: '7.00', on_sale: true },
+		settings,
+		'£7.00',
+	],
+	[ { sale_price: '5.00', on_sale: true }, settings, '£5.00' ],
+	[ { sale_price: '7.00', on_sale: true }, settings, '£7.00' ],
+	[ {}, { ...settings, outletpro_auto_markdown: false }, '£10.00' ],
+	[ {}, undefined, '£10.00' ],
+	[ {}, { ...settings, outletpro_markdown_levels: [] }, '£10.00' ],
+	[ { sale_price: '5.00', on_sale: false }, undefined, '£10.00' ],
+	[ { regular_price: '0' }, settings, '£0.00' ],
+	[ { sale_price: '0', on_sale: true }, settings, '£0.00' ],
+	[ { sale_price: '', on_sale: true }, settings, '£0.00' ],
+	[ { regular_price: '', price_html: '' }, settings, '' ],
+] )( 'preserves entered prices %j', ( values, markdownSettings, expected ) => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const product = createProduct( values );
+	const registry = createProductsRegistry( [ product ] );
+	const item = getProductRow( product, true );
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice item={ item } settings={ markdownSettings } />
+			<OutletToggle item={ item } />
+		</RegistryProvider>
+	);
+	const price = view.container.querySelector(
+		'.outletpro-editor-price-amounts'
+	);
+	const html = price?.innerHTML;
+	expect(
+		price?.querySelector( 'ins' )?.textContent ?? price?.textContent
+	).toBe( expected );
+	// Act.
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	// Assert.
+	expect( price?.innerHTML ).toBe( html );
+} );

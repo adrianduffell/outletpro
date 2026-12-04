@@ -10,7 +10,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { PRODUCT_ENTITY } from './product-entity';
 import type { RestProduct, RestVariation } from './types';
 
-export default function useVariations( id: number | null ) {
+export default function useVariations( id: number | null, settingsKey = '' ) {
 	const product = useSelect(
 		( select ) =>
 			id === null
@@ -24,6 +24,7 @@ export default function useVariations( id: number | null ) {
 	);
 	const [ state, setState ] = useState< {
 		product: RestProduct;
+		settingsKey: string;
 		records: RestVariation[] | null;
 		error: boolean;
 	} | null >( null );
@@ -47,7 +48,7 @@ export default function useVariations( id: number | null ) {
 				if ( controller.signal.aborted ) {
 					return;
 				}
-				setState( { product, records, error: false } );
+				setState( { product, settingsKey, records, error: false } );
 			} )
 			.catch( () => {
 				if ( controller.signal.aborted ) {
@@ -55,11 +56,17 @@ export default function useVariations( id: number | null ) {
 				}
 				// eslint-disable-next-line no-console -- Log request failures before showing the safe fallback.
 				console.error( 'Variation prices could not be loaded.' );
-				setState( { product, records: null, error: true } );
+				setState( {
+					product,
+					settingsKey,
+					records: null,
+					error: true,
+				} );
 			} );
 		return () => controller.abort();
-	}, [ product ] );
-	const current = state?.product === product;
+	}, [ product, settingsKey ] );
+	const current =
+		state?.product === product && state?.settingsKey === settingsKey;
 	return {
 		records: current ? ( state?.records ?? null ) : null,
 		error: current && state?.error === true,
