@@ -149,23 +149,29 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$existing = WC_Helper_Product::create_simple_product();
 		$product  = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
 		$product->save();
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', false );
 		$disabled = WC_Helper_Product::create_simple_product();
 		$disabled->set_regular_price( '100' );
 		$disabled->update_meta_data( '_outletpro_disable_auto_markdown', true );
 		$disabled->save();
+		$pending = WC_Helper_Product::create_simple_product();
+		$pending->update_meta_data( '_outletpro_disable_auto_markdown', true );
 		add_to_outlet( $existing );
 		// Act.
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, '1' );
 		add_to_outlet( $existing );
 		add_to_outlet( $product );
 		add_to_outlet( $disabled );
+		add_to_outlet( $pending );
 		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
 		add_to_outlet( $product );
 		// Assert.
 		$this->assertSame( '', wc_get_product( $existing->get_id() )->get_sale_price() );
 		$this->assertSame( '70.00', wc_get_product( $product->get_id() )->get_sale_price() );
 		$this->assertSame( '', wc_get_product( $disabled->get_id() )->get_sale_price() );
+		$this->assertSame( '', wc_get_product( $pending->get_id() )->get_sale_price() );
 		$this->assertTrue( is_outlet( $disabled ) );
 	}
 
