@@ -100,6 +100,41 @@ test( 'animates only the discount and restarts cleanly on rapid toggles', () => 
 	expect( stop ).toHaveBeenCalledTimes( 2 );
 } );
 
+test( 'restores an existing sale price without animating when toggled off', () => {
+	// Arrange.
+	const stop = mockSparkles();
+	const view = renderPrice(
+		createProduct( { sale_price: '8', on_sale: true } ),
+		false
+	);
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+		'£7.00'
+	);
+	expect( sparkles ).toHaveBeenCalledTimes( 1 );
+	// Act.
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	// Assert.
+	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+		'£8.00'
+	);
+	expect(
+		view.container.querySelector( '.outletpro-editor-price-shimmer' )
+	).toBeNull();
+	expect( sparkles ).toHaveBeenCalledTimes( 1 );
+	expect( stop ).toHaveBeenCalledTimes( 1 );
+	// Act.
+	fireEvent.click( view.getByRole( 'checkbox' ) );
+	// Assert.
+	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+		'£7.00'
+	);
+	expect( view.container.querySelector( 'ins' ) ).toHaveClass(
+		'outletpro-editor-price-shimmer'
+	);
+	expect( sparkles ).toHaveBeenCalledTimes( 2 );
+} );
+
 test( 'returns the discount to normal text when the shimmer ends', () => {
 	// Arrange.
 	mockSparkles();

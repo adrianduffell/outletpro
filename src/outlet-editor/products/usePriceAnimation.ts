@@ -23,6 +23,10 @@ export default function usePriceAnimation(
 		const membershipChanged = previous.current.membership !== membership;
 		const priceChanged = previous.current.price !== price;
 		previous.current = { membership, price };
+		if ( ! membership ) {
+			setShimmer( 0 );
+			return;
+		}
 		if ( ! membershipChanged ) {
 			setShimmer( 0 );
 			return;
