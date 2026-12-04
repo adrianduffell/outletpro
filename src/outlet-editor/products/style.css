@@ -144,6 +144,54 @@ td:has(.outletpro-editor-outlet-cell) {
 	text-decoration: none;
 }
 
+@supports (background-clip: text) {
+
+	.outletpro-editor-price-shimmer {
+
+		/* Golden shimmer adapted from https://purecss.com/text-shimmer/. */
+		display: inline-block;
+		background-image: linear-gradient(90deg, #fff44f 0%, #ffd444 25%, #ff9040 40%, #f81240 50%, #ff9040 60%, #ffd444 75%, #fff44f 100%);
+		background-size: 200% auto;
+		background-clip: text;
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: currentcolor;
+		animation:
+			outletpro-price-shimmer 1.6s ease-in,
+			outletpro-price-highlight 1000ms linear;
+	}
+}
+
+@keyframes outletpro-price-shimmer {
+
+	from {
+		background-position: 200% center;
+	}
+
+	to {
+		background-position: 160% center;
+	}
+}
+
+@keyframes outletpro-price-highlight {
+
+	from {
+		-webkit-text-fill-color: transparent;
+	}
+
+	to {
+		-webkit-text-fill-color: currentcolor;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.outletpro-editor-price-shimmer {
+		animation: none;
+		background-image: none;
+		-webkit-text-fill-color: currentcolor;
+	}
+}
+
 @media (max-width: 600px) {
 
 	.outletpro-editor-product-controls {
