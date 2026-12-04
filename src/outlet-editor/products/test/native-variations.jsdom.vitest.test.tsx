@@ -28,6 +28,10 @@ function variation( id: number, regular: string, sale = '' ) {
 
 test( 'previews all native pages, reverses locally, and refreshes saved variation prices', async () => {
 	// Arrange.
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( {
 		type: 'custom-variable',
