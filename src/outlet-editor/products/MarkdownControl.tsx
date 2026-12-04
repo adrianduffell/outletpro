@@ -72,7 +72,6 @@ export default function MarkdownControl( {
 				boxSizing: 'border-box',
 				width: hasOther ? 400 : 360,
 				maxWidth: 'calc(100vw - 32px)',
-				padding: 16,
 			} }
 		>
 			<InspectorPopoverHeader
