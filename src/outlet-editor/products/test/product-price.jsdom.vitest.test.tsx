@@ -73,6 +73,9 @@ test.each( [ 'simple', 'external', 'custom-priced' ] )(
 		).toEqual( { outletpro: { is_outlet: true } } );
 		fireEvent.click( view.getByRole( 'checkbox' ) );
 		expect( price ).toHaveTextContent( '£19.96' );
+		expect(
+			view.queryByText( 'Original price: £19.96.' )
+		).not.toBeInTheDocument();
 		expect( price?.querySelector( 'ins' ) ).toBeNull();
 		expect( price?.querySelector( 'script, [onclick]' ) ).toBeNull();
 		expect( product.regular_price ).toBe( '19.955' );
