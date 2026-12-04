@@ -33,6 +33,10 @@ test.each( [ 'simple', 'external', 'custom-priced' ] )(
 		// Arrange.
 		vi.mocked( apiFetch ).mockReset();
 		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
 		const product = createProduct( {
 			type,
 			regular_price: '19.955',
