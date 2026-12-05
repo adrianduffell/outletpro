@@ -33,16 +33,39 @@ class Test_Remove_From_Outlet extends WP_UnitTestCase {
 		$this->assertEmpty( $terms );
 	}
 
+	public function test_clears_automatic_markdown_override(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		$product = WC_Helper_Product::create_simple_product();
+		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$product->save_meta_data();
+
+		// Act.
+		remove_from_outlet( $product );
+
+		// Assert.
+		$this->assertSame( '', $product->get_meta( '_outletpro_disable_auto_markdown', true, 'edit' ) );
+		$this->assertFalse( metadata_exists( 'post', $product->get_id(), '_outletpro_disable_auto_markdown' ) );
+	}
+
 	public function test_does_not_error_when_product_not_in_outlet(): void {
 		// Arrange.
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		$product = \WC_Helper_Product::create_simple_product();
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$product->save_meta_data();
 
-		// Act & Assert (no exception should be thrown).
+		// Act.
 		remove_from_outlet( $product );
+
+		// Assert.
 		$terms = wp_get_object_terms( $product->get_id(), OUTLET_STATUS_TAXONOMY );
 		$this->assertEmpty( $terms );
+		$this->assertSame( '', $product->get_meta( '_outletpro_disable_auto_markdown', true, 'edit' ) );
+		$this->assertFalse( metadata_exists( 'post', $product->get_id(), '_outletpro_disable_auto_markdown' ) );
 	}
 
 	public function test_throws_runtimeexception_when_taxonomy_does_not_exist(): void {

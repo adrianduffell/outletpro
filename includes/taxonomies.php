@@ -598,6 +598,11 @@ function remove_from_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Failed to remove product from outlet.' );
 	}
 
+	if ( $product->meta_exists( '_outletpro_disable_auto_markdown' ) ) {
+		$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
+		$product->save_meta_data();
+	}
+
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );
 }
 
