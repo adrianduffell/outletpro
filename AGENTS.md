@@ -55,7 +55,7 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
 
 ## Tests
 
-* Unit tests verifies one behavior of the unit under test. Do not use "and" in
+* Unit tests verify one behavior of the unit under test. Do not use "and" in
 * test names. Split combined behaviors into separate tests. Multiple assertions
 * are on allowed when they verify the same behavior.
 * New JavaScript unit tests use Vitest.
