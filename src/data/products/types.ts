@@ -3,6 +3,11 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
+export type PriceMinorUnits = {
+	minorUnits: number;
+	decimals: number;
+};
+
 export type RestProduct = {
 	id: number;
 	name: string;
