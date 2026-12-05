@@ -63,9 +63,10 @@ test( 'shows query failures', async () => {
 } );
 
 test.each( [
-	{ regular_price: '10garbage' },
-	{ sale_price: 'Infinity', on_sale: true },
-] )( 'keeps invalid price rows usable %j', async ( prices ) => {
+	[ { regular_price: '10garbage' }, false ],
+	[ { regular_price: 'Infinity' }, false ],
+	[ { sale_price: 'Infinity', on_sale: true }, true ],
+] )( 'keeps invalid price rows usable %j', async ( prices, editable ) => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	vi.mocked( apiFetch ).mockReset();
@@ -84,6 +85,11 @@ test.each( [
 		// Assert.
 		expect( within( row ).getByText( 'Price unavailable' ) ).toBeVisible();
 		expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
+		expect(
+			within( row ).queryAllByRole( 'button', {
+				name: 'Edit price markdown for Hat',
+			} )
+		).toHaveLength( editable ? 1 : 0 );
 		expect(
 			within(
 				view.getByRole( 'row', { name: /Valid product/ } )

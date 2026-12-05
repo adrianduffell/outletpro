@@ -7,7 +7,28 @@ import type { RestProduct } from '../../data/products/types';
 import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 
-function parseEnteredPrice( value: string ): number {
+export function getMarkdownPreviewSettings(
+	product: Pick< RestProduct, 'outletpro' | 'meta_data' >,
+	membership: boolean,
+	settings?: MarkdownSettings
+): MarkdownSettings | undefined {
+	if ( ! membership ) {
+		return undefined;
+	}
+	// Product is not already in outlet.
+	if ( product.outletpro.is_outlet !== false ) {
+		return undefined;
+	}
+	const disableAutoMarkdown = product.meta_data.find(
+		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
+	)?.value;
+	if ( Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown ) ) {
+		return undefined;
+	}
+	return settings;
+}
+
+export function parseEnteredPrice( value: string ): number {
 	if (
 		! /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test( value.trim() )
 	) {

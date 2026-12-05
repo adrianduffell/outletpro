@@ -28,7 +28,7 @@ vi.hoisted( () => {
 	} );
 } );
 
-test( 'previews prices and saves selected memberships with authoritative prices', async () => {
+test( 'previews prices and saves selected product edits with authoritative prices', async () => {
 	// Arrange.
 	vi.stubGlobal(
 		'matchMedia',
@@ -97,7 +97,9 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 							...product,
 							...options.data,
 							sale_price:
-								product.type === 'variable' ? '' : '6.50',
+								product.type === 'variable'
+									? ''
+									: ( options.data?.sale_price ?? '6.50' ),
 							on_sale: true,
 							price_html:
 								'<del>£12.00</del><ins>£7.80</ins><small>including VAT</small>',
@@ -115,7 +117,7 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	} );
 	const { registry, wrapper } = createEditorRegistry( {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 30 ],
+		outletpro_markdown_levels: [ 30, 50 ],
 	} );
 	registerProductEntity( registry );
 	const view = render(
@@ -151,6 +153,17 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
 	).toHaveTextContent( '£7.00' );
 	expect( writes ).toEqual( [] );
+	fireEvent.click(
+		view.getByRole( 'button', { name: 'Edit price markdown for Hat' } )
+	);
+	fireEvent.change( view.getByRole( 'slider', { name: 'Markdown level' } ), {
+		target: { value: '2' },
+	} );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	expect(
+		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
+	).toHaveTextContent( '£5.00' );
+	expect( writes ).toEqual( [] );
 	fireEvent.click( slugButton );
 	const slug = view.getByRole( 'textbox', { name: 'Slug' } );
 	fireEvent.change( slug, { target: { value: 'sale' } } );
@@ -168,11 +181,18 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	// Assert.
 	expect(
 		view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
-	).toHaveTextContent( '£6.50' );
+	).toHaveTextContent( '£5.00' );
 	expect( writes ).toEqual( [
 		{
 			path: '/wc/v3/products/1',
-			data: { id: 1, outletpro: { is_outlet: true } },
+			data: {
+				id: 1,
+				sale_price: '5.00',
+				outletpro: { is_outlet: true },
+				meta_data: [
+					{ key: '_outletpro_disable_auto_markdown', value: true },
+				],
+			},
 		},
 	] );
 	expect( view.getByRole( 'button', { name: 'sale' } ) ).toHaveTextContent(

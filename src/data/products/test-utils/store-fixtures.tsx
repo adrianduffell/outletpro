@@ -4,16 +4,31 @@
  */
 
 import { store as coreStore } from '@wordpress/core-data';
-import { createRegistry, RegistryProvider } from '@wordpress/data';
+import { RegistryProvider } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import type { ReactNode } from 'react';
 import type { RestProduct } from '../types';
 import { registerProductEntity } from '..';
 import { PRODUCT_ENTITY } from '../product-entity';
+import { createSettingsRegistry } from '../../../use-settings/test-utils';
+import { vi } from 'vitest';
 
 export function createProductsRegistry( products: RestProduct[] = [] ) {
-	const registry = createRegistry();
-	registry.register( coreStore );
+	vi.stubGlobal( 'wc', {
+		wcSettings: {
+			CURRENCY: {
+				symbol: '£',
+				priceFormat: '%1$s%2$s',
+				thousandSeparator: ',',
+				precision: 2,
+				decimalSeparator: '.',
+			},
+		},
+	} );
+	const { registry } = createSettingsRegistry( {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 30 ],
+	} );
 	registerProductEntity( registry );
 	registry
 		.dispatch( coreStore )
@@ -54,6 +69,8 @@ export function createProduct(
 		sale_price: '',
 		on_sale: false,
 		variations: [],
+		date_on_sale_from: null,
+		date_on_sale_to: null,
 		date_created_gmt: '2026-11-01T00:00:00',
 		stock_status: 'instock',
 		manage_stock: false,

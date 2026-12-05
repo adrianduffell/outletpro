@@ -7,7 +7,7 @@ import type { Field } from '@wordpress/dataviews/wp';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import OutletToggle from './OutletToggle';
-import ProductPrice from './ProductPrice';
+import SalePrice from './SalePrice';
 import type { MarkdownSettings } from './markdown-price';
 import { getStockLabel } from './stock';
 import type { Product } from './types';
@@ -70,7 +70,7 @@ export function getProductFields(
 			enableSorting: false,
 			filterBy: false,
 			render: ( { item } ) => (
-				<ProductPrice item={ item } settings={ settings } />
+				<SalePrice item={ item } settings={ settings } />
 			),
 		},
 		{
