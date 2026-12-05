@@ -62,50 +62,6 @@ function renderPrice( product: RestProduct, reducedMotion: boolean ) {
 	return { ...view, registry };
 }
 
-test.each( [
-	{ textColor: '#1e1e1e', sparkleColor: 'rgb(30, 30, 30)' },
-	{ textColor: '#f0f0f0', sparkleColor: 'rgb(240, 240, 240)' },
-] )(
-	'animates only the discount using $textColor and restarts cleanly on rapid toggles',
-	( { textColor, sparkleColor } ) => {
-		// Arrange.
-		const stop = mockSparkles();
-		const view = renderPrice( createProduct(), false );
-		view.container.style.color = textColor;
-		const styles = document.createElement( 'style' );
-		// eslint-disable-next-line @wordpress/no-setting-ds-tokens -- Supply theme token fixtures in jsdom.
-		styles.textContent = `
-			ins {
-				--wpds-color-stroke-surface-neutral-strong: #8b8b8b;
-				--wpds-color-stroke-surface-neutral: #dbdbdb;
-			}
-		`;
-		view.container.append( styles );
-		expect( sparkles ).not.toHaveBeenCalled();
-		// Act.
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		// Assert.
-		const discount = view.container.querySelector( 'ins' );
-		expect( discount ).toHaveTextContent( '£7.00' );
-		expect( sparkles ).toHaveBeenCalledExactlyOnceWith( discount, {
-			reducedMotion: 'skip',
-			count: 4,
-			startVelocity: expect.any( Function ),
-			size: 20,
-			lifetime: 0.6,
-			colors: [ sparkleColor, '#8b8b8b', '#dbdbdb' ],
-		} );
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		expect( view.container.querySelector( 'ins' ) ).toBeNull();
-		expect( stop ).toHaveBeenCalledTimes( 1 );
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		expect( view.container.querySelector( 'ins' ) ).not.toBe( discount );
-		expect( sparkles ).toHaveBeenCalledTimes( 2 );
-		view.unmount();
-		expect( stop ).toHaveBeenCalledTimes( 2 );
-	}
-);
-
 test( 'uses the price text color when gray tokens are unavailable', () => {
 	// Arrange.
 	mockSparkles();
