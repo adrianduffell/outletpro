@@ -46,19 +46,25 @@ jobs:
         run: |
           git diff -- package.json package-lock.json
 
-      - name: Check for existing update branch
+      - name: Check for existing update pull request
         if: steps.changes.outputs.changed == 'true'
         id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           BRANCH="update-wordpress-packages-$(git hash-object package-lock.json)"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
-          REMOTE_BRANCH=$(git ls-remote --heads origin "$BRANCH")
-          if [ -n "$REMOTE_BRANCH" ]; then
+          OPEN_PRS=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq 'length')
+          if [ "$OPEN_PRS" -gt 0 ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Branch $BRANCH already exists; skipping."
+            echo "An open pull request for $BRANCH already exists; skipping."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
+
+            REMOTE_BRANCH=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+            REMOTE_SHA="${REMOTE_BRANCH%%[[:space:]]*}"
+            echo "sha=$REMOTE_SHA" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Commit and push
@@ -74,7 +80,9 @@ jobs:
           git add package.json package-lock.json
           git commit -m "Update WordPress packages"
 
-          git push --set-upstream origin "$BRANCH"
+          git push --set-upstream \
+            --force-with-lease="refs/heads/$BRANCH:${{ steps.branch.outputs.sha }}" \
+            origin "$BRANCH"
 
       - name: Create pull request
         if: steps.changes.outputs.changed == 'true' && steps.branch.outputs.exists == 'false'
