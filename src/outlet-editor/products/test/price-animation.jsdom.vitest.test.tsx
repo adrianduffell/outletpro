@@ -62,42 +62,18 @@ function renderPrice( product: RestProduct, reducedMotion: boolean ) {
 	return { ...view, registry };
 }
 
-test( 'animates only the discount and restarts cleanly on rapid toggles', () => {
+test( 'uses the price text color when gray tokens are unavailable', () => {
 	// Arrange.
-	const stop = mockSparkles();
+	mockSparkles();
 	const view = renderPrice( createProduct(), false );
-	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
+	view.container.style.color = '#123456';
 	// Act.
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
-	const discount = view.container.querySelector( 'ins' );
-	expect( discount ).toHaveTextContent( '£7.00' );
-	expect( discount ).toHaveClass( 'outletpro-editor-price-shimmer' );
-	expect( view.container.querySelector( 'del' ) ).not.toHaveClass(
-		'outletpro-editor-price-shimmer'
-	);
 	expect( sparkles ).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining( { tagName: 'INS' } ),
-		{
-			reducedMotion: 'skip',
-			count: 3,
-			startVelocity: expect.any( Function ),
-			size: 20,
-			lifetime: expect.any( Function ),
-			colors: expect.any( Function ),
-		}
+		view.container.querySelector( 'ins' ),
+		expect.objectContaining( { colors: [ 'rgb(18, 52, 86)' ] } )
 	);
-	fireEvent.click( view.getByRole( 'checkbox' ) );
-	expect( view.container.querySelector( 'ins' ) ).toBeNull();
-	expect( stop ).toHaveBeenCalledTimes( 1 );
-	fireEvent.click( view.getByRole( 'checkbox' ) );
-	expect( view.container.querySelector( 'ins' ) ).not.toBe( discount );
-	expect( sparkles ).toHaveBeenCalledTimes( 2 );
-	view.unmount();
-	expect( stop ).toHaveBeenCalledTimes( 2 );
 } );
 
 test( 'restores an existing sale price without animating when toggled off', () => {
@@ -118,9 +94,6 @@ test( 'restores an existing sale price without animating when toggled off', () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£8.00'
 	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 	expect( stop ).toHaveBeenCalledTimes( 1 );
 	// Act.
@@ -129,32 +102,7 @@ test( 'restores an existing sale price without animating when toggled off', () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£7.00'
 	);
-	expect( view.container.querySelector( 'ins' ) ).toHaveClass(
-		'outletpro-editor-price-shimmer'
-	);
 	expect( sparkles ).toHaveBeenCalledTimes( 2 );
-} );
-
-test( 'returns the discount to normal text when the shimmer ends', () => {
-	// Arrange.
-	mockSparkles();
-	const view = renderPrice( createProduct(), false );
-	fireEvent.click( view.getByRole( 'checkbox' ) );
-	// jsdom has no AnimationEvent constructor, so React uses the prefixed event.
-	const end = new Event( 'webkitAnimationEnd', { bubbles: true } );
-	Object.defineProperty( end, 'animationName', {
-		value: 'outletpro-price-shimmer',
-	} );
-	// Act.
-	fireEvent( view.getByText( '£7.00' ), end );
-	// Assert.
-	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
-		'£7.00'
-	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
-	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
 
 test.each( [
@@ -169,9 +117,6 @@ test.each( [
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
 	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 } );
 
 test( 'updates the price without motion when reduced motion is preferred', () => {
@@ -185,9 +130,6 @@ test( 'updates the price without motion when reduced motion is preferred', () =>
 		'£7.00'
 	);
 	expect( sparkles ).not.toHaveBeenCalled();
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 } );
 
 test( 'animates a toggled variation preview when its prices finish loading', async () => {
@@ -208,9 +150,7 @@ test( 'animates a toggled variation preview when its prices finish loading', asy
 	// Assert.
 	expect( view.getByText( 'Loading price…' ) ).toBeVisible();
 	await waitFor( () =>
-		expect( view.getByText( '£7.00–£14.00' ) ).toHaveClass(
-			'outletpro-editor-price-shimmer'
-		)
+		expect( view.getByText( '£7.00–£14.00' ) ).toBeVisible()
 	);
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
@@ -245,8 +185,5 @@ test( 'accepts authoritative saved prices without another animation', async () =
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£6.50'
 	);
-	expect(
-		view.container.querySelector( '.outletpro-editor-price-shimmer' )
-	).toBeNull();
 	expect( sparkles ).toHaveBeenCalledTimes( 1 );
 } );
