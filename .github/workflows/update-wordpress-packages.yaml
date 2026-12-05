@@ -1,0 +1,88 @@
+name: Update WordPress Packages
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * 1'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Update WordPress packages
+        run: npm run wp-scripts -- packages-update
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if git diff --quiet package.json package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Output diff
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git diff -- package.json package-lock.json
+
+      - name: Check for existing update branch
+        if: steps.changes.outputs.changed == 'true'
+        id: branch
+        run: |
+          BRANCH="update-wordpress-packages-$(git hash-object package-lock.json)"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+          REMOTE_BRANCH=$(git ls-remote --heads origin "$BRANCH")
+          if [ -n "$REMOTE_BRANCH" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Branch $BRANCH already exists; skipping."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push
+        if: steps.changes.outputs.changed == 'true' && steps.branch.outputs.exists == 'false'
+        run: |
+          BRANCH="${{ steps.branch.outputs.branch }}"
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+          git checkout -b "$BRANCH"
+
+          git add package.json package-lock.json
+          git commit -m "Update WordPress packages"
+
+          git push --set-upstream origin "$BRANCH"
+
+      - name: Create pull request
+        if: steps.changes.outputs.changed == 'true' && steps.branch.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create \
+            --base main \
+            --head "${{ steps.branch.outputs.branch }}" \
+            --title "Update WordPress packages" \
+            --body 'Updates WordPress packages with `wp-scripts packages-update`.'
