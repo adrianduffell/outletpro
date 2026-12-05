@@ -81,7 +81,7 @@ export default function ProductPrice( {
 			};
 		}
 	} )();
-	const animation = usePriceAnimation(
+	const amountRef = usePriceAnimation(
 		membership,
 		price?.sale ?? price?.regular ?? null,
 		waiting
@@ -106,14 +106,7 @@ export default function ProductPrice( {
 									price.regular
 								) }
 							</VisuallyHidden>
-							<ins
-								ref={ animation.ref }
-								key={ animation.key }
-								className={ animation.className }
-								onAnimationEnd={ animation.onAnimationEnd }
-							>
-								{ price.sale }
-							</ins>
+							<ins ref={ amountRef }>{ price.sale }</ins>
 						</>
 					) : (
 						price.regular
