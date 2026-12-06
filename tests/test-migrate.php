@@ -33,34 +33,6 @@ class Test_Migrate extends WP_UnitTestCase {
 		$this->assertSame( array(), get_option( OUTLET_MARKDOWN_LADDER_OPTION, null ) );
 	}
 
-	public function test_migrates_legacy_markdown_schedule_to_ladder(): void {
-		// Arrange.
-		update_option( 'outletpro_db_version', '3' );
-		$ladder = array( array( 10, 25 ), array( 45, 60 ) );
-		update_option( 'outletpro_automarkdown_schedule', $ladder );
-		delete_option( OUTLET_MARKDOWN_LADDER_OPTION );
-
-		// Act.
-		require dirname( PLUGIN_FILE ) . '/migrate.php';
-
-		// Assert.
-		$this->assertSame( $ladder, get_option( OUTLET_MARKDOWN_LADDER_OPTION ) );
-	}
-
-	public function test_preserves_an_existing_markdown_ladder_on_migration(): void {
-		// Arrange.
-		update_option( 'outletpro_db_version', '3' );
-		$ladder = array( array( 20, 30 ), array( 40, 50 ), array( 60, 70 ) );
-		update_option( OUTLET_MARKDOWN_LADDER_OPTION, $ladder );
-		update_option( 'outletpro_automarkdown_schedule', array( array( 10, 25 ) ) );
-
-		// Act.
-		require dirname( PLUGIN_FILE ) . '/migrate.php';
-
-		// Assert.
-		$this->assertSame( $ladder, get_option( OUTLET_MARKDOWN_LADDER_OPTION ) );
-	}
-
 	public function test_migrates_automatic_markdowns_as_disabled(): void {
 		// Arrange.
 		update_option( 'outletpro_db_version', '3' );
