@@ -40,6 +40,15 @@ const OUTLET_MARKDOWN_LEVELS_OPTION = 'outletpro_markdown_levels';
 const OUTLET_AUTO_MARKDOWN_OPTION = 'outletpro_auto_markdown';
 
 /**
+ * WordPress option key used to store the auto-markdown ladder.
+ *
+ * Contains an array of tuple pairs representing the ladder's day number and markdown amount.
+ *
+ * @internal
+ */
+const OUTLET_MARKDOWN_LADDER_OPTION = 'outletpro_automarkdown_ladder';
+
+/**
  * WordPress option key used to store price levels (in the store's currency).
  *
  * @internal
@@ -250,6 +259,7 @@ function init_settings(): void {
 	register_outlet_page_setting();
 	register_outlet_markdown_levels_setting();
 	register_outlet_auto_markdown_setting();
+	register_outlet_auto_markdown_ladder_setting();
 	register_outlet_price_levels_setting();
 	register_outlet_sale_badge_rules_setting();
 	register_outlet_badge_label_setting();
@@ -287,6 +297,7 @@ function deinit_settings(): void {
 	unregister_setting( 'outletpro', OUTLET_PAGE_OPTION );
 	unregister_setting( 'outletpro', OUTLET_MARKDOWN_LEVELS_OPTION );
 	unregister_setting( 'outletpro', OUTLET_AUTO_MARKDOWN_OPTION );
+	unregister_setting( 'outletpro', OUTLET_MARKDOWN_LADDER_OPTION );
 	unregister_setting( 'outletpro', OUTLET_PRICE_LEVELS_OPTION );
 	unregister_setting( 'outletpro', OUTLET_SALE_BADGE_RULES_OPTION );
 	unregister_setting( 'outletpro', OUTLET_BADGE_LABEL_OPTION );
@@ -358,6 +369,16 @@ function seed_settings(): void {
 	add_option( OUTLET_PRICE_LEVELS_OPTION, get_default_outlet_price_levels() ?? array( 10, 25, 50, 100 ) );
 	add_option( OUTLET_MARKDOWN_LEVELS_OPTION, DEFAULT_DISCOUNT_TIERS );
 	add_option( OUTLET_AUTO_MARKDOWN_OPTION, '1' );
+	if ( false === get_option( OUTLET_MARKDOWN_LADDER_OPTION, false ) ) {
+		add_option(
+			OUTLET_MARKDOWN_LADDER_OPTION,
+			array(
+				array( 1, 20 ),
+				array( 15, 40 ),
+				array( 45, 60 ),
+			)
+		);
+	}
 	add_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price[1..2]', 'markdown' ) );
 }
 
@@ -403,6 +424,37 @@ function register_outlet_auto_markdown_setting(): void {
 				'schema' => array(
 					'title' => __( 'Automatically markdown new outlet products', 'outletpro' ),
 					'type'  => 'boolean',
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Register the automatic markdown ladder setting.
+ *
+ * @internal
+ */
+function register_outlet_auto_markdown_ladder_setting(): void {
+	register_setting(
+		'outletpro',
+		OUTLET_MARKDOWN_LADDER_OPTION,
+		array(
+			'type'         => 'array',
+			'default'      => array(),
+			'show_in_rest' => array(
+				'schema' => array(
+					'title' => __( 'Automatic markdown ladder', 'outletpro' ),
+					'type'  => 'array',
+					'items' => array(
+						'type'     => 'array',
+						'minItems' => 2,
+						'maxItems' => 2,
+						'items'    => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+					),
 				),
 			),
 		)
