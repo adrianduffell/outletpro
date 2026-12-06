@@ -5,17 +5,16 @@
 
 import { store as coreStore } from '@wordpress/core-data';
 import { useRegistry, useSelect } from '@wordpress/data';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect } from '@wordpress/element';
 import { PRODUCT_ENTITY } from './product-entity';
 import {
 	getVariationEntity,
 	registerVariationEntity,
+	VARIATION_QUERY,
 } from './variation-entity';
 import type { RestProduct, RestVariation } from './types';
 
-const query = { status: 'publish', per_page: -1 };
-
-export default function useVariations( id: number | null, settingsKey = '' ) {
+export default function useVariations( id: number | null ) {
 	const registry = useRegistry();
 	const product = useSelect(
 		( select ) =>
@@ -28,30 +27,12 @@ export default function useVariations( id: number | null, settingsKey = '' ) {
 					),
 		[ id ]
 	);
-	const previous = useRef( { product, settingsKey } );
 	useEffect( () => {
 		if ( ! product ) {
 			return;
 		}
 		registerVariationEntity( product, registry );
-		const entity = getVariationEntity( product );
-		if ( previous.current.product?.id === product.id ) {
-			if (
-				previous.current.product !== product ||
-				previous.current.settingsKey !== settingsKey
-			) {
-				// Refresh saved automatic prices without discarding drafts.
-				registry
-					.dispatch( coreStore )
-					.invalidateResolution( 'getEntityRecords', [
-						entity.kind,
-						entity.name,
-						query,
-					] );
-			}
-		}
-		previous.current = { product, settingsKey };
-	}, [ product, settingsKey, registry ] );
+	}, [ product, registry ] );
 	const result = useSelect(
 		( select ) => {
 			if ( ! product ) {
@@ -65,7 +46,7 @@ export default function useVariations( id: number | null, settingsKey = '' ) {
 			const records = data.getEntityRecords< RestVariation >(
 				kind,
 				name,
-				query
+				VARIATION_QUERY
 			);
 			return {
 				records,
@@ -74,7 +55,7 @@ export default function useVariations( id: number | null, settingsKey = '' ) {
 					data.hasFinishedResolution( 'getEntityRecords', [
 						kind,
 						name,
-						query,
+						VARIATION_QUERY,
 					] ),
 			};
 		},

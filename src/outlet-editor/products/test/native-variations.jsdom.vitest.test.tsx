@@ -52,6 +52,15 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 				throw new Error( 'Unexpected request input.' );
 			}
 			const url = new URL( input, 'http://localhost' );
+			if ( url.pathname === '/wc/v3/products/1' ) {
+				saved = true;
+				return new Response(
+					JSON.stringify( {
+						...product,
+						outletpro: { is_outlet: true },
+					} )
+				);
+			}
 			if ( saved ) {
 				return new Response(
 					JSON.stringify( [
@@ -116,19 +125,19 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 		);
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
 		// Act.
-		saved = true;
 		await act( async () => {
 			await registry
 				.dispatch( coreStore )
-				.receiveEntityRecords(
+				.saveEditedEntityRecord(
 					PRODUCT_ENTITY.kind,
 					PRODUCT_ENTITY.name,
-					[ { ...product, outletpro: { is_outlet: true } } ]
+					product.id,
+					{ throwOnError: true }
 				);
 		} );
 		// Assert.
 		expect( await view.findByText( '£65.00–£325.00' ) ).toBeVisible();
-		expect( fetch ).toHaveBeenCalledTimes( 3 );
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
 		view.unmount();
 	} finally {
 		fetch.mockRestore();

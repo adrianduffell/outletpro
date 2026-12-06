@@ -4,10 +4,28 @@
  */
 
 import { store as coreStore } from '@wordpress/core-data';
-import { dispatch, select } from '@wordpress/data';
+import { dispatch, select, subscribe } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
+import { PRODUCT_ENTITY } from './product-entity';
 import type { RestProduct } from './types';
+
+export const VARIATION_QUERY = { status: 'publish', per_page: -1 };
+
+function getSavedMarkdownSettingsKey( registry: { select: typeof select } ) {
+	const data = registry.select( coreStore );
+	if ( ! data.hasEntityRecord( 'root', 'site' ) ) {
+		return '';
+	}
+	const settings = data.getEntityRecord< Record< string, unknown > >(
+		'root',
+		'site'
+	);
+	return JSON.stringify( [
+		settings?.outletpro_auto_markdown,
+		settings?.outletpro_markdown_levels,
+	] );
+}
 
 export function getVariationEntity(
 	product: Pick< RestProduct, 'id' | 'name' >
@@ -33,7 +51,7 @@ export function getVariationEntity(
 
 export function registerVariationEntity(
 	product: Pick< RestProduct, 'id' | 'name' >,
-	registry = { dispatch, select }
+	registry = { dispatch, select, subscribe }
 ) {
 	const entity = getVariationEntity( product );
 	if (
@@ -42,4 +60,30 @@ export function registerVariationEntity(
 		return;
 	}
 	registry.dispatch( coreStore ).addEntities( [ entity ] );
+	const data = registry.select( coreStore );
+	const { kind, name } = PRODUCT_ENTITY;
+	let wasSaving = data.isSavingEntityRecord( kind, name, product.id );
+	let settingsKey = getSavedMarkdownSettingsKey( registry );
+	// Watch for successful parent saves.
+	registry.subscribe( () => {
+		const saving = data.isSavingEntityRecord( kind, name, product.id );
+		const saved =
+			wasSaving &&
+			! saving &&
+			! data.getLastEntitySaveError( kind, name, product.id );
+		wasSaving = saving;
+		const nextSettingsKey = getSavedMarkdownSettingsKey( registry );
+		const settingsChanged = settingsKey !== nextSettingsKey;
+		settingsKey = nextSettingsKey;
+		if ( saved || settingsChanged ) {
+			// Refresh server-calculated prices without discarding variation drafts.
+			registry
+				.dispatch( coreStore )
+				.invalidateResolution( 'getEntityRecords', [
+					entity.kind,
+					entity.name,
+					VARIATION_QUERY,
+				] );
+		}
+	}, coreStore );
 }
