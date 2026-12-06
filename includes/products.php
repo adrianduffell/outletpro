@@ -220,6 +220,7 @@ function get_product_sales_trend( int $product_id, int $days = 15 ): int {
 		throw new \RuntimeException( 'WooCommerce Analytics must be enabled to retrieve product sales.' );
 	}
 
+	$utc      = new \DateTimeZone( 'UTC' );
 	$now      = time();
 	$midpoint = $now - $days * DAY_IN_SECONDS;
 	$start    = $midpoint - $days * DAY_IN_SECONDS;
@@ -229,26 +230,26 @@ function get_product_sales_trend( int $product_id, int $days = 15 ): int {
 		$wpdb->prepare(
 			"SELECT
 				COALESCE(SUM(CASE
-					WHEN p.date_created >= %s
+					WHEN o.date_created_gmt >= %s
 					THEN p.product_qty ELSE 0
 					END), 0) AS recent,
 				COALESCE(SUM(CASE
-					WHEN p.date_created < %s
+					WHEN o.date_created_gmt < %s
 					THEN p.product_qty ELSE 0
 					END), 0) AS previous
 			FROM {$wpdb->prefix}wc_order_product_lookup p
 			INNER JOIN {$wpdb->prefix}wc_order_stats o
 				ON p.order_id = o.order_id
 			WHERE p.product_id = %d
-				AND p.date_created >= %s
-				AND p.date_created < %s
+				AND o.date_created_gmt >= %s
+				AND o.date_created_gmt < %s
 				AND o.status IN ('wc-completed', 'wc-processing', 'wc-refunded')
 				AND o.parent_id = 0",
-			wp_date( 'Y-m-d H:i:s', $midpoint ),
-			wp_date( 'Y-m-d H:i:s', $midpoint ),
+			wp_date( 'Y-m-d H:i:s', $midpoint, $utc ),
+			wp_date( 'Y-m-d H:i:s', $midpoint, $utc ),
 			$product_id,
-			wp_date( 'Y-m-d H:i:s', $start ),
-			wp_date( 'Y-m-d H:i:s', $now )
+			wp_date( 'Y-m-d H:i:s', $start, $utc ),
+			wp_date( 'Y-m-d H:i:s', $now, $utc )
 		)
 	);
 
