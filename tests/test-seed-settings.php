@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use function OutletPro\register_outlet_auto_markdown_ladder_setting;
 use function OutletPro\seed_settings;
 use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_BADGE_BG_COLOR_OPTION;
@@ -19,12 +20,40 @@ use const OutletPro\OUTLET_BADGE_FONT_WEIGHT_OPTION;
 use const OutletPro\OUTLET_BADGE_LABEL_OPTION;
 use const OutletPro\OUTLET_BADGE_SCALE_OPTION;
 use const OutletPro\OUTLET_BADGE_TEXT_COLOR_OPTION;
+use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
 use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 use const OutletPro\OUTLET_MESSAGE_OPTION;
 use const OutletPro\OUTLET_PRICE_LEVELS_OPTION;
 use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
 
 class Test_Seed_Settings extends WP_UnitTestCase {
+
+	public function test_seeds_the_default_automatic_markdown_ladder(): void {
+		// Arrange.
+		delete_option( OUTLET_MARKDOWN_LADDER_OPTION );
+
+		// Act.
+		seed_settings();
+
+		// Assert.
+		$this->assertSame(
+			array( array( 1, 20 ), array( 15, 40 ), array( 45, 60 ) ),
+			get_option( OUTLET_MARKDOWN_LADDER_OPTION, null )
+		);
+	}
+
+	public function test_preserves_an_empty_automatic_markdown_ladder(): void {
+		// Arrange.
+		register_outlet_auto_markdown_ladder_setting();
+		delete_option( OUTLET_MARKDOWN_LADDER_OPTION );
+		add_option( OUTLET_MARKDOWN_LADDER_OPTION, array() );
+
+		// Act.
+		seed_settings();
+
+		// Assert.
+		$this->assertSame( array(), get_option( OUTLET_MARKDOWN_LADDER_OPTION, null ) );
+	}
 
 	public function test_seeds_automatic_markdowns_as_enabled(): void {
 		// Arrange.

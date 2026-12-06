@@ -13,8 +13,20 @@ use function OutletPro\init_blocks;
 use function OutletPro\init_settings;
 use function OutletPro\init_theme_json;
 use const OutletPro\OUTLET_BADGE_BG_COLOR_OPTION;
+use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
 
 class Test_Init_Settings extends WP_UnitTestCase {
+
+	public function test_registers_the_automatic_markdown_ladder(): void {
+		// Arrange.
+		deinit_settings();
+
+		// Act.
+		init_settings();
+
+		// Assert.
+		$this->assertArrayHasKey( OUTLET_MARKDOWN_LADDER_OPTION, get_registered_settings() );
+	}
 
 	public function test_refreshes_the_palette_when_a_badge_color_changes(): void {
 		// Arrange.
