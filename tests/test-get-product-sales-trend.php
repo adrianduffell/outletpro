@@ -111,6 +111,42 @@ class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
 		$this->assertSame( -1, $trend );
 	}
 
+	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit test dataset metadata.
+	/**
+	 * @testWith ["2026-11-08 07:00:00", "2026-10-24 07:30:00", -1]
+	 *           ["2026-11-08 07:00:00", "2026-10-24 08:30:00", 1]
+	 *           ["2026-03-15 07:00:00", "2026-02-28 05:30:00", -1]
+	 *           ["2026-03-15 07:00:00", "2026-02-28 06:30:00", 1]
+	 */
+	public function test_uses_elapsed_periods_across_daylight_saving_changes( string $now_date, string $sale_date, int $expected ): void {
+		// Arrange.
+		update_option( 'timezone_string', 'America/New_York' );
+		$timezone = wp_timezone();
+		$now      = new DateTimeImmutable( $now_date, $timezone );
+		$sale     = new DateTimeImmutable( $sale_date, $timezone );
+		$product  = WC_Helper_Product::create_simple_product();
+		$order    = new WC_Order();
+		$order->set_status( 'completed' );
+		$order->set_date_created( $sale->getTimestamp() );
+		$order->add_product( $product, 6 );
+		$order->calculate_totals();
+		$order->save();
+		OrderStats::sync_order( $order->get_id() );
+		ProductStats::sync_order_products( $order->get_id() );
+
+		// Shift formatting to a fixed clock while preserving elapsed intervals.
+		$clock_offset = $now->getTimestamp() - time();
+		$fixed_clock  = static fn( string $_date, string $format, int $timestamp, DateTimeZone $zone ): string => ( new DateTimeImmutable( '@' . ( $timestamp + $clock_offset ) ) )->setTimezone( $zone )->format( $format );
+		add_filter( 'wp_date', $fixed_clock, 10, 4 );
+
+		// Act.
+		$trend = get_product_sales_trend( $product->get_id() );
+		remove_filter( 'wp_date', $fixed_clock );
+
+		// Assert.
+		$this->assertSame( $expected, $trend );
+	}
+
 	public function test_ignores_other_products(): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();

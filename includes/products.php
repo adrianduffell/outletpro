@@ -220,8 +220,7 @@ function get_product_sales_trend( int $product_id, int $days = 15 ): int {
 		throw new \RuntimeException( 'WooCommerce Analytics must be enabled to retrieve product sales.' );
 	}
 
-	// Analytics date_created stores local wall time, matching current_time().
-	$now      = current_time( 'timestamp' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Match WooCommerce's local analytics dates.
+	$now      = time();
 	$midpoint = $now - $days * DAY_IN_SECONDS;
 	$start    = $midpoint - $days * DAY_IN_SECONDS;
 
@@ -245,11 +244,11 @@ function get_product_sales_trend( int $product_id, int $days = 15 ): int {
 				AND p.date_created < %s
 				AND o.status IN ('wc-completed', 'wc-processing', 'wc-refunded')
 				AND o.parent_id = 0",
-			gmdate( 'Y-m-d H:i:s', $midpoint ),
-			gmdate( 'Y-m-d H:i:s', $midpoint ),
+			wp_date( 'Y-m-d H:i:s', $midpoint ),
+			wp_date( 'Y-m-d H:i:s', $midpoint ),
 			$product_id,
-			gmdate( 'Y-m-d H:i:s', $start ),
-			gmdate( 'Y-m-d H:i:s', $now )
+			wp_date( 'Y-m-d H:i:s', $start ),
+			wp_date( 'Y-m-d H:i:s', $now )
 		)
 	);
 
