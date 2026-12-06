@@ -55,8 +55,8 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 			if ( saved ) {
 				return new Response(
 					JSON.stringify( [
-						variation( 1, '100', '70' ),
-						variation( 101, '500', '350' ),
+						variation( 1, '100', '65' ),
+						variation( 101, '500', '325' ),
 					] )
 				);
 			}
@@ -127,7 +127,7 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 				);
 		} );
 		// Assert.
-		expect( await view.findByText( '£70.00–£350.00' ) ).toBeVisible();
+		expect( await view.findByText( '£65.00–£325.00' ) ).toBeVisible();
 		expect( fetch ).toHaveBeenCalledTimes( 3 );
 		view.unmount();
 	} finally {
