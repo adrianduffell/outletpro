@@ -458,6 +458,7 @@ function is_outlet( \WC_Product $product ): bool {
  * Schedules a search index update after adding the product.
  * Applies the lowest markdown to newly added outlet products when auto-markdowns are enabled.
  * Attempts to restore outlet membership before rethrowing auto-markdown failures.
+ * Records added_at timestamp meta.
  *
  * @param \WC_Product $product Product to update.
  * @throws \RuntimeException If assigning outlet status or applying the auto-markdown fails.
@@ -492,6 +493,11 @@ function add_to_outlet( \WC_Product $product ): void {
 			}
 			throw $e;
 		}
+	}
+
+	if ( ! $product->meta_exists( 'outletpro_added_at' ) ) {
+		$product->add_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ), true );
+		$product->save_meta_data();
 	}
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );
@@ -582,6 +588,7 @@ function outlet_empty(): bool {
  * Remove product from outlet.
  *
  * Schedules clearing the search index after removal.
+ * Removes timestamp meta.
  *
  * @param \WC_Product $product Product to update.
  * @throws \RuntimeException If the outlet status taxonomy does not exist or term removal fails.
@@ -598,10 +605,9 @@ function remove_from_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Failed to remove product from outlet.' );
 	}
 
-	if ( $product->meta_exists( '_outletpro_disable_auto_markdown' ) ) {
-		$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
-		$product->save_meta_data();
-	}
+	$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
+	$product->delete_meta_data( 'outletpro_added_at' );
+	$product->save_meta_data();
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );
 }

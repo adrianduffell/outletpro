@@ -95,6 +95,10 @@ export default function ProductPrice( {
 						?.outletpro_markdown_levels ??
 					settings?.outletpro_markdown_levels ??
 					[],
+				autoMarkdown:
+					( data.getEntityRecordEdits( 'root', 'site' )
+						?.outletpro_auto_markdown ??
+						settings?.outletpro_auto_markdown ) === true,
 			};
 		},
 		[
@@ -106,7 +110,14 @@ export default function ProductPrice( {
 			settings,
 		]
 	);
-	const { product, editedProduct, priceRecords, saving, levels } = state;
+	const {
+		product,
+		editedProduct,
+		priceRecords,
+		saving,
+		levels,
+		autoMarkdown,
+	} = state;
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
 	const disableAutoMarkdown = metaData?.find(
@@ -114,10 +125,11 @@ export default function ProductPrice( {
 	)?.value;
 	const markdownSettings =
 		membership &&
+		autoMarkdown &&
 		// Product is not already in outlet.
 		product.outletpro.is_outlet === false &&
 		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? settings
+			? { ...settings, outletpro_auto_markdown: autoMarkdown }
 			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error

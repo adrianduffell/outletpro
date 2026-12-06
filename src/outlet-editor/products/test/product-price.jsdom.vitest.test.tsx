@@ -18,7 +18,8 @@ import {
 } from '../../../data/products/test-utils/store-fixtures';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
 import type { RestProduct } from '../../../data/products/types';
-import { currency } from '../../test-utils';
+import { createEditorRegistry, currency } from '../../test-utils';
+import { registerProductEntity } from '../../../data/products';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
@@ -26,6 +27,54 @@ const settings = {
 	outletpro_auto_markdown: true,
 	outletpro_markdown_levels: [ 30 ],
 };
+
+test.each( [ true, false ] )(
+	'uses the pending automatic-markdown setting %s for previews',
+	( enabled ) => {
+		// Arrange.
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		const savedSettings = {
+			...settings,
+			outletpro_auto_markdown: ! enabled,
+		};
+		const { registry, wrapper } = createEditorRegistry( savedSettings );
+		const product = createProduct();
+		const { kind, name } = PRODUCT_ENTITY;
+		registerProductEntity( registry );
+		registry
+			.dispatch( coreStore )
+			.receiveEntityRecords( kind, name, [ product ] );
+		registry
+			.dispatch( coreStore )
+			.finishResolution( 'getEntityRecord', [ kind, name, product.id ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<>
+				<ProductPrice item={ item } settings={ savedSettings } />
+				<OutletToggle item={ item } />
+			</>,
+			{ wrapper }
+		);
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Act.
+		act( () => {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord( 'root', 'site', undefined, {
+					outletpro_auto_markdown: enabled,
+				} );
+		} );
+		// Assert.
+		const sale = view.container.querySelector( 'ins' );
+		expect( sale?.textContent ?? null ).toBe( enabled ? '£7.00' : null );
+		expect( view.container ).toHaveTextContent(
+			enabled ? '£7.00' : '£10.00'
+		);
+	}
+);
 
 test.each( [ 'simple', 'external', 'custom-priced' ] )(
 	'previews %s prices, reverses safely, and stages only membership',
