@@ -58,7 +58,6 @@ export default function ProductPrice( {
 			const enteredPrices =
 				editedProduct.regular_price === '' ? null : [ product ];
 			const records = hasVariations ? variations.records : enteredPrices;
-			const settingEdits = data.getEntityRecordEdits( 'root', 'site' );
 			return {
 				product,
 				editedProduct,
@@ -92,12 +91,10 @@ export default function ProductPrice( {
 						)
 					),
 				levels:
-					settingEdits?.outletpro_markdown_levels ??
+					data.getEntityRecordEdits( 'root', 'site' )
+						?.outletpro_markdown_levels ??
 					settings?.outletpro_markdown_levels ??
 					[],
-				autoMarkdown:
-					( settingEdits?.outletpro_auto_markdown ??
-						settings?.outletpro_auto_markdown ) === true,
 			};
 		},
 		[
@@ -109,14 +106,7 @@ export default function ProductPrice( {
 			settings,
 		]
 	);
-	const {
-		product,
-		editedProduct,
-		priceRecords,
-		saving,
-		levels,
-		autoMarkdown,
-	} = state;
+	const { product, editedProduct, priceRecords, saving, levels } = state;
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
 	const disableAutoMarkdown = metaData?.find(
@@ -124,11 +114,10 @@ export default function ProductPrice( {
 	)?.value;
 	const markdownSettings =
 		membership &&
-		autoMarkdown &&
 		// Product is not already in outlet.
 		product.outletpro.is_outlet === false &&
 		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? { ...settings, outletpro_auto_markdown: autoMarkdown }
+			? settings
 			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
