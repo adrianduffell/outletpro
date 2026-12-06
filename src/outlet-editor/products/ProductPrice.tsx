@@ -4,11 +4,23 @@
  */
 
 import { VisuallyHidden } from '@wordpress/components';
-import { useEntityProp } from '@wordpress/core-data';
+import { store as coreStore } from '@wordpress/core-data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { decodeEntities } from '@wordpress/html-entities';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
 import useVariations from '../../data/products/useVariations';
+import { getVariationEntity } from '../../data/products/variation-entity';
+import type { RestProduct, RestVariation } from '../../data/products/types';
+import MarkdownPricePopover from './MarkdownPricePopover';
+import {
+	getManualMarkdownMeta,
+	getMarkdownEdits,
+	getMarkdownOptions,
+	getPendingPriceRecord,
+	getSelectedMarkdown,
+} from './manual-markdown';
 import formatEnteredPrices from './price-display';
 import usePriceAnimation from './usePriceAnimation';
 import type { MarkdownSettings } from './markdown-price';
@@ -21,26 +33,81 @@ export default function ProductPrice( {
 	item: Product;
 	settings?: MarkdownSettings;
 } ) {
-	const [ outletpro ] = useEntityProp(
-		PRODUCT_ENTITY.kind,
-		PRODUCT_ENTITY.name,
-		'outletpro',
-		item.id
-	);
-	const [ metaData ]: [
-		Product[ 'meta_data' ] | undefined,
-		unknown,
-		unknown,
-	] = useEntityProp(
-		PRODUCT_ENTITY.kind,
-		PRODUCT_ENTITY.name,
-		'meta_data',
-		item.id
-	);
+	const registry = useRegistry();
+	const { editEntityRecord } = useDispatch( coreStore );
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations( hasVariations ? item.id : null );
-	const enteredPrices = item.regular_price === '' ? null : [ item ];
-	const records = hasVariations ? variations.records : enteredPrices;
+	const entity = hasVariations ? getVariationEntity( item ) : PRODUCT_ENTITY;
+	const state = useSelect(
+		( select ) => {
+			const data = select( coreStore );
+			const product =
+				data.getEntityRecord< RestProduct >(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					item.id
+				) ?? item;
+			const editedProduct: RestProduct = {
+				...product,
+				...data.getEntityRecordEdits(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					item.id
+				),
+			};
+			const enteredPrices =
+				editedProduct.regular_price === '' ? null : [ product ];
+			const records = hasVariations ? variations.records : enteredPrices;
+			return {
+				product,
+				editedProduct,
+				priceRecords:
+					records?.map( ( record ) => ( {
+						record: {
+							...record,
+							...data.getEntityRecordEdits(
+								entity.kind,
+								entity.name,
+								record.id
+							),
+						},
+						edits: data.getEntityRecordEdits(
+							entity.kind,
+							entity.name,
+							record.id
+						),
+					} ) ) ?? null,
+				saving:
+					data.isSavingEntityRecord(
+						PRODUCT_ENTITY.kind,
+						PRODUCT_ENTITY.name,
+						item.id
+					) ||
+					( records ?? [] ).some( ( record ) =>
+						data.isSavingEntityRecord(
+							entity.kind,
+							entity.name,
+							record.id
+						)
+					),
+				levels:
+					data.getEntityRecordEdits( 'root', 'site' )
+						?.outletpro_markdown_levels ??
+					settings?.outletpro_markdown_levels ??
+					[],
+			};
+		},
+		[
+			item,
+			hasVariations,
+			variations.records,
+			entity.kind,
+			entity.name,
+			settings,
+		]
+	);
+	const { product, editedProduct, priceRecords, saving, levels } = state;
+	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
 	const disableAutoMarkdown = metaData?.find(
 		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
@@ -48,7 +115,7 @@ export default function ProductPrice( {
 	const markdownSettings =
 		membership &&
 		// Product is not already in outlet.
-		item.outletpro.is_outlet === false &&
+		product.outletpro.is_outlet === false &&
 		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
 			? settings
 			: undefined;
@@ -56,22 +123,45 @@ export default function ProductPrice( {
 	const status = variations.error
 		? __( 'Price unavailable', 'outletpro' )
 		: __( 'Loading price…', 'outletpro' );
-	const price = ( () => {
-		if ( records === null ) {
-			return null;
+	const currency = window.wc.wcSettings.CURRENCY;
+	const { price, options, selected } = ( () => {
+		if ( priceRecords === null ) {
+			return { price: null, options: [], selected: null };
 		}
 		try {
-			return formatEnteredPrices(
-				records,
-				window.wc.wcSettings.CURRENCY,
-				markdownSettings
+			const records = priceRecords.map( ( entry ) =>
+				getPendingPriceRecord(
+					entry.record,
+					entry.edits,
+					currency.precision
+				)
 			);
+			const choices = getMarkdownOptions( records, levels, currency );
+			return {
+				price: formatEnteredPrices(
+					records,
+					currency,
+					markdownSettings
+				),
+				options: choices,
+				selected: getSelectedMarkdown(
+					records,
+					choices
+						.filter( ( option ) => ! option.disabled )
+						.map( ( option ) => option.percentage ),
+					currency.precision
+				),
+			};
 		} catch {
 			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
 			console.error( 'Product prices could not be formatted.' );
 			return {
-				regular: __( 'Price unavailable', 'outletpro' ),
-				sale: null,
+				price: {
+					regular: __( 'Price unavailable', 'outletpro' ),
+					sale: null,
+				},
+				options: [],
+				selected: null,
 			};
 		}
 	} )();
@@ -79,6 +169,76 @@ export default function ProductPrice( {
 		membership,
 		price?.sale ?? price?.regular ?? null,
 		waiting
+	);
+	function applyMarkdown( level: number | null ) {
+		if ( saving ) {
+			return;
+		}
+		if ( ! item.canEdit ) {
+			return;
+		}
+		// Read current drafts again at the action boundary, then validate the entire choice.
+		const data = registry.select( coreStore );
+		const parent: RestProduct = {
+			...data.getEntityRecord< RestProduct >(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				item.id
+			),
+			...data.getEntityRecordEdits(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				item.id
+			),
+		};
+		if ( parent.outletpro.is_outlet !== true ) {
+			return;
+		}
+		const current: RestVariation[] = (
+			variations.records ?? [ product ]
+		).map( ( record ) => ( {
+			...data.getEntityRecord< RestVariation >(
+				entity.kind,
+				entity.name,
+				record.id
+			),
+			...data.getEntityRecordEdits( entity.kind, entity.name, record.id ),
+		} ) );
+		const edits = getMarkdownEdits( current, level, currency.precision );
+		if ( edits.length === 0 ) {
+			return;
+		}
+		const metadata = getManualMarkdownMeta( parent.meta_data );
+		registry.batch( () => {
+			editEntityRecord(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				item.id,
+				{ meta_data: metadata }
+			);
+			for ( const { id, ...edit } of edits ) {
+				editEntityRecord( entity.kind, entity.name, id, edit );
+			}
+		} );
+	}
+	const amounts = price && (
+		<span className="outletpro-editor-price-amounts">
+			{ price.sale ? (
+				<>
+					<del aria-hidden="true">{ price.regular }</del>
+					<VisuallyHidden as="span">
+						{ sprintf(
+							/* translators: %s: formatted regular price. */
+							__( 'Original price: %s.', 'outletpro' ),
+							price.regular
+						) }
+					</VisuallyHidden>
+					<ins ref={ amountRef }>{ price.sale }</ins>
+				</>
+			) : (
+				price.regular
+			) }
+		</span>
 	);
 	return (
 		<div
@@ -88,24 +248,25 @@ export default function ProductPrice( {
 			aria-busy={ hasVariations && variations.isResolving }
 		>
 			{ waiting && status }
-			{ price && (
-				<div className="outletpro-editor-price-amounts">
-					{ price.sale ? (
-						<>
-							<del aria-hidden="true">{ price.regular }</del>
-							<VisuallyHidden as="span">
-								{ sprintf(
-									/* translators: %s: formatted regular price. */
-									__( 'Original price: %s.', 'outletpro' ),
-									price.regular
-								) }
-							</VisuallyHidden>
-							<ins ref={ amountRef }>{ price.sale }</ins>
-						</>
-					) : (
-						price.regular
+			{ membership && item.canEdit && options.length > 0 ? (
+				<MarkdownPricePopover
+					label={ sprintf(
+						/* translators: %s: product name. */
+						__( 'Change markdown for %s', 'outletpro' ),
+						decodeEntities( item.name )
 					) }
-				</div>
+					options={ options }
+					selected={ selected }
+					disabled={ saving }
+					onSelect={ ( option ) =>
+						applyMarkdown( option.percentage )
+					}
+					onReset={ () => applyMarkdown( null ) }
+				>
+					{ amounts }
+				</MarkdownPricePopover>
+			) : (
+				amounts
 			) }
 			{ ! waiting && price === null && (
 				<RawHTML className="outletpro-editor-price-amounts">

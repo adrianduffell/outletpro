@@ -16,6 +16,7 @@ import { expect, test, vi } from 'vitest';
 import OutletEditorScreen from '../../OutletEditorScreen';
 import { createEditorRegistry } from '../../test-utils';
 import { registerProductEntity } from '../../../data/products';
+import { getVariationEntity } from '../../../data/products/variation-entity';
 import {
 	createProduct,
 	productsResponse,
@@ -25,6 +26,102 @@ vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 vi.hoisted( () => {
 	vi.stubGlobal( 'ResizeObserver', function ResizeObserver() {
 		return { observe() {}, unobserve() {}, disconnect() {} };
+	} );
+} );
+
+test( 'saves a separately selected variation through native review', async () => {
+	// Arrange.
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn( () => ( {
+			matches: true,
+			addListener: vi.fn(),
+			removeListener: vi.fn(),
+		} ) )
+	);
+	const product = createProduct( {
+		outletpro: { is_outlet: true },
+		type: 'variable',
+		regular_price: '',
+		variations: [ 21, 22 ],
+	} );
+	const variations = [
+		{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+		{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+	];
+	const writes: string[] = [];
+	vi.mocked( apiFetch )
+		.mockReset()
+		.mockImplementation( async ( options ) => {
+			const path = new URL( options.path ?? '', 'http://localhost' )
+				.pathname;
+			if ( options.method === 'OPTIONS' ) {
+				return new Response( null, {
+					headers: { Allow: 'GET, POST, PUT' },
+				} );
+			}
+			if ( options.method === 'PUT' ) {
+				writes.push( path );
+				return { ...variations[ 0 ], ...options.data, on_sale: true };
+			}
+			if ( path === '/wc/v3/products/1/variations' ) {
+				return variations;
+			}
+			if ( path === '/wc/v3/products' ) {
+				return productsResponse( [ product ] );
+			}
+			return new Response(
+				JSON.stringify( {
+					id: 39,
+					title: { raw: 'Outlet' },
+					slug: 'outlet',
+					status: 'publish',
+					link: '/outlet/',
+				} )
+			);
+		} );
+	const { registry, wrapper } = createEditorRegistry( {
+		outletpro_markdown_levels: [ 30 ],
+	} );
+	registerProductEntity( registry );
+	const view = render(
+		<OutletEditorScreen config={ { pageId: 39, canPublish: true } } />,
+		{ wrapper }
+	);
+	fireEvent.click(
+		await view.findByRole( 'button', { name: 'Change markdown for Hat' } )
+	);
+	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
+	fireEvent.click(
+		within(
+			view.getByRole( 'toolbar', { name: 'Page actions' } )
+		).getByRole( 'button', { name: 'Save' } )
+	);
+	const review = within(
+		view.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+	);
+	fireEvent.click( review.getByRole( 'checkbox', { name: /^Hat$/ } ) );
+	fireEvent.click(
+		review.getByRole( 'checkbox', { name: 'Hat — Variation #22' } )
+	);
+	// Act.
+	fireEvent.click( review.getByRole( 'button', { name: 'Save' } ) );
+	await within( view.container ).findByText( 'Site updated.' );
+	// Assert.
+	expect( writes ).toEqual( [ '/wc/v3/products/1/variations/21' ] );
+	const { kind, name } = getVariationEntity( product );
+	expect(
+		registry.select( coreStore ).hasEditsForEntityRecord( kind, name, 21 )
+	).toBe( false );
+	expect(
+		registry.select( coreStore ).getEntityRecordEdits( kind, name, 22 )
+	).toMatchObject( { sale_price: '14.00' } );
+	expect(
+		registry
+			.select( coreStore )
+			.getEntityRecordEdits( 'outletpro', 'product', 1 )
+	).toMatchObject( {
+		meta_data: [ { key: '_outletpro_disable_auto_markdown', value: true } ],
 	} );
 } );
 

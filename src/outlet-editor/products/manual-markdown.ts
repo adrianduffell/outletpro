@@ -97,23 +97,32 @@ export function getSelectedMarkdown(
 		return null;
 	}
 	return (
-		levels.find( ( level ) => {
-			const edits = getMarkdownEdits( priced, level, precision );
-			return priced.every( ( record, index ) => {
+		levels.find( ( level ) =>
+			priced.every( ( record ) => {
 				if ( ! record.on_sale ) {
 					return false;
 				}
 				if ( record.sale_price === '' ) {
 					return false;
 				}
+				let price: ReturnType< typeof getMarkdownPrice >;
+				try {
+					price = getMarkdownPrice(
+						parsePriceString( record.regular_price, precision ),
+						level
+					);
+				} catch {
+					return false;
+				}
+				if ( price.minorUnits <= 0 ) {
+					return false;
+				}
 				return (
 					parsePriceString( record.sale_price, precision )
-						.minorUnits ===
-					parsePriceString( edits[ index ].sale_price, precision )
-						.minorUnits
+						.minorUnits === price.minorUnits
 				);
-			} );
-		} ) ?? null
+			} )
+		) ?? null
 	);
 }
 
@@ -142,12 +151,16 @@ export function getMarkdownOptions(
 		.sort( ( a, b ) => a - b )
 		.map( ( percentage ) => {
 			try {
-				const edits = getMarkdownEdits( priced, percentage, precision );
-				const sales = edits.map(
-					( edit ) =>
-						parsePriceString( edit.sale_price, precision )
-							.minorUnits
-				);
+				const sales = priced.map( ( record ) => {
+					const price = getMarkdownPrice(
+						parsePriceString( record.regular_price, precision ),
+						percentage
+					);
+					if ( price.minorUnits <= 0 ) {
+						throw new Error( 'Markdown price must be positive.' );
+					}
+					return price.minorUnits;
+				} );
 				const savings = priced.map(
 					( record, index ) =>
 						parsePriceString( record.regular_price, precision )

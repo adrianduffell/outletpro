@@ -216,6 +216,55 @@ test( 'leaves inactive saved sales unselected', () => {
 	expect( selected ).toBeNull();
 } );
 
+test( 'leaves an inactive sale unselected with a 100% level', () => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '20' } ];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 100 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'finds a selected markdown after a 100% level', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '20', sale_price: '10', on_sale: true },
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 100, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 50 );
+} );
+
+test( 'leaves a non-positive sale unselected', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '20', sale_price: '0', on_sale: true },
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 100 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'skips a level that rounds an affected price to zero', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '1', sale_price: '0.70', on_sale: true },
+		{
+			...regular,
+			id: 2,
+			regular_price: '0.05',
+			sale_price: '0.03',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 99, 30 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 30 );
+} );
+
 test( 'shows prices with savings for every configured level', () => {
 	// Arrange.
 	const levels = [ 50, 30 ];
@@ -253,6 +302,24 @@ test( 'disables a choice with a non-positive price', () => {
 	// Assert.
 	expect( options[ 0 ].disabled ).toBe( false );
 	expect( options[ 1 ].disabled ).toBe( true );
+} );
+
+test( 'disables a choice that rounds an affected price to zero', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '1' },
+		{ ...regular, id: 2, regular_price: '0.05' },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30, 99 ], currency );
+	// Assert.
+	expect( options[ 0 ].disabled ).toBe( false );
+	expect( options[ 1 ] ).toEqual( {
+		percentage: 99,
+		price: 'Price unavailable',
+		savings: '—',
+		disabled: true,
+	} );
 } );
 
 test( 'omits choices for unpriced records', () => {

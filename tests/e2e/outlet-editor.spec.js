@@ -46,6 +46,7 @@ const test = base.extend( {
 					outletpro_page_id: outlet.id,
 					outletpro_markdown_levels: [ 30, 50, 70 ],
 					outletpro_price_levels: [ 10, 25, 50 ],
+					outletpro_auto_markdown: true,
 				},
 			} );
 			const page = await browser.newPage( {
@@ -70,6 +71,7 @@ const test = base.extend( {
 					outletpro_markdown_levels:
 						settings.outletpro_markdown_levels,
 					outletpro_price_levels: settings.outletpro_price_levels,
+					outletpro_auto_markdown: settings.outletpro_auto_markdown,
 				},
 			} );
 			await requestUtils.rest( {
@@ -384,8 +386,124 @@ test( 'saves', async ( { page } ) => {
 	).toBeChecked();
 } );
 
+test( 'Marks down an outlet product manually', async ( { page } ) => {
+	// Arrange.
+	const name = 'Outlet editor product 03';
+	const search = page.getByRole( 'searchbox', {
+		name: 'Search products by name or SKU',
+	} );
+	await page
+		.getByRole( 'checkbox', { name: 'Show outlet products only' } )
+		.uncheck();
+	await search.fill( name );
+	await expect( page.getByRole( 'row' ) ).toHaveCount( 2 );
+	const price = page.getByRole( 'button', {
+		name: `Change markdown for ${ name }`,
+	} );
+	const popover = page.getByRole( 'dialog', { name: 'Price markdown' } );
+	const save = page
+		.getByRole( 'toolbar', { name: 'Page actions' } )
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
+	await expect(
+		page
+			.getByRole( 'row', { name } )
+			.getByRole( 'cell', { name: /^\D*20(?:[.,]0+)?\D*$/ } )
+	).toBeVisible();
+	await expect( price ).toHaveCount( 0 );
+
+	// Act.
+	await page
+		.getByRole( 'checkbox', { name: `Include ${ name } in outlet` } )
+		.check();
+	// Assert.
+	await expect( price ).toContainText( '14' );
+
+	// Act.
+	await price.click();
+	await popover.getByRole( 'button', { name: /50% off/ } ).click();
+	// Assert.
+	await expect( price ).toContainText( '10' );
+
+	// Act.
+	await save.click();
+	await page
+		.getByRole( 'dialog', { name: 'Are you ready to save?' } )
+		.getByRole( 'button', { name: 'Save', exact: true } )
+		.click();
+	await expect( save ).toBeDisabled();
+	await page.reload();
+	await search.fill( name );
+	// Assert.
+	await expect( price ).toContainText( '10' );
+	await price.click();
+	await expect(
+		popover.getByRole( 'button', { name: /50% off/, pressed: true } )
+	).toBeVisible();
+} );
+
+test( 'Removes auto-markdown from outlet product', async ( { page } ) => {
+	// Arrange.
+	const name = 'Outlet editor product 04';
+	const search = page.getByRole( 'searchbox', {
+		name: 'Search products by name or SKU',
+	} );
+	await page
+		.getByRole( 'checkbox', { name: 'Show outlet products only' } )
+		.uncheck();
+	await search.fill( name );
+	await expect( page.getByRole( 'row' ) ).toHaveCount( 2 );
+	const include = page.getByRole( 'checkbox', {
+		name: `Include ${ name } in outlet`,
+	} );
+	const price = page.getByRole( 'button', {
+		name: `Change markdown for ${ name }`,
+	} );
+	const popover = page.getByRole( 'dialog', { name: 'Price markdown' } );
+	const save = page
+		.getByRole( 'toolbar', { name: 'Page actions' } )
+		.getByRole( 'button', { name: /^(Save|Publish)$/ } );
+	const review = page.getByRole( 'dialog', {
+		name: 'Are you ready to save?',
+	} );
+	await include.check();
+	await expect( price ).toContainText( '14' );
+	await save.click();
+	await review.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	await expect( save ).toBeDisabled();
+	await page.reload();
+	await search.fill( name );
+	await expect( price ).toContainText( '14' );
+
+	// Act.
+	await price.click();
+	await popover
+		.getByRole( 'button', { name: /30% off/, pressed: true } )
+		.click();
+	// Assert.
+	await expect( price ).toContainText( '20' );
+	await expect( price ).not.toContainText( '14' );
+
+	// Act.
+	await save.click();
+	await review.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	await expect( save ).toBeDisabled();
+	await page.reload();
+	await search.fill( name );
+	// Assert.
+	await expect( include ).toBeChecked();
+	await expect( price ).toContainText( '20' );
+	await expect( price ).not.toContainText( '14' );
+	await price.click();
+	await expect(
+		popover.getByRole( 'button', { pressed: true } )
+	).toHaveCount( 0 );
+} );
+
 test( 'views another page of products', async ( { page } ) => {
 	// Arrange.
+	await page
+		.getByRole( 'searchbox', { name: 'Search products by name or SKU' } )
+		.fill( 'Outlet editor product' );
 	await page
 		.getByRole( 'checkbox', { name: 'Show outlet products only' } )
 		.uncheck();
