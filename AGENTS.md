@@ -78,6 +78,8 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
   indirect WordPress routines to fire the hook rather than directly calling the
   hooked function. For example, if `my_title_hook()` hooks `the_title`, call
   WordPress' `get_the_title()` to test the whole integration.
+* End-to-end tests are used to assert core user flows in a browser. Do not use
+  them for edge-cases.
 
 ### Mocks
 
