@@ -61,6 +61,40 @@ test.each( [
 	}
 );
 
+test.each( [
+	{ sale: '7.005', formatted: '£7.01' },
+	{ sale: '7.0001', formatted: '£7.00' },
+] )( 'displays unmatched saved sale $sale', ( { sale, formatted } ) => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const product = createProduct( {
+		outletpro: { is_outlet: true },
+		sale_price: sale,
+		on_sale: true,
+	} );
+	const registry = createProductsRegistry( [ product ] );
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ { outletpro_markdown_levels: [ 30, 50 ] } }
+			/>
+		</RegistryProvider>
+	);
+	// Act.
+	const price = view.getByRole( 'button', {
+		name: /Change markdown for Hat$/,
+	} );
+	fireEvent.click( price );
+	// Assert.
+	expect( price ).toHaveAccessibleName(
+		`Original price: £10.00. ${ formatted } Change markdown for Hat`
+	);
+	expect(
+		view.getAllByRole( 'button', { name: /% off/, pressed: false } )
+	).toHaveLength( 2 );
+} );
+
 test.each( [ 'simple', 'variable' ] )(
 	'keeps non-outlet %s product prices read-only',
 	async ( type ) => {

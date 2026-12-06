@@ -106,21 +106,30 @@ export function getSelectedMarkdown(
 					return false;
 				}
 				let price: ReturnType< typeof getMarkdownPrice >;
+				let regular: ReturnType< typeof parsePriceString >;
 				try {
-					price = getMarkdownPrice(
-						parsePriceString( record.regular_price, precision ),
-						level
+					regular = parsePriceString(
+						record.regular_price,
+						precision
 					);
+				} catch {
+					return false;
+				}
+				try {
+					price = getMarkdownPrice( regular, level );
 				} catch {
 					return false;
 				}
 				if ( price.minorUnits <= 0 ) {
 					return false;
 				}
-				return (
-					parsePriceString( record.sale_price, precision )
-						.minorUnits === price.minorUnits
-				);
+				let sale: ReturnType< typeof parsePriceString >;
+				try {
+					sale = parsePriceString( record.sale_price, precision );
+				} catch {
+					return false;
+				}
+				return sale.minorUnits === price.minorUnits;
 			} )
 		) ?? null
 	);

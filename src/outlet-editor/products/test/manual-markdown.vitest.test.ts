@@ -198,6 +198,43 @@ test( 'leaves mixed variation prices unselected', () => {
 	expect( selected ).toBeNull();
 } );
 
+test.each( [ '7.005', '7.0001' ] )(
+	'leaves a saved sale requiring rounding unselected: %s',
+	( sale ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		// Act.
+		const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+		// Assert.
+		expect( selected ).toBeNull();
+	}
+);
+
+test( 'leaves a variation group unselected when one sale requires rounding', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '10', sale_price: '7', on_sale: true },
+		{
+			...regular,
+			id: 2,
+			regular_price: '20',
+			sale_price: '14.005',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
 test( 'leaves unpriced records unselected', () => {
 	// Arrange.
 	const records = [ { ...regular, regular_price: '' } ];
