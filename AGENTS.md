@@ -1,5 +1,15 @@
 # Instructions for agents
 
+## Environment
+
+* The project ships with a wp-env config. Agents may use the test environment
+  to complete tasks. Use command `npm run wp-env status` and other wp-env
+  commands to access it.
+* Tests are run from npm scripts:
+  Client-side unit tests - `npm run test:unit`
+  WordPress integration tests - `npm run test:wp`
+  End-to-end tests - `npm run test:e2e`
+
 ## Code style
 
 * Use functions instead of classes, and as much as possible, pure functions with
