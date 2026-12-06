@@ -588,7 +588,7 @@ function outlet_empty(): bool {
  * Remove product from outlet.
  *
  * Schedules clearing the search index after removal.
- * Clears the timestamp when the product was added to the outlet.
+ * Removes timestamp meta.
  *
  * @param \WC_Product $product Product to update.
  * @throws \RuntimeException If the outlet status taxonomy does not exist or term removal fails.
