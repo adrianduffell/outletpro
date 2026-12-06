@@ -38,13 +38,7 @@ export default function ProductPrice( {
 		item.id
 	);
 	const hasVariations = item.variations.length > 0;
-	const variations = useVariations(
-		hasVariations ? item.id : null,
-		JSON.stringify( [
-			settings?.outletpro_auto_markdown,
-			settings?.outletpro_markdown_levels,
-		] )
-	);
+	const variations = useVariations( hasVariations ? item.id : null );
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
 	const records = hasVariations ? variations.records : enteredPrices;
 	const membership = outletpro?.is_outlet === true;
@@ -91,7 +85,7 @@ export default function ProductPrice( {
 			className="outletpro-editor-price"
 			aria-live="polite"
 			aria-atomic="true"
-			aria-busy={ waiting && ! variations.error }
+			aria-busy={ hasVariations && variations.isResolving }
 		>
 			{ waiting && status }
 			{ price && (
