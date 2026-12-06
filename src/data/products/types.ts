@@ -26,7 +26,9 @@ export type RestProduct = {
 	_links?: { self?: { href: string; targetHints?: { allow: string[] } }[] };
 };
 
-export type RestVariation = Pick<
+export type PriceRecord = Pick<
 	RestProduct,
 	'id' | 'regular_price' | 'sale_price' | 'on_sale'
 >;
+
+export type RestVariation = PriceRecord;
