@@ -1,0 +1,267 @@
+/**
+ * Copyright 2026 Adrian Duffell
+ * Licensed under the GNU General Public License v2.0 or later.
+ */
+
+import { expect, test } from 'vitest';
+import {
+	getManualMarkdownMeta,
+	getMarkdownEdits,
+	getMarkdownOptions,
+	getPendingPriceRecord,
+	getSelectedMarkdown,
+} from '../manual-markdown';
+
+const regular = {
+	id: 1,
+	regular_price: '19.99',
+	sale_price: '',
+	on_sale: false,
+};
+
+const currency = {
+	symbol: '£',
+	priceFormat: '%1$s%2$s',
+	thousandSeparator: ',',
+	decimalSeparator: '.',
+	precision: 2,
+};
+
+test( 'calculates a manual markdown in minor units', () => {
+	// Arrange.
+	const records = [ regular ];
+	// Act.
+	const edits = getMarkdownEdits( records, 30, 2 );
+	// Assert.
+	expect( edits ).toEqual( [
+		{
+			id: 1,
+			sale_price: '13.99',
+			date_on_sale_from: '',
+			date_on_sale_from_gmt: '',
+			date_on_sale_to: '',
+			date_on_sale_to_gmt: '',
+		},
+	] );
+	expect( records ).toEqual( [ regular ] );
+} );
+
+test( 'removes a markdown with cleared sale schedules', () => {
+	// Arrange.
+	const records = [ { ...regular, sale_price: '13.99', on_sale: true } ];
+	// Act.
+	const edits = getMarkdownEdits( records, null, 2 );
+	// Assert.
+	expect( edits[ 0 ] ).toEqual( {
+		id: 1,
+		sale_price: '',
+		date_on_sale_from: '',
+		date_on_sale_from_gmt: '',
+		date_on_sale_to: '',
+		date_on_sale_to_gmt: '',
+	} );
+} );
+
+test.each( [ 30, null ] )(
+	'skips unpriced variations for choice %s',
+	( level ) => {
+		// Arrange.
+		const records = [ regular, { ...regular, id: 2, regular_price: '' } ];
+		// Act.
+		const edits = getMarkdownEdits( records, level, 2 );
+		// Assert.
+		expect( edits.map( ( edit ) => edit.id ) ).toEqual( [ 1 ] );
+	}
+);
+
+test.each( [
+	{ price: '0', level: 30 },
+	{ price: '-10', level: 30 },
+	{ price: '0.01', level: 99 },
+	{ price: '10', level: 100 },
+	{ price: 'invalid', level: 30 },
+	{ price: '10.001', level: 30 },
+] )( 'rejects an invalid affected price %j', ( { price, level } ) => {
+	// Arrange.
+	const records = [ regular, { ...regular, id: 2, regular_price: price } ];
+	// Act.
+	const calculate = () => getMarkdownEdits( records, level, 2 );
+	// Assert.
+	expect( calculate ).toThrow();
+	expect( records[ 0 ] ).toBe( regular );
+} );
+
+test( 'preserves metadata when setting the existing opt-out', () => {
+	// Arrange.
+	const metadata = [
+		{ id: 4, key: 'unrelated', value: { data: 'kept' } },
+		{ id: 5, key: '_outletpro_disable_auto_markdown', value: false },
+	];
+	// Act.
+	const result = getManualMarkdownMeta( metadata );
+	// Assert.
+	expect( result ).toEqual( [
+		metadata[ 0 ],
+		{ ...metadata[ 1 ], value: true },
+	] );
+	expect( metadata[ 1 ].value ).toBe( false );
+} );
+
+test( 'adds the opt-out without replacing other metadata', () => {
+	// Arrange.
+	const metadata = [ { id: 4, key: 'unrelated', value: 'kept' } ];
+	// Act.
+	const result = getManualMarkdownMeta( metadata );
+	// Assert.
+	expect( result ).toEqual( [
+		...metadata,
+		{ key: '_outletpro_disable_auto_markdown', value: true },
+	] );
+} );
+
+test.each( [
+	{ sale: '13.99', active: true },
+	{ sale: '', active: false },
+	{ sale: '0', active: false },
+	{ sale: '19.99', active: false },
+	{ sale: '20', active: false },
+] )( 'derives pending sale status for $sale', ( { sale, active } ) => {
+	// Arrange.
+	const record = { ...regular, sale_price: sale, on_sale: ! active };
+	// Act.
+	const result = getPendingPriceRecord( record, { sale_price: sale }, 2 );
+	// Assert.
+	expect( result.on_sale ).toBe( active );
+} );
+
+test( 'uses confirmed sale status without a pending price edit', () => {
+	// Arrange.
+	const record = { ...regular, sale_price: '13.99', on_sale: false };
+	// Act.
+	const result = getPendingPriceRecord( record, undefined, 2 );
+	// Assert.
+	expect( result ).toBe( record );
+} );
+
+test( 'derives sale status when only the schedule changes', () => {
+	// Arrange.
+	const record = { ...regular, sale_price: '13.99', on_sale: false };
+	// Act.
+	const result = getPendingPriceRecord(
+		record,
+		{ date_on_sale_from: '' },
+		2
+	);
+	// Assert.
+	expect( result.on_sale ).toBe( true );
+} );
+
+test( 'compares selected options numerically across all priced records', () => {
+	// Arrange.
+	const records = [
+		{
+			...regular,
+			regular_price: '10',
+			sale_price: '7.0000',
+			on_sale: true,
+		},
+		{
+			...regular,
+			id: 2,
+			regular_price: '20',
+			sale_price: '1.4e1',
+			on_sale: true,
+		},
+		{ ...regular, id: 3, regular_price: '' },
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 30 );
+} );
+
+test( 'leaves mixed variation prices unselected', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '10', sale_price: '7', on_sale: true },
+		{
+			...regular,
+			id: 2,
+			regular_price: '20',
+			sale_price: '10',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'leaves unpriced records unselected', () => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '' } ];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'leaves inactive saved sales unselected', () => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '10', sale_price: '7' } ];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'shows prices with savings for every configured level', () => {
+	// Arrange.
+	const levels = [ 50, 30 ];
+	const records = [
+		{ id: 1, regular_price: '10', sale_price: '', on_sale: false },
+		{ id: 2, regular_price: '20', sale_price: '', on_sale: false },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, levels, currency );
+	// Assert.
+	expect( options ).toEqual( [
+		{
+			percentage: 30,
+			price: '£7.00–£14.00',
+			savings: '£3.00–£6.00',
+			disabled: false,
+		},
+		{
+			percentage: 50,
+			price: '£5.00–£10.00',
+			savings: '£5.00–£10.00',
+			disabled: false,
+		},
+	] );
+	expect( levels ).toEqual( [ 50, 30 ] );
+} );
+
+test( 'disables a choice with a non-positive price', () => {
+	// Arrange.
+	const records = [
+		{ id: 1, regular_price: '10', sale_price: '', on_sale: false },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30, 100 ], currency );
+	// Assert.
+	expect( options[ 0 ].disabled ).toBe( false );
+	expect( options[ 1 ].disabled ).toBe( true );
+} );
+
+test( 'omits choices for unpriced records', () => {
+	// Arrange.
+	const records = [
+		{ id: 1, regular_price: '', sale_price: '', on_sale: false },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30 ], currency );
+	// Assert.
+	expect( options ).toEqual( [] );
+} );
