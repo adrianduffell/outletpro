@@ -12,6 +12,7 @@ use function OutletPro\deinit_taxonomies;
 use function OutletPro\init_products;
 use function OutletPro\init_taxonomies;
 use function OutletPro\is_outlet;
+use function OutletPro\remove_from_outlet;
 use function OutletPro\seed_outlet_search_index_taxonomy;
 use function OutletPro\seed_outlet_status_taxonomy;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
@@ -22,6 +23,128 @@ use const OutletPro\OUTLET_STATUS_CANONICAL_TERM;
 use const OutletPro\OUTLET_STATUS_TAXONOMY;
 
 class Test_Add_To_Outlet extends WP_UnitTestCase {
+	public function test_records_an_iso_8601_timestamp_in_utc(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		update_option( 'timezone_string', 'Australia/Perth' );
+		$product = WC_Helper_Product::create_simple_product();
+		$before  = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = $product->get_meta( 'outletpro_added_at', true, 'edit' );
+		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $timestamp );
+		$added_at = new DateTimeImmutable( $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $added_at->getTimestamp() );
+		$this->assertLessThanOrEqual( time(), $added_at->getTimestamp() );
+		$this->assertSame( $timestamp, get_post_meta( $product->get_id(), 'outletpro_added_at', true ) );
+	}
+
+	public function test_preserves_the_timestamp_for_an_existing_member(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_simple_product();
+		add_to_outlet( $product );
+		$timestamp = '2026-01-02T03:04:05Z';
+		$product->update_meta_data( 'outletpro_added_at', $timestamp );
+		$product->save_meta_data();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$this->assertSame( $timestamp, $product->get_meta( 'outletpro_added_at', true, 'edit' ) );
+		$this->assertSame( $timestamp, get_post_meta( $product->get_id(), 'outletpro_added_at', true ) );
+	}
+
+	public function test_records_a_timestamp_after_automatic_markdown(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '100' );
+		$product->save();
+		$before = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = get_post_meta( $product->get_id(), 'outletpro_added_at', true );
+		$added_at  = new DateTimeImmutable( $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $added_at->getTimestamp() );
+		$this->assertLessThanOrEqual( time(), $added_at->getTimestamp() );
+	}
+
+	public function test_records_a_new_timestamp_after_reentry(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_simple_product();
+		add_to_outlet( $product );
+		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+		$product->save_meta_data();
+		remove_from_outlet( $product );
+		$before = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = $product->get_meta( 'outletpro_added_at', true, 'edit' );
+		$added_at  = new DateTimeImmutable( $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $added_at->getTimestamp() );
+		$this->assertLessThanOrEqual( time(), $added_at->getTimestamp() );
+		$this->assertSame( $timestamp, get_post_meta( $product->get_id(), 'outletpro_added_at', true ) );
+	}
+
+	public function test_records_a_timestamp_for_a_variable_product(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_variation_product();
+		$before  = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = get_post_meta( $product->get_id(), 'outletpro_added_at', true );
+		$added_at  = new DateTimeImmutable( $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $added_at->getTimestamp() );
+		$this->assertLessThanOrEqual( time(), $added_at->getTimestamp() );
+	}
+
+	public function test_does_not_record_a_timestamp_when_auto_markdown_fails(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		$product = WC_Helper_Product::create_simple_product();
+
+		// Expect.
+		$this->expectException( RuntimeException::class );
+
+		// Act.
+		try {
+			add_to_outlet( $product );
+		} finally {
+			// Assert.
+			$this->assertFalse( metadata_exists( 'post', $product->get_id(), 'outletpro_added_at' ) );
+		}
+	}
+
 	public function test_preserves_the_markdown_exception_when_membership_restoration_throws(): void {
 		// Arrange.
 		init_taxonomies();

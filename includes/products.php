@@ -18,6 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function init_products(): void {
 	register_disable_auto_markdown_meta();
+	register_added_at_meta();
 	add_filter( 'woocommerce_sale_badge_text', 'OutletPro\sale_badge_text_hook', PHP_INT_MAX, 2 );
 	add_filter( 'woocommerce_sale_flash', 'OutletPro\sale_flash_hook', PHP_INT_MAX, 3 );
 	add_action( 'woocommerce_after_product_object_save', 'OutletPro\update_search_index_hook' );
@@ -42,6 +43,25 @@ function register_disable_auto_markdown_meta(): void {
 			'type'         => 'boolean',
 			'single'       => true,
 			'default'      => '0',
+			'show_in_rest' => false,
+		)
+	);
+}
+
+/**
+ * Register the UTC ISO 8601 timestamp when a product was added to the outlet.
+ *
+ * @internal
+ */
+function register_added_at_meta(): void {
+	register_post_meta(
+		'product',
+		'outletpro_added_at',
+		array(
+			'description'  => __( 'UTC ISO 8601 timestamp when the product was added to outlet.', 'outletpro' ),
+			'type'         => 'string',
+			'single'       => true,
+			'default'      => '',
 			'show_in_rest' => false,
 		)
 	);
