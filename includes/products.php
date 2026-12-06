@@ -214,6 +214,87 @@ function get_product_price_level( \WC_Product $product ): ?int {
 }
 
 /**
+ * Return the sales trend for a product.
+ *
+ * Uses WooCommerce analytics tables, which must be in sync.
+ *
+ * Sales are flat when within margin of +- 5 units, or 10 percent, whichever is larger.
+ *
+ * @param int $product_id Product ID (the parent ID for a variable product).
+ * @param int $days       Number of days in each comparison period.
+ * @return int 1 for increasing sales, -1 for decreasing sales, or 0 for flat sales.
+ * @throws \InvalidArgumentException If the product ID or period is not positive.
+ * @throws \RuntimeException If Analytics is disabled, sales cannot be retrieved, or quantities are invalid.
+ * @internal
+ */
+function get_product_sales_trend( int $product_id, int $days = 15 ): int {
+	global $wpdb;
+
+	if ( $product_id < 1 ) {
+		throw new \InvalidArgumentException( 'Product ID must be positive.' );
+	}
+	if ( $days < 1 ) {
+		throw new \InvalidArgumentException( 'Sales period must be positive.' );
+	}
+	if ( ! \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'analytics' ) ) {
+		throw new \RuntimeException( 'WooCommerce Analytics must be enabled to retrieve product sales.' );
+	}
+
+	$utc      = new \DateTimeZone( 'UTC' );
+	$now      = time();
+	$midpoint = $now - $days * DAY_IN_SECONDS;
+	$start    = $midpoint - $days * DAY_IN_SECONDS;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Sales must reflect the current rolling periods.
+	$result = $wpdb->get_row(
+		$wpdb->prepare(
+			"SELECT
+				COALESCE(SUM(CASE
+					WHEN o.date_created_gmt >= %s
+					THEN p.product_qty ELSE 0
+					END), 0) AS recent,
+				COALESCE(SUM(CASE
+					WHEN o.date_created_gmt < %s
+					THEN p.product_qty ELSE 0
+					END), 0) AS previous
+			FROM {$wpdb->prefix}wc_order_product_lookup p
+			INNER JOIN {$wpdb->prefix}wc_order_stats o
+				ON p.order_id = o.order_id
+			WHERE p.product_id = %d
+				AND o.date_created_gmt >= %s
+				AND o.date_created_gmt < %s
+				AND o.status IN ('wc-completed', 'wc-processing', 'wc-refunded')
+				AND o.parent_id = 0",
+			wp_date( 'Y-m-d H:i:s', $midpoint, $utc ),
+			wp_date( 'Y-m-d H:i:s', $midpoint, $utc ),
+			$product_id,
+			wp_date( 'Y-m-d H:i:s', $start, $utc ),
+			wp_date( 'Y-m-d H:i:s', $now, $utc )
+		)
+	);
+
+	if ( ! $result ) {
+		throw new \RuntimeException( 'Unable to retrieve product sales.' );
+	}
+
+	$recent   = filter_var( $result->recent, FILTER_VALIDATE_INT );
+	$previous = filter_var( $result->previous, FILTER_VALIDATE_INT );
+	if ( false === $recent ) {
+		throw new \RuntimeException( 'Recent product sales quantity is invalid.' );
+	}
+	if ( false === $previous ) {
+		throw new \RuntimeException( 'Previous product sales quantity is invalid.' );
+	}
+
+	// Unit totals are integers, so round the 10% tolerance down without floats.
+	if ( abs( $recent - $previous ) <= max( 5, intdiv( $previous, 10 ) ) ) {
+		return 0;
+	}
+
+	return $recent <=> $previous;
+}
+
+/**
  * Returns text for the sale badge.
  *
  * @param \WC_Product $product Product displayed by the badge.
