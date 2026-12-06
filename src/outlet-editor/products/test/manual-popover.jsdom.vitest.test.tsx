@@ -21,6 +21,46 @@ import { currency } from '../../test-utils';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
+test.each( [
+	{
+		title: 'regular price',
+		sale: '',
+		onSale: false,
+		accessibleName: '£10.00 Change markdown for Hat',
+	},
+	{
+		title: 'sale prices',
+		sale: '7.00',
+		onSale: true,
+		accessibleName: 'Original price: £10.00. £7.00 Change markdown for Hat',
+	},
+] )(
+	'keeps $title in the price trigger name',
+	( { sale, onSale, accessibleName } ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const product = createProduct( {
+			outletpro: { is_outlet: true },
+			sale_price: sale,
+			on_sale: onSale,
+		} );
+		const registry = createProductsRegistry( [ product ] );
+		// Act.
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ getProductRow( product, true ) }
+					settings={ { outletpro_markdown_levels: [ 30 ] } }
+				/>
+			</RegistryProvider>
+		);
+		// Assert.
+		expect(
+			view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
+		).toHaveAccessibleName( accessibleName );
+	}
+);
+
 test.each( [ 'simple', 'variable' ] )(
 	'keeps non-outlet %s product prices read-only',
 	async ( type ) => {
@@ -48,7 +88,7 @@ test.each( [ 'simple', 'variable' ] )(
 		// Assert.
 		expect( await view.findByText( '£10.00' ) ).toBeVisible();
 		expect(
-			view.queryByRole( 'button', { name: 'Change markdown for Hat' } )
+			view.queryByRole( 'button', { name: /Change markdown for Hat$/ } )
 		).not.toBeInTheDocument();
 	}
 );
@@ -74,7 +114,7 @@ test( 'allows manual markdowns after pending outlet inclusion', () => {
 	// Act.
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
 	// Assert.
@@ -99,13 +139,13 @@ test( 'closes markdown editing after pending outlet removal', () => {
 		</RegistryProvider>
 	);
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	// Act.
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
 	expect(
-		view.queryByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.queryByRole( 'button', { name: /Change markdown for Hat$/ } )
 	).not.toBeInTheDocument();
 	expect(
 		view.queryByRole( 'dialog', { name: 'Price markdown' } )
@@ -133,7 +173,7 @@ test( 'stages a simple product markdown in Core Data', () => {
 	);
 	// Act.
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
 	// Assert.
@@ -183,7 +223,7 @@ test( 'deselects a numerically matching sale to remove markdown', () => {
 		</RegistryProvider>
 	);
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	const option = view.getByRole( 'button', {
 		name: /30% off/,
@@ -246,7 +286,7 @@ test( 'retains variation drafts across remounting', async () => {
 	);
 	const view = render( renderPrice() );
 	fireEvent.click(
-		await view.findByRole( 'button', { name: 'Change markdown for Hat' } )
+		await view.findByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
 	const { kind, name } = getVariationEntity( product );
@@ -259,7 +299,7 @@ test( 'retains variation drafts across remounting', async () => {
 	// Assert.
 	expect( remounted.container ).toHaveTextContent( '£7.00–£14.00' );
 	fireEvent.click(
-		remounted.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		remounted.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	await waitFor( () =>
 		expect(
@@ -294,7 +334,7 @@ test( 'validates every variation before staging any edit', async () => {
 		</RegistryProvider>
 	);
 	fireEvent.click(
-		await view.findByRole( 'button', { name: 'Change markdown for Hat' } )
+		await view.findByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	// Act.
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
@@ -320,7 +360,7 @@ test( 'uses confirmed sale status after saving', async () => {
 		</RegistryProvider>
 	);
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
 	vi.mocked( apiFetch )
@@ -347,7 +387,7 @@ test( 'uses confirmed sale status after saving', async () => {
 	// Assert.
 	expect( view.container.querySelector( 'ins' ) ).toBeNull();
 	fireEvent.click(
-		view.getByRole( 'button', { name: 'Change markdown for Hat' } )
+		view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	expect( view.getByRole( 'button', { name: /30% off/ } ) ).toHaveAttribute(
 		'aria-pressed',

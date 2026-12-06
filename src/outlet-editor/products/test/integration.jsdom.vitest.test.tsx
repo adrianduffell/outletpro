@@ -89,7 +89,7 @@ test( 'saves a separately selected variation through native review', async () =>
 		{ wrapper }
 	);
 	fireEvent.click(
-		await view.findByRole( 'button', { name: 'Change markdown for Hat' } )
+		await view.findByRole( 'button', { name: /Change markdown for Hat$/ } )
 	);
 	fireEvent.click( view.getByRole( 'button', { name: /30% off/ } ) );
 	fireEvent.click(

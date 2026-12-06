@@ -8,7 +8,12 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Match the other outlet editor popover headers.
 	__experimentalInspectorPopoverHeader as InspectorPopoverHeader,
 } from '@wordpress/block-editor';
-import { Button, Dropdown, Tooltip } from '@wordpress/components';
+import {
+	Button,
+	Dropdown,
+	Tooltip,
+	VisuallyHidden,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import type { MarkdownOption } from './manual-markdown';
 
@@ -49,13 +54,13 @@ export default function MarkdownPricePopover( {
 				<Button
 					className="outletpro-editor-price-button"
 					variant="tertiary"
-					aria-label={ label }
 					disabled={ disabled }
 					aria-haspopup="dialog"
 					aria-expanded={ isOpen }
 					onClick={ onToggle }
 				>
-					{ children }
+					{ children }{ ' ' }
+					<VisuallyHidden as="span">{ label }</VisuallyHidden>
 				</Button>
 			) }
 			renderContent={ ( { onClose } ) => (
