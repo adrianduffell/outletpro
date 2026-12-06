@@ -458,7 +458,7 @@ function is_outlet( \WC_Product $product ): bool {
  * Schedules a search index update after adding the product.
  * Applies the lowest markdown to newly added outlet products when auto-markdowns are enabled.
  * Attempts to restore outlet membership before rethrowing auto-markdown failures.
- * Records a UTC ISO 8601 timestamp for newly added products.
+ * Records added_at timestamp meta.
  *
  * @param \WC_Product $product Product to update.
  * @throws \RuntimeException If assigning outlet status or applying the auto-markdown fails.
@@ -469,10 +469,9 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Outlet status taxonomy does not exist.' );
 	}
 
-	$was_outlet            = is_outlet( $product );
 	$disable_auto_markdown = $product->get_meta( '_outletpro_disable_auto_markdown', true, 'edit' );
 	$apply_markdown        = get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) &&
-		! $was_outlet &&
+		! is_outlet( $product ) &&
 		! in_array( $disable_auto_markdown, array( true, '1' ), true );
 
 	$result = wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
@@ -496,8 +495,8 @@ function add_to_outlet( \WC_Product $product ): void {
 		}
 	}
 
-	if ( ! $was_outlet ) {
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+	if ( ! $product->meta_exists( 'outletpro_added_at' ) ) {
+		$product->add_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ), true );
 		$product->save_meta_data();
 	}
 
@@ -606,15 +605,9 @@ function remove_from_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Failed to remove product from outlet.' );
 	}
 
-	if ( $product->meta_exists( '_outletpro_disable_auto_markdown' ) ) {
-		$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
-		$product->save_meta_data();
-	}
-
-	if ( $product->meta_exists( 'outletpro_added_at' ) ) {
-		$product->delete_meta_data( 'outletpro_added_at' );
-		$product->save_meta_data();
-	}
+	$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
+	$product->delete_meta_data( 'outletpro_added_at' );
+	$product->save_meta_data();
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );
 }

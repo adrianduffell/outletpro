@@ -63,6 +63,44 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$this->assertSame( $timestamp, get_post_meta( $product->get_id(), 'outletpro_added_at', true ) );
 	}
 
+	public function test_records_a_missing_timestamp_for_an_existing_member(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_simple_product();
+		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+		$before = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = get_post_meta( $product->get_id(), 'outletpro_added_at', true );
+		$added_at  = new DateTimeImmutable( $timestamp );
+		$this->assertNotSame( '', $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $added_at->getTimestamp() );
+		$this->assertLessThanOrEqual( time(), $added_at->getTimestamp() );
+	}
+
+	public function test_preserves_existing_timestamp_meta_when_adding_a_new_member(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product   = WC_Helper_Product::create_simple_product();
+		$timestamp = '2026-01-02T03:04:05Z';
+		$product->add_meta_data( 'outletpro_added_at', $timestamp, true );
+		$product->save_meta_data();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$this->assertSame( $timestamp, $product->get_meta( 'outletpro_added_at', true, 'edit' ) );
+		$this->assertSame( array( $timestamp ), get_post_meta( $product->get_id(), 'outletpro_added_at', false ) );
+	}
+
 	public function test_records_a_timestamp_after_automatic_markdown(): void {
 		// Arrange.
 		init_taxonomies();

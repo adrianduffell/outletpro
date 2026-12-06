@@ -24,6 +24,7 @@ class Test_Remove_From_Outlet extends WP_UnitTestCase {
 		seed_outlet_status_taxonomy();
 		$product = WC_Helper_Product::create_simple_product();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
 		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
 		$product->save_meta_data();
 
@@ -73,6 +74,7 @@ class Test_Remove_From_Outlet extends WP_UnitTestCase {
 		$product = WC_Helper_Product::create_simple_product();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
 		$product->save_meta_data();
 
 		// Act.
