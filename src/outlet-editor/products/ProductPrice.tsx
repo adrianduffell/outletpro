@@ -4,7 +4,8 @@
  */
 
 import { VisuallyHidden } from '@wordpress/components';
-import { useEntityProp } from '@wordpress/core-data';
+import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
 import { RawHTML } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { PRODUCT_ENTITY } from '../../data/products/product-entity';
@@ -37,6 +38,19 @@ export default function ProductPrice( {
 		'meta_data',
 		item.id
 	);
+	const autoMarkdown = useSelect(
+		( select ) => {
+			const edits = select( coreStore ).getEntityRecordEdits(
+				'root',
+				'site'
+			);
+			return (
+				( edits?.outletpro_auto_markdown ??
+					settings?.outletpro_auto_markdown ) === true
+			);
+		},
+		[ settings?.outletpro_auto_markdown ]
+	);
 	const hasVariations = item.variations.length > 0;
 	const variations = useVariations( hasVariations ? item.id : null );
 	const enteredPrices = item.regular_price === '' ? null : [ item ];
@@ -47,10 +61,11 @@ export default function ProductPrice( {
 	)?.value;
 	const markdownSettings =
 		membership &&
+		autoMarkdown &&
 		// Product is not already in outlet.
 		item.outletpro.is_outlet === false &&
 		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? settings
+			? { ...settings, outletpro_auto_markdown: autoMarkdown }
 			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error
