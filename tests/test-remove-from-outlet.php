@@ -18,6 +18,40 @@ use const OutletPro\OUTLET_STATUS_TAXONOMY;
 
 class Test_Remove_From_Outlet extends WP_UnitTestCase {
 
+	public function test_clears_the_outlet_timestamp(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		$product = WC_Helper_Product::create_simple_product();
+		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+		$product->save_meta_data();
+
+		// Act.
+		remove_from_outlet( $product );
+
+		// Assert.
+		$this->assertFalse( $product->meta_exists( 'outletpro_added_at' ) );
+		$this->assertFalse( metadata_exists( 'post', $product->get_id(), 'outletpro_added_at' ) );
+	}
+
+	public function test_clears_a_stale_timestamp_for_a_nonmember(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		$product = WC_Helper_Product::create_simple_product();
+		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+		$product->save_meta_data();
+
+		// Act.
+		remove_from_outlet( $product );
+
+		// Assert.
+		$this->assertFalse( $product->meta_exists( 'outletpro_added_at' ) );
+		$this->assertFalse( metadata_exists( 'post', $product->get_id(), 'outletpro_added_at' ) );
+	}
+
 	public function test_removes_product_from_outlet(): void {
 		// Arrange.
 		init_taxonomies();
@@ -40,6 +74,7 @@ class Test_Remove_From_Outlet extends WP_UnitTestCase {
 		$product = WC_Helper_Product::create_simple_product();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 		$product->update_meta_data( '_outletpro_disable_auto_markdown', true );
+		$product->update_meta_data( 'outletpro_added_at', '2026-01-02T03:04:05Z' );
 		$product->save_meta_data();
 
 		// Act.
