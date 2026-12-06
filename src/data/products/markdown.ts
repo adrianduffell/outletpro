@@ -71,5 +71,8 @@ export function getMarkdownPrice(
 	if ( ! Number.isSafeInteger( newPrice ) ) {
 		throw new Error( 'Product sale price is invalid.' );
 	}
+	if ( markdown < 100 && newPrice === 0 ) {
+		throw new Error( 'Markdown price must not be zero.' );
+	}
 	return { minorUnits: newPrice, decimals };
 }

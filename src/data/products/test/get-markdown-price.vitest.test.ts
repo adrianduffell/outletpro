@@ -59,14 +59,34 @@ test.each( [ 0, 1, 2, 3, 4, 20 ] )(
 	}
 );
 
-test( 'keeps a zero regular price at zero', () => {
+test( 'rejects a zero markdown price', () => {
 	// Arrange.
 	const regularPrice = parsePriceString( '0.00', 2 );
 	// Act.
-	const sale = getMarkdownPrice( regularPrice, 30 );
+	const calculate = () => getMarkdownPrice( regularPrice, 30 );
 	// Assert.
-	expect( sale ).toEqual( { minorUnits: 0, decimals: 2 } );
+	expect( calculate ).toThrow();
 } );
+
+test.each( [
+	[ '1', 0, 30 ],
+	[ '95', 0, 99 ],
+	[ '0.1', 1, 1 ],
+	[ '0.01', 2, 30 ],
+	[ '0.10', 2, 99 ],
+	[ '0.001', 3, 30 ],
+	[ '0.0001', 4, 30 ],
+] )(
+	'rejects a markdown that would make the price free',
+	( regular, decimals, markdown ) => {
+		// Arrange.
+		const price = parsePriceString( regular, decimals );
+		// Act.
+		const calculate = () => getMarkdownPrice( price, markdown );
+		// Assert.
+		expect( calculate ).toThrow();
+	}
+);
 
 test.each( [
 	{ minorUnits: 9007199254740991, decimals: 2, expected: 6305039478318693 },

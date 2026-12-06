@@ -57,12 +57,39 @@ class Test_Calculate_Sale_Price extends TestCase {
 		return $cases;
 	}
 
-	public function test_keeps_a_zero_price_at_zero(): void {
+	public function test_rejects_a_zero_markdown_price(): void {
+		// Expect.
+		$this->expectException( DomainException::class );
 		// Act.
-		$sale_price = calculate_sale_price( '0.00', 30 );
+		calculate_sale_price( '0.00', 30 );
+	}
 
-		// Assert.
-		$this->assertSame( '0.00', $sale_price );
+	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
+	/**
+	 * @dataProvider unrepresentable_markdowns
+	 */
+	public function test_rejects_a_markdown_that_would_make_a_positive_price_free( string $regular_price, int $markdown ): void {
+		// Expect.
+		$this->expectException( DomainException::class );
+		// Act.
+		calculate_sale_price( $regular_price, $markdown );
+	}
+
+	/**
+	 * Provide markdowns that cannot retain a positive price at the given precision.
+	 *
+	 * @return array<int, array{string, int}>
+	 */
+	public static function unrepresentable_markdowns(): array {
+		return array(
+			array( '1', 30 ),
+			array( '95', 99 ),
+			array( '0.1', 1 ),
+			array( '0.01', 30 ),
+			array( '0.10', 99 ),
+			array( '0.001', 30 ),
+			array( '0.0001', 30 ),
+		);
 	}
 
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.

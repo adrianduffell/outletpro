@@ -13,6 +13,20 @@ use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
 
 class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 
+	public function test_allows_an_explicit_full_markdown_of_a_subprecision_price(): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 100 ) );
+		update_option( 'woocommerce_price_num_decimals', 2 );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->set_regular_price( '0.004' );
+		$product->save();
+		// Act.
+		apply_automatic_markdown( $product );
+		// Assert.
+		$saved = wc_get_product( $product->get_id() );
+		$this->assertSame( '0.00', $saved->get_price( 'edit' ) );
+	}
+
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
 	/**
 	 * @dataProvider formatted_regular_prices
