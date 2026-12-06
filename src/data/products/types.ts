@@ -18,6 +18,10 @@ export type RestProduct = {
 	price_html: string;
 	regular_price: string;
 	sale_price: string;
+	date_on_sale_from?: string | null;
+	date_on_sale_from_gmt?: string | null;
+	date_on_sale_to?: string | null;
+	date_on_sale_to_gmt?: string | null;
 	on_sale: boolean;
 	variations: number[];
 	date_created_gmt: string | null;
@@ -33,5 +37,12 @@ export type RestProduct = {
 
 export type RestVariation = Pick<
 	RestProduct,
-	'id' | 'regular_price' | 'sale_price' | 'on_sale'
+	| 'id'
+	| 'regular_price'
+	| 'sale_price'
+	| 'on_sale'
+	| 'date_on_sale_from'
+	| 'date_on_sale_from_gmt'
+	| 'date_on_sale_to'
+	| 'date_on_sale_to_gmt'
 >;
