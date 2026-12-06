@@ -105,6 +105,7 @@ function parse_range( string $range ): array {
  * @param int    $markdown Markdown percentage between one and 100.
  * @return string Sale price formatted with the same decimal places as the regular price.
  * @throws \InvalidArgumentException If the arguments are invalid.
+ * @throws \DomainException If the calculated price is 0.
  * @throws \RuntimeException If the calculated price is not finite.
  * @internal
  */
@@ -166,5 +167,8 @@ function calculate_sale_price( string $regular_price, int $markdown ): string {
 		throw new \RuntimeException( 'Sale price is invalid.' );
 	}
 	$sale_price = floor( round( $sale_units, $rounding_precision, PHP_ROUND_HALF_UP ) ) / $scale;
+	if ( $markdown < 100 && 0.0 === $sale_price ) {
+		throw new \DomainException( 'Markdown price must not be zero.' );
+	}
 	return number_format( $sale_price, $decimals, '.', '' );
 }
