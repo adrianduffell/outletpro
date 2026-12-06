@@ -8,7 +8,8 @@ import { getMarkdownPrice } from '../../data/products/markdown';
 import { parsePriceString } from '../../data/products/parse-price-string';
 import { priceMinorUnitsToString } from '../../data/products/price-minor-units-to-string';
 import type { RestProduct, RestVariation } from '../../data/products/types';
-import { formatProductPrice } from './markdown-price';
+import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
+import type { MarkdownSettings } from './markdown-price';
 
 export type MarkdownOption = {
 	percentage: number;
@@ -90,7 +91,8 @@ export function getPendingPriceRecord(
 export function getSelectedMarkdown(
 	records: RestVariation[],
 	levels: number[],
-	precision: number
+	precision: number,
+	settings?: MarkdownSettings
 ): number | null {
 	const priced = records.filter( ( record ) => record.regular_price !== '' );
 	if ( priced.length === 0 ) {
@@ -99,12 +101,6 @@ export function getSelectedMarkdown(
 	return (
 		levels.find( ( level ) =>
 			priced.every( ( record ) => {
-				if ( ! record.on_sale ) {
-					return false;
-				}
-				if ( record.sale_price === '' ) {
-					return false;
-				}
 				let price: ReturnType< typeof getMarkdownPrice >;
 				let regular: ReturnType< typeof parsePriceString >;
 				try {
@@ -121,6 +117,26 @@ export function getSelectedMarkdown(
 					return false;
 				}
 				if ( price.minorUnits <= 0 ) {
+					return false;
+				}
+				const preview = settings
+					? calculateMarkdownPrice(
+							{
+								...record,
+								type: 'simple',
+								outletpro: { is_outlet: false },
+							},
+							settings,
+							precision
+						)
+					: null;
+				if ( preview !== null ) {
+					return preview.sale === price.minorUnits / 10 ** precision;
+				}
+				if ( ! record.on_sale ) {
+					return false;
+				}
+				if ( record.sale_price === '' ) {
 					return false;
 				}
 				let sale: ReturnType< typeof parsePriceString >;

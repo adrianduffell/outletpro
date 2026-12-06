@@ -157,6 +157,206 @@ test( 'allows manual markdowns after pending outlet inclusion', () => {
 	);
 } );
 
+test.each( [ 'simple', 'variable' ] )(
+	'keeps the %s auto-markdown preview local when opening choices',
+	async ( type ) => {
+		// Arrange.
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		vi.stubGlobal( 'wc', {
+			wcSettings: { CURRENCY: { ...currency, symbol: '$' } },
+		} );
+		const product = createProduct( {
+			type,
+			regular_price: type === 'variable' ? '' : '10',
+			variations: type === 'variable' ? [ 21, 22, 23 ] : [],
+		} );
+		const variations = [
+			{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+			{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
+		];
+		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
+		const registry = createProductsRegistry( [ product ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ item }
+					settings={ {
+						outletpro_auto_markdown: true,
+						outletpro_markdown_levels: [ 30, 50 ],
+					} }
+				/>
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		fireEvent.click(
+			await view.findByRole( 'button', {
+				name: /Change markdown for Hat$/,
+			} )
+		);
+		// Assert.
+		expect(
+			registry
+				.select( coreStore )
+				.getEntityRecordEdits(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					product.id
+				)
+		).toEqual( { outletpro: { is_outlet: true } } );
+		const entity =
+			type === 'variable'
+				? getVariationEntity( product )
+				: PRODUCT_ENTITY;
+		const records = type === 'variable' ? variations : [];
+		expect(
+			records.filter( ( record ) =>
+				registry
+					.select( coreStore )
+					.hasEditsForEntityRecord(
+						entity.kind,
+						entity.name,
+						record.id
+					)
+			)
+		).toEqual( [] );
+	}
+);
+
+test.each( [ 'simple', 'variable' ] )(
+	'removes the pending %s auto-markdown with one click',
+	async ( type ) => {
+		// Arrange.
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		vi.stubGlobal( 'wc', {
+			wcSettings: { CURRENCY: { ...currency, symbol: '$' } },
+		} );
+		const product = createProduct( {
+			type,
+			regular_price: type === 'variable' ? '' : '10',
+			variations: type === 'variable' ? [ 21, 22, 23 ] : [],
+			meta_data: [ { key: 'unrelated', value: 'kept' } ],
+		} );
+		const variations = [
+			{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+			{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
+		];
+		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
+		const registry = createProductsRegistry( [ product ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ item }
+					settings={ {
+						outletpro_auto_markdown: true,
+						outletpro_markdown_levels: [ 30, 50 ],
+					} }
+				/>
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		const price = await view.findByRole( 'button', {
+			name: /Change markdown for Hat$/,
+		} );
+		fireEvent.click( price );
+		const option = view.getByRole( 'button', {
+			name: /30% off/,
+			pressed: true,
+		} );
+		// Act.
+		fireEvent.click( option );
+		// Assert.
+		expect( view.container.querySelector( 'ins' ) ).toBeNull();
+		expect( price ).toHaveTextContent(
+			type === 'variable' ? '$10.00–$20.00' : '$10.00'
+		);
+		expect(
+			registry
+				.select( coreStore )
+				.getEditedEntityRecord(
+					PRODUCT_ENTITY.kind,
+					PRODUCT_ENTITY.name,
+					product.id
+				)
+		).toMatchObject( {
+			outletpro: { is_outlet: true },
+			meta_data: [
+				...product.meta_data,
+				{ key: '_outletpro_disable_auto_markdown', value: true },
+			],
+		} );
+		const entity =
+			type === 'variable'
+				? getVariationEntity( product )
+				: PRODUCT_ENTITY;
+		const records =
+			type === 'variable' ? variations.slice( 0, 2 ) : [ product ];
+		for ( const record of records ) {
+			expect(
+				registry
+					.select( coreStore )
+					.getEditedEntityRecord(
+						entity.kind,
+						entity.name,
+						record.id
+					)
+			).toMatchObject( {
+				sale_price: '',
+				date_on_sale_from: '',
+				date_on_sale_from_gmt: '',
+				date_on_sale_to: '',
+				date_on_sale_to_gmt: '',
+			} );
+		}
+	}
+);
+
+test.each( [ true, '1' ] )(
+	'leaves an opted-out preview unselected for metadata value %s',
+	( value ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const product = createProduct( {
+			meta_data: [ { key: '_outletpro_disable_auto_markdown', value } ],
+		} );
+		const registry = createProductsRegistry( [ product ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ item }
+					settings={ {
+						outletpro_auto_markdown: true,
+						outletpro_markdown_levels: [ 30 ],
+					} }
+				/>
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		fireEvent.click(
+			view.getByRole( 'button', { name: /Change markdown for Hat$/ } )
+		);
+		// Assert.
+		expect(
+			view.getByRole( 'button', { name: /30% off/ } )
+		).toHaveAttribute( 'aria-pressed', 'false' );
+	}
+);
+
 test( 'closes markdown editing after pending outlet removal', () => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );

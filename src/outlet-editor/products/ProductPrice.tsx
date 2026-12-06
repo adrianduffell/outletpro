@@ -149,7 +149,8 @@ export default function ProductPrice( {
 					choices
 						.filter( ( option ) => ! option.disabled )
 						.map( ( option ) => option.percentage ),
-					currency.precision
+					currency.precision,
+					markdownSettings
 				),
 			};
 		} catch {

@@ -180,6 +180,127 @@ test( 'compares selected options numerically across all priced records', () => {
 	expect( selected ).toBe( 30 );
 } );
 
+test.each( [ '10', '19.99', '20.95' ] )(
+	'selects the automatic preview for regular price %s',
+	( price ) => {
+		// Arrange.
+		const records = [ { ...regular, regular_price: price } ];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 50, 30 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( 30 );
+	}
+);
+
+test.each( [
+	{ sale: '8', expected: 30 },
+	{ sale: '5', expected: 50 },
+] )(
+	'selects the effective markdown over saved sale $sale',
+	( { sale, expected } ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30, 50 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);
+
+test.each( [
+	{ sale: '', onSale: false, expected: 30 },
+	{ sale: '7', onSale: true, expected: 30 },
+	{ sale: '5', onSale: true, expected: null },
+] )(
+	'matches every effective variation price with saved sale $sale',
+	( { sale, onSale, expected } ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: onSale,
+			},
+			{ ...regular, id: 2, regular_price: '20' },
+			{ ...regular, id: 3, regular_price: '' },
+		];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30, 50 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);
+
+test.each( [
+	undefined,
+	{},
+	{ outletpro_auto_markdown: false, outletpro_markdown_levels: [ 30 ] },
+	{ outletpro_auto_markdown: true, outletpro_markdown_levels: [] },
+] )(
+	'leaves an undiscounted product unselected without a preview: %j',
+	( settings ) => {
+		// Arrange.
+		const records = [ regular ];
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBeNull();
+	}
+);
+
+test( 'leaves a preview unselected when its level is unavailable', () => {
+	// Arrange.
+	const records = [ regular ];
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 30, 50 ],
+	};
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 50 ], 2, settings );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
 test( 'leaves mixed variation prices unselected', () => {
 	// Arrange.
 	const records = [
