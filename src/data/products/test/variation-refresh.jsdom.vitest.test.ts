@@ -7,6 +7,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { expect, test, vi } from 'vitest';
 import { PRODUCT_ENTITY } from '../product-entity';
+import loadVariations from '../load-variations';
 import {
 	getVariationEntity,
 	registerVariationEntity,
@@ -153,9 +154,7 @@ test( 'preserves variation drafts when refreshed after a parent save', async () 
 			PRODUCT_ENTITY.name,
 			product.id
 		);
-	await registry
-		.resolveSelect( coreStore )
-		.getEntityRecords( kind, name, VARIATION_QUERY );
+	await loadVariations( product, registry );
 	// Assert.
 	expect(
 		registry.select( coreStore ).getEntityRecordEdits( kind, name, 21 )

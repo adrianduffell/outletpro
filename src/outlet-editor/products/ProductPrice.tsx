@@ -85,7 +85,7 @@ export default function ProductPrice( {
 			className="outletpro-editor-price"
 			aria-live="polite"
 			aria-atomic="true"
-			aria-busy={ waiting && ! variations.error }
+			aria-busy={ hasVariations && variations.isResolving }
 		>
 			{ waiting && status }
 			{ price && (

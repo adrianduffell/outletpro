@@ -5,7 +5,8 @@
 
 import { store as coreStore } from '@wordpress/core-data';
 import { useRegistry, useSelect } from '@wordpress/data';
-import { useEffect } from '@wordpress/element';
+import { useLayoutEffect } from '@wordpress/element';
+import loadVariations from './load-variations';
 import { PRODUCT_ENTITY } from './product-entity';
 import {
 	getVariationEntity,
@@ -27,7 +28,7 @@ export default function useVariations( id: number | null ) {
 					),
 		[ id ]
 	);
-	useEffect( () => {
+	useLayoutEffect( () => {
 		if ( ! product ) {
 			return;
 		}
@@ -36,36 +37,59 @@ export default function useVariations( id: number | null ) {
 	const result = useSelect(
 		( select ) => {
 			if ( ! product ) {
-				return { records: null, error: false };
+				return {
+					records: null,
+					error: false,
+					isResolving: id !== null,
+					needsResolution: false,
+				};
 			}
 			const data = select( coreStore );
 			const { kind, name } = getVariationEntity( product );
 			if ( ! data.getEntityConfig( kind, name ) ) {
-				return { records: null, error: false };
+				return {
+					records: null,
+					error: false,
+					isResolving: true,
+					needsResolution: false,
+				};
 			}
-			const records = data.getEntityRecords< RestVariation >(
-				kind,
-				name,
-				VARIATION_QUERY
+			const args = [ kind, name, VARIATION_QUERY ];
+			const started = data.hasStartedResolution(
+				'getEntityRecords',
+				args
 			);
+			const error = data.hasResolutionFailed( 'getEntityRecords', args );
+			// Start the explicit loader before reading through the resolving selector.
+			const records =
+				started && ! error
+					? data.getEntityRecords< RestVariation >(
+							kind,
+							name,
+							VARIATION_QUERY
+						)
+					: null;
 			return {
 				records,
-				error:
-					records === null &&
-					data.hasFinishedResolution( 'getEntityRecords', [
-						kind,
-						name,
-						VARIATION_QUERY,
-					] ),
+				error,
+				isResolving:
+					! started || data.isResolving( 'getEntityRecords', args ),
+				needsResolution: ! started,
 			};
 		},
-		[ product ]
+		[ product, id ]
 	);
-	useEffect( () => {
-		if ( result.error ) {
-			// eslint-disable-next-line no-console -- Log request failures before showing the safe fallback.
-			console.error( 'Variation prices could not be loaded.' );
+	useLayoutEffect( () => {
+		if ( ! product ) {
+			return;
 		}
-	}, [ result.error ] );
-	return result;
+		if ( result.needsResolution ) {
+			void loadVariations( product, registry );
+		}
+	}, [ product, registry, result.needsResolution ] );
+	return {
+		records: result.records,
+		error: result.error,
+		isResolving: result.isResolving,
+	};
 }
