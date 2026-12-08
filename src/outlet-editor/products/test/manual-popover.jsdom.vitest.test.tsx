@@ -30,6 +30,130 @@ const pendingLevelCases = [
 	{ type: 'variable', pendingLevels: [] },
 ];
 
+test.each( [ 'simple', 'variable' ] )(
+	'reopens %s markdown choices using current drafts',
+	async ( type ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const variable = type === 'variable';
+		const product = createProduct( {
+			type,
+			outletpro: { is_outlet: true },
+			regular_price: variable ? '' : '10',
+			sale_price: variable ? '' : '7',
+			on_sale: ! variable,
+			variations: variable ? [ 21 ] : [],
+		} );
+		vi.mocked( apiFetch )
+			.mockReset()
+			.mockResolvedValue( [
+				{ id: 21, regular_price: '10', sale_price: '7', on_sale: true },
+			] );
+		const registry = createProductsRegistry( [ product ] );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ getProductRow( product, true ) }
+					settings={ { outletpro_markdown_levels: [ 30, 50 ] } }
+				/>
+			</RegistryProvider>
+		);
+		const trigger = await view.findByRole( 'button', {
+			name: /Change markdown for Hat$/,
+		} );
+		fireEvent.click( trigger );
+		await waitFor( () =>
+			expect(
+				view.getByRole( 'button', { name: /30% off/, pressed: true } )
+			).toBeVisible()
+		);
+		fireEvent.click( trigger );
+		const entity = variable
+			? getVariationEntity( product )
+			: PRODUCT_ENTITY;
+		// Act.
+		act( () => {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord(
+					entity.kind,
+					entity.name,
+					variable ? 21 : product.id,
+					{
+						regular_price: '20',
+						sale_price: '10',
+					}
+				);
+		} );
+		fireEvent.click( trigger );
+		// Assert.
+		expect(
+			view.getByRole( 'button', { name: /50% off/, pressed: true } )
+		).toHaveTextContent( '£10.00' );
+		expect(
+			view.getByRole( 'button', { name: /30% off/ } )
+		).toHaveTextContent( '£14.00' );
+	}
+);
+
+test.each( [ 'simple', 'variable' ] )(
+	'updates open %s markdown choices from drafts',
+	async ( type ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const variable = type === 'variable';
+		const product = createProduct( {
+			type,
+			outletpro: { is_outlet: true },
+			regular_price: variable ? '' : '10',
+			variations: variable ? [ 21 ] : [],
+		} );
+		vi.mocked( apiFetch )
+			.mockReset()
+			.mockResolvedValue( [
+				{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+			] );
+		const registry = createProductsRegistry( [ product ] );
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice
+					item={ getProductRow( product, true ) }
+					settings={ { outletpro_markdown_levels: [ 30, 50 ] } }
+				/>
+			</RegistryProvider>
+		);
+		fireEvent.click(
+			await view.findByRole( 'button', {
+				name: /Change markdown for Hat$/,
+			} )
+		);
+		const entity = variable
+			? getVariationEntity( product )
+			: PRODUCT_ENTITY;
+		// Act.
+		act( () => {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord(
+					entity.kind,
+					entity.name,
+					variable ? 21 : product.id,
+					{
+						regular_price: '20',
+						sale_price: '10',
+					}
+				);
+		} );
+		// Assert.
+		expect(
+			view.getByRole( 'button', { name: /50% off/, pressed: true } )
+		).toHaveTextContent( '£10.00' );
+		expect(
+			view.getByRole( 'button', { name: /30% off/ } )
+		).toHaveTextContent( '£14.00' );
+	}
+);
+
 test.each( [
 	{
 		title: 'regular price',

@@ -14,6 +14,7 @@ import useVariations from '../../data/products/useVariations';
 import { getVariationEntity } from '../../data/products/variation-entity';
 import type { RestProduct, RestVariation } from '../../data/products/types';
 import MarkdownPricePopover from './MarkdownPricePopover';
+import MarkdownPriceOptions from './MarkdownPriceOptions';
 import {
 	getManualMarkdownMeta,
 	getMarkdownEdits,
@@ -127,12 +128,12 @@ export default function ProductPrice( {
 		? __( 'Price unavailable', 'outletpro' )
 		: __( 'Loading price…', 'outletpro' );
 	const currency = window.wc.wcSettings.CURRENCY;
-	const { price, options, selected } = ( () => {
+	const { price, records } = ( () => {
 		if ( priceRecords === null ) {
-			return { price: null, options: [], selected: null };
+			return { price: null, records: null };
 		}
 		try {
-			const records = priceRecords.map( ( entry ) =>
+			const pendingRecords = priceRecords.map( ( entry ) =>
 				getPendingPriceRecord(
 					entry.record,
 					entry.edits,
@@ -140,26 +141,11 @@ export default function ProductPrice( {
 				)
 			);
 			const formattedPrice = formatEnteredPrices(
-				records,
+				pendingRecords,
 				currency,
 				markdownSettings
 			);
-			if ( ! canEditMarkdown ) {
-				return { price: formattedPrice, options: [], selected: null };
-			}
-			const choices = getMarkdownOptions( records, levels, currency );
-			return {
-				price: formattedPrice,
-				options: choices,
-				selected: getSelectedMarkdown(
-					records,
-					choices
-						.filter( ( option ) => ! option.disabled )
-						.map( ( option ) => option.percentage ),
-					currency.precision,
-					markdownSettings
-				),
-			};
+			return { price: formattedPrice, records: pendingRecords };
 		} catch {
 			// eslint-disable-next-line no-console -- Log formatting failures before showing the safe fallback.
 			console.error( 'Product prices could not be formatted.' );
@@ -168,11 +154,14 @@ export default function ProductPrice( {
 					regular: __( 'Price unavailable', 'outletpro' ),
 					sale: null,
 				},
-				options: [],
-				selected: null,
+				records: null,
 			};
 		}
 	} )();
+	const canOpenMarkdown =
+		canEditMarkdown &&
+		levels.length > 0 &&
+		records?.some( ( record ) => record.regular_price !== '' );
 	const amountRef = usePriceAnimation(
 		membership,
 		price?.sale ?? price?.regular ?? null,
@@ -229,6 +218,45 @@ export default function ProductPrice( {
 			}
 		} );
 	}
+	function renderMarkdownOptions( onClose: () => void ) {
+		if ( records === null ) {
+			return null;
+		}
+		let options: ReturnType< typeof getMarkdownOptions >;
+		try {
+			options = getMarkdownOptions( records, levels, currency );
+		} catch {
+			// eslint-disable-next-line no-console -- Log calculation failures before showing the safe fallback.
+			console.error( 'Product prices could not be formatted.' );
+			return <p>{ __( 'Price unavailable', 'outletpro' ) }</p>;
+		}
+		const availableLevels = options
+			.filter( ( option ) => ! option.disabled )
+			.map( ( option ) => option.percentage );
+		let selected: number | null;
+		try {
+			selected = getSelectedMarkdown(
+				records,
+				availableLevels,
+				currency.precision,
+				markdownSettings
+			);
+		} catch {
+			// eslint-disable-next-line no-console -- Log calculation failures before showing the safe fallback.
+			console.error( 'Product prices could not be formatted.' );
+			return <p>{ __( 'Price unavailable', 'outletpro' ) }</p>;
+		}
+		return (
+			<MarkdownPriceOptions
+				options={ options }
+				selected={ selected }
+				disabled={ saving }
+				onSelect={ ( option ) => applyMarkdown( option.percentage ) }
+				onReset={ () => applyMarkdown( null ) }
+				onClose={ onClose }
+			/>
+		);
+	}
 	const amounts = price && (
 		<span className="outletpro-editor-price-amounts">
 			{ price.sale ? (
@@ -256,20 +284,15 @@ export default function ProductPrice( {
 			aria-busy={ hasVariations && variations.isResolving }
 		>
 			{ waiting && status }
-			{ canEditMarkdown && options.length > 0 ? (
+			{ canOpenMarkdown ? (
 				<MarkdownPricePopover
 					label={ sprintf(
 						/* translators: %s: product name. */
 						__( 'Change markdown for %s', 'outletpro' ),
 						decodeEntities( item.name )
 					) }
-					options={ options }
-					selected={ selected }
 					disabled={ saving }
-					onSelect={ ( option ) =>
-						applyMarkdown( option.percentage )
-					}
-					onReset={ () => applyMarkdown( null ) }
+					renderContent={ renderMarkdownOptions }
 				>
 					{ amounts }
 				</MarkdownPricePopover>
