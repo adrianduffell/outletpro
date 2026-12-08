@@ -120,6 +120,7 @@ export default function ProductPrice( {
 	} = state;
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
+	const canEditMarkdown = membership && item.canEdit;
 	const disableAutoMarkdown = metaData?.find(
 		( meta ) => meta.key === '_outletpro_disable_auto_markdown'
 	)?.value;
@@ -148,13 +149,17 @@ export default function ProductPrice( {
 					currency.precision
 				)
 			);
+			const formattedPrice = formatEnteredPrices(
+				records,
+				currency,
+				markdownSettings
+			);
+			if ( ! canEditMarkdown ) {
+				return { price: formattedPrice, options: [], selected: null };
+			}
 			const choices = getMarkdownOptions( records, levels, currency );
 			return {
-				price: formatEnteredPrices(
-					records,
-					currency,
-					markdownSettings
-				),
+				price: formattedPrice,
 				options: choices,
 				selected: getSelectedMarkdown(
 					records,
@@ -261,7 +266,7 @@ export default function ProductPrice( {
 			aria-busy={ hasVariations && variations.isResolving }
 		>
 			{ waiting && status }
-			{ membership && item.canEdit && options.length > 0 ? (
+			{ canEditMarkdown && options.length > 0 ? (
 				<MarkdownPricePopover
 					label={ sprintf(
 						/* translators: %s: product name. */
