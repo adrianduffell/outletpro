@@ -17,9 +17,18 @@ import {
 	createProduct,
 	createProductsRegistry,
 } from '../../../data/products/test-utils/store-fixtures';
+import { registerProductEntity } from '../../../data/products';
+import { createSettingsRegistry } from '../../../use-settings/test-utils';
 import { currency } from '../../test-utils';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+
+const pendingLevelCases = [
+	{ type: 'simple', pendingLevels: [ 50 ] },
+	{ type: 'simple', pendingLevels: [] },
+	{ type: 'variable', pendingLevels: [ 50 ] },
+	{ type: 'variable', pendingLevels: [] },
+];
 
 test.each( [
 	{
@@ -157,9 +166,9 @@ test( 'allows manual markdowns after pending outlet inclusion', () => {
 	);
 } );
 
-test.each( [ 'simple', 'variable' ] )(
-	'keeps the %s auto-markdown preview local when opening choices',
-	async ( type ) => {
+test.each( pendingLevelCases )(
+	'keeps the $type preview local with pending levels $pendingLevels',
+	async ( { type, pendingLevels } ) => {
 		// Arrange.
 		vi.mocked( window.matchMedia ).mockReturnValue( {
 			...window.matchMedia( '' ),
@@ -179,28 +188,55 @@ test.each( [ 'simple', 'variable' ] )(
 			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
 		];
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const registry = createProductsRegistry( [ product ] );
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30 ],
+		};
+		const { registry, wrapper } = createSettingsRegistry( settings );
+		registerProductEntity( registry );
+		registry
+			.dispatch( coreStore )
+			.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
+				product,
+			] );
+		registry
+			.dispatch( coreStore )
+			.finishResolution( 'getEntityRecord', [
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				product.id,
+			] );
 		const item = getProductRow( product, true );
 		const view = render(
-			<RegistryProvider value={ registry }>
-				<ProductPrice
-					item={ item }
-					settings={ {
-						outletpro_auto_markdown: true,
-						outletpro_markdown_levels: [ 30, 50 ],
-					} }
-				/>
+			<>
+				<ProductPrice item={ item } settings={ settings } />
 				<OutletToggle item={ item } />
-			</RegistryProvider>
+			</>,
+			{ wrapper }
 		);
 		// Act.
 		fireEvent.click( view.getByRole( 'checkbox' ) );
+		act( () => {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord( 'root', 'site', undefined, {
+					outletpro_markdown_levels: pendingLevels,
+				} );
+		} );
 		fireEvent.click(
 			await view.findByRole( 'button', {
 				name: /Change markdown for Hat$/,
 			} )
 		);
 		// Assert.
+		await waitFor( () =>
+			expect(
+				view.getByRole( 'button', { name: /30% off/, pressed: true } )
+			).toBeVisible()
+		);
+		expect(
+			view.queryByRole( 'button', { name: /50% off/ } )
+		).not.toBeInTheDocument();
 		expect(
 			registry
 				.select( coreStore )
@@ -229,9 +265,9 @@ test.each( [ 'simple', 'variable' ] )(
 	}
 );
 
-test.each( [ 'simple', 'variable' ] )(
-	'removes the pending %s auto-markdown with one click',
-	async ( type ) => {
+test.each( pendingLevelCases )(
+	'removes the $type preview with pending levels $pendingLevels in one click',
+	async ( { type, pendingLevels } ) => {
 		// Arrange.
 		vi.mocked( window.matchMedia ).mockReturnValue( {
 			...window.matchMedia( '' ),
@@ -252,21 +288,40 @@ test.each( [ 'simple', 'variable' ] )(
 			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
 		];
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const registry = createProductsRegistry( [ product ] );
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30 ],
+		};
+		const { registry, wrapper } = createSettingsRegistry( settings );
+		registerProductEntity( registry );
+		registry
+			.dispatch( coreStore )
+			.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
+				product,
+			] );
+		registry
+			.dispatch( coreStore )
+			.finishResolution( 'getEntityRecord', [
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				product.id,
+			] );
 		const item = getProductRow( product, true );
 		const view = render(
-			<RegistryProvider value={ registry }>
-				<ProductPrice
-					item={ item }
-					settings={ {
-						outletpro_auto_markdown: true,
-						outletpro_markdown_levels: [ 30, 50 ],
-					} }
-				/>
+			<>
+				<ProductPrice item={ item } settings={ settings } />
 				<OutletToggle item={ item } />
-			</RegistryProvider>
+			</>,
+			{ wrapper }
 		);
 		fireEvent.click( view.getByRole( 'checkbox' ) );
+		act( () => {
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord( 'root', 'site', undefined, {
+					outletpro_markdown_levels: pendingLevels,
+				} );
+		} );
 		const price = await view.findByRole( 'button', {
 			name: /Change markdown for Hat$/,
 		} );
@@ -322,6 +377,49 @@ test.each( [ 'simple', 'variable' ] )(
 		}
 	}
 );
+
+test( 'keeps newly added markdown choices unavailable before saving settings', () => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [],
+	};
+	const product = createProduct( { outletpro: { is_outlet: true } } );
+	const { registry, wrapper } = createSettingsRegistry( settings );
+	registerProductEntity( registry );
+	registry
+		.dispatch( coreStore )
+		.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
+			product,
+		] );
+	registry
+		.dispatch( coreStore )
+		.finishResolution( 'getEntityRecord', [
+			PRODUCT_ENTITY.kind,
+			PRODUCT_ENTITY.name,
+			product.id,
+		] );
+	const view = render(
+		<ProductPrice
+			item={ getProductRow( product, true ) }
+			settings={ settings }
+		/>,
+		{ wrapper }
+	);
+	// Act.
+	act( () => {
+		registry
+			.dispatch( coreStore )
+			.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [ 30 ],
+			} );
+	} );
+	// Assert.
+	expect(
+		view.queryByRole( 'button', { name: /Change markdown for Hat$/ } )
+	).not.toBeInTheDocument();
+} );
 
 test.each( [ true, '1' ] )(
 	'leaves an opted-out preview unselected for metadata value %s',

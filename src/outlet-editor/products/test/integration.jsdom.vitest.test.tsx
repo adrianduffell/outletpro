@@ -385,6 +385,21 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 		expect(
 			view.getByRole( 'row', { name } ).querySelector( 'ins' )
 		).toHaveTextContent( '£7.00' );
+		fireEvent.click(
+			within( view.getByRole( 'row', { name } ) ).getByRole( 'button', {
+				name: /Change markdown/,
+			} )
+		);
+		const popover = within(
+			view.getByRole( 'dialog', { name: 'Price markdown' } )
+		);
+		expect(
+			popover.getByRole( 'button', { name: /30% off/ } )
+		).toHaveAttribute( 'aria-pressed', 'true' );
+		expect(
+			popover.queryByRole( 'button', { name: /50% off/ } )
+		).not.toBeInTheDocument();
+		fireEvent.click( popover.getByRole( 'button', { name: 'Close' } ) );
 	}
 	// Act.
 	await act( async () => {
@@ -406,6 +421,23 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 	expect(
 		view.getByRole( 'row', { name: /Scarf/ } ).querySelector( 'ins' )
 	).toHaveTextContent( '£5.00–£10.00' );
+	for ( const name of [ /Hat/, /Scarf/ ] ) {
+		fireEvent.click(
+			within( view.getByRole( 'row', { name } ) ).getByRole( 'button', {
+				name: /Change markdown/,
+			} )
+		);
+		const popover = within(
+			view.getByRole( 'dialog', { name: 'Price markdown' } )
+		);
+		expect(
+			popover.getByRole( 'button', { name: /50% off/ } )
+		).toHaveAttribute( 'aria-pressed', 'true' );
+		expect(
+			popover.queryByRole( 'button', { name: /30% off/ } )
+		).not.toBeInTheDocument();
+		fireEvent.click( popover.getByRole( 'button', { name: 'Close' } ) );
+	}
 	expect(
 		vi
 			.mocked( apiFetch )

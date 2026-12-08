@@ -90,11 +90,6 @@ export default function ProductPrice( {
 							record.id
 						)
 					),
-				levels:
-					data.getEntityRecordEdits( 'root', 'site' )
-						?.outletpro_markdown_levels ??
-					settings?.outletpro_markdown_levels ??
-					[],
 				autoMarkdown:
 					( data.getEntityRecordEdits( 'root', 'site' )
 						?.outletpro_auto_markdown ??
@@ -110,14 +105,9 @@ export default function ProductPrice( {
 			settings,
 		]
 	);
-	const {
-		product,
-		editedProduct,
-		priceRecords,
-		saving,
-		levels,
-		autoMarkdown,
-	} = state;
+	const { product, editedProduct, priceRecords, saving, autoMarkdown } =
+		state;
+	const levels = settings?.outletpro_markdown_levels ?? [];
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
 	const canEditMarkdown = membership && item.canEdit;
