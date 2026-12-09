@@ -66,8 +66,11 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
 ## Tests
 
 * Unit tests verify one behavior of the unit under test. Do not use "and" in
-* test names. Split combined behaviors into separate tests. Multiple assertions
-* are on allowed when they verify the same behavior.
+  test names. Split combined behaviors into separate tests. Multiple assertions
+  are on allowed when they verify the same behavior.
+* Tests should survive a refactor of the code without needing modification. Do
+  not test internal implementation details, including using spies to assert
+  internal call counts and arguments.
 * New JavaScript unit tests use Vitest.
 * Tests should be in the global namespace. Deliberately add `use` statements to
   import the namespaced classes, functions, and constants used in the tests.
