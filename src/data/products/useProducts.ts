@@ -10,7 +10,7 @@ import type { ProductQuery } from './product-entity';
 import type { RestProduct } from './types';
 
 export default function useProducts( query: ProductQuery ) {
-	return useSelect(
+	const state = useSelect(
 		( select ) => {
 			const data = select( coreStore );
 			const args = [ PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, query ];
@@ -24,16 +24,6 @@ export default function useProducts( query: ProductQuery ) {
 				! data.hasFinishedResolution( 'getEntityRecords', args );
 			return {
 				records: products,
-				permissions: Object.fromEntries(
-					( products ?? [] ).map( ( product ) => [
-						product.id,
-						data.canUser( 'update', {
-							kind: PRODUCT_ENTITY.kind,
-							name: PRODUCT_ENTITY.name,
-							id: product.id,
-						} ) === true,
-					] )
-				),
 				totalItems: data.getEntityRecordsTotalItems(
 					PRODUCT_ENTITY.kind,
 					PRODUCT_ENTITY.name,
@@ -47,4 +37,19 @@ export default function useProducts( query: ProductQuery ) {
 		},
 		[ query ]
 	);
+	const permissions = useSelect(
+		( select ) =>
+			Object.fromEntries(
+				( state.records ?? [] ).map( ( product ) => [
+					product.id,
+					select( coreStore ).canUser( 'update', {
+						kind: PRODUCT_ENTITY.kind,
+						name: PRODUCT_ENTITY.name,
+						id: product.id,
+					} ) === true,
+				] )
+			),
+		[ state.records ]
+	);
+	return { ...state, permissions };
 }
