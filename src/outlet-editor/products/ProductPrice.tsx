@@ -48,36 +48,15 @@ export default function ProductPrice( {
 					PRODUCT_ENTITY.name,
 					item.id
 				) ?? item;
-			const editedProduct: RestProduct = {
-				...product,
-				...data.getEntityRecordEdits(
-					PRODUCT_ENTITY.kind,
-					PRODUCT_ENTITY.name,
-					item.id
-				),
-			};
-			const enteredPrices =
-				editedProduct.regular_price === '' ? null : [ product ];
-			const records = hasVariations ? variations.records : enteredPrices;
+			const productEdits = data.getEntityRecordEdits(
+				PRODUCT_ENTITY.kind,
+				PRODUCT_ENTITY.name,
+				item.id
+			);
+			const records = hasVariations ? variations.records : [ product ];
 			return {
 				product,
-				editedProduct,
-				priceRecords:
-					records?.map( ( record ) => ( {
-						record: {
-							...record,
-							...data.getEntityRecordEdits(
-								entity.kind,
-								entity.name,
-								record.id
-							),
-						},
-						edits: data.getEntityRecordEdits(
-							entity.kind,
-							entity.name,
-							record.id
-						),
-					} ) ) ?? null,
+				productEdits,
 				saving:
 					data.isSavingEntityRecord(
 						PRODUCT_ENTITY.kind,
@@ -106,8 +85,22 @@ export default function ProductPrice( {
 			settings,
 		]
 	);
-	const { product, editedProduct, priceRecords, saving, autoMarkdown } =
-		state;
+	const { product, productEdits, saving, autoMarkdown } = state;
+	const editedProduct: RestProduct = { ...product, ...productEdits };
+	const enteredPrices =
+		editedProduct.regular_price === '' ? null : [ product ];
+	const savedRecords = hasVariations ? variations.records : enteredPrices;
+	const recordEdits = useSelect(
+		( select ) =>
+			savedRecords?.map( ( record ) =>
+				select( coreStore ).getEntityRecordEdits(
+					entity.kind,
+					entity.name,
+					record.id
+				)
+			) ?? null,
+		[ savedRecords, entity.kind, entity.name ]
+	);
 	const levels = settings?.outletpro_markdown_levels ?? [];
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
@@ -129,14 +122,14 @@ export default function ProductPrice( {
 		: __( 'Loading price…', 'outletpro' );
 	const currency = window.wc.wcSettings.CURRENCY;
 	const { price, records } = ( () => {
-		if ( priceRecords === null ) {
+		if ( savedRecords === null ) {
 			return { price: null, records: null };
 		}
 		try {
-			const pendingRecords = priceRecords.map( ( entry ) =>
+			const pendingRecords = savedRecords.map( ( record, index ) =>
 				getPendingPriceRecord(
-					entry.record,
-					entry.edits,
+					{ ...record, ...recordEdits?.[ index ] },
+					recordEdits?.[ index ],
 					currency.precision
 				)
 			);
@@ -174,7 +167,7 @@ export default function ProductPrice( {
 		if ( ! item.canEdit ) {
 			return;
 		}
-		// Read current drafts again at the action boundary, then validate the entire choice.
+		// Read current unsaved edits again at the action boundary, then validate the entire choice.
 		const data = registry.select( coreStore );
 		const parent: RestProduct = {
 			...data.getEntityRecord< RestProduct >(

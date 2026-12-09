@@ -31,7 +31,7 @@ const pendingLevelCases = [
 ];
 
 test.each( [ 'simple', 'variable' ] )(
-	'reopens %s markdown choices using current drafts',
+	'reopens %s markdown choices using current unsaved edits',
 	async ( type ) => {
 		// Arrange.
 		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
@@ -97,7 +97,7 @@ test.each( [ 'simple', 'variable' ] )(
 );
 
 test.each( [ 'simple', 'variable' ] )(
-	'updates open %s markdown choices from drafts',
+	'updates open %s markdown choices from unsaved edits',
 	async ( type ) => {
 		// Arrange.
 		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
@@ -716,7 +716,7 @@ test( 'deselects a numerically matching sale to remove markdown', () => {
 	).toMatchObject( { meta_data: product.meta_data } );
 } );
 
-test( 'retains variation drafts across remounting', async () => {
+test( 'retains unsaved variation edits across remounting', async () => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( {
