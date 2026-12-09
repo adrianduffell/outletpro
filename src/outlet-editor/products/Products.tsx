@@ -8,7 +8,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
 import { DataViews } from '@wordpress/dataviews/wp';
 import type { View } from '@wordpress/dataviews/wp';
-import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { memo, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getProductFields } from './fields';
 import type { ProductQuery } from '../../data/products/product-entity';
@@ -18,7 +18,7 @@ import './style.css';
 import { getProductRow } from './presentation';
 import type { MarkdownSettings } from './markdown-price';
 
-export default function Products( {
+function Products( {
 	disabled = false,
 	markdownSettings,
 }: {
@@ -223,3 +223,5 @@ export default function Products( {
 		</section>
 	);
 }
+
+export default memo( Products );

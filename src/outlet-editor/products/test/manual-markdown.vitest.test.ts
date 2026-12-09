@@ -180,6 +180,127 @@ test( 'compares selected options numerically across all priced records', () => {
 	expect( selected ).toBe( 30 );
 } );
 
+test.each( [ '10', '19.99', '20.95' ] )(
+	'selects the automatic preview for regular price %s',
+	( price ) => {
+		// Arrange.
+		const records = [ { ...regular, regular_price: price } ];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 50, 30 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( 30 );
+	}
+);
+
+test.each( [
+	{ sale: '8', expected: 30 },
+	{ sale: '5', expected: 50 },
+] )(
+	'selects the effective markdown over saved sale $sale',
+	( { sale, expected } ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30, 50 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);
+
+test.each( [
+	{ sale: '', onSale: false, expected: 30 },
+	{ sale: '7', onSale: true, expected: 30 },
+	{ sale: '5', onSale: true, expected: null },
+] )(
+	'matches every effective variation price with saved sale $sale',
+	( { sale, onSale, expected } ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: onSale,
+			},
+			{ ...regular, id: 2, regular_price: '20' },
+			{ ...regular, id: 3, regular_price: '' },
+		];
+		const settings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30, 50 ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);
+
+test.each( [
+	undefined,
+	{},
+	{ outletpro_auto_markdown: false, outletpro_markdown_levels: [ 30 ] },
+	{ outletpro_auto_markdown: true, outletpro_markdown_levels: [] },
+] )(
+	'leaves an undiscounted product unselected without a preview: %j',
+	( settings ) => {
+		// Arrange.
+		const records = [ regular ];
+		// Act.
+		const selected = getSelectedMarkdown(
+			records,
+			[ 30, 50 ],
+			2,
+			settings
+		);
+		// Assert.
+		expect( selected ).toBeNull();
+	}
+);
+
+test( 'leaves a preview unselected when its level is unavailable', () => {
+	// Arrange.
+	const records = [ regular ];
+	const settings = {
+		outletpro_auto_markdown: true,
+		outletpro_markdown_levels: [ 30, 50 ],
+	};
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 50 ], 2, settings );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
 test( 'leaves mixed variation prices unselected', () => {
 	// Arrange.
 	const records = [
@@ -189,6 +310,43 @@ test( 'leaves mixed variation prices unselected', () => {
 			id: 2,
 			regular_price: '20',
 			sale_price: '10',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test.each( [ '7.005', '7.0001' ] )(
+	'leaves a saved sale requiring rounding unselected: %s',
+	( sale ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: '10',
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		// Act.
+		const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+		// Assert.
+		expect( selected ).toBeNull();
+	}
+);
+
+test( 'leaves a variation group unselected when one sale requires rounding', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '10', sale_price: '7', on_sale: true },
+		{
+			...regular,
+			id: 2,
+			regular_price: '20',
+			sale_price: '14.005',
 			on_sale: true,
 		},
 	];
@@ -214,6 +372,55 @@ test( 'leaves inactive saved sales unselected', () => {
 	const selected = getSelectedMarkdown( records, [ 30 ], 2 );
 	// Assert.
 	expect( selected ).toBeNull();
+} );
+
+test( 'leaves an inactive sale unselected with a 100% level', () => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '20' } ];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 100 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'finds a selected markdown after a 100% level', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '20', sale_price: '10', on_sale: true },
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 100, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 50 );
+} );
+
+test( 'leaves a non-positive sale unselected', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '20', sale_price: '0', on_sale: true },
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 100 ], 2 );
+	// Assert.
+	expect( selected ).toBeNull();
+} );
+
+test( 'skips a level that rounds an affected price to zero', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '1', sale_price: '0.70', on_sale: true },
+		{
+			...regular,
+			id: 2,
+			regular_price: '0.05',
+			sale_price: '0.03',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 99, 30 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 30 );
 } );
 
 test( 'shows prices with savings for every configured level', () => {
@@ -253,6 +460,24 @@ test( 'disables a choice with a non-positive price', () => {
 	// Assert.
 	expect( options[ 0 ].disabled ).toBe( false );
 	expect( options[ 1 ].disabled ).toBe( true );
+} );
+
+test( 'disables a choice that rounds an affected price to zero', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '1' },
+		{ ...regular, id: 2, regular_price: '0.05' },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30, 99 ], currency );
+	// Assert.
+	expect( options[ 0 ].disabled ).toBe( false );
+	expect( options[ 1 ] ).toEqual( {
+		percentage: 99,
+		price: 'Price unavailable',
+		savings: '—',
+		disabled: true,
+	} );
 } );
 
 test( 'omits choices for unpriced records', () => {
