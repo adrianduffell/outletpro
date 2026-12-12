@@ -4,6 +4,8 @@ Outlet uses the following terminology:
 
 | Name            | Definition                                                |
 | --------------- | --------------------------------------------------------- |
+| Markdown        | The percentage discount off a product’s regular price     |
+| Mark down       | To apply a markdown to a product                          |
 | Outlet          | Shopping destination featuring deals on overstocked items |
 | Outlet page     | WordPress page containing the outlet                      |
 | Outlet products | Products included in the store’s outlet                   |
