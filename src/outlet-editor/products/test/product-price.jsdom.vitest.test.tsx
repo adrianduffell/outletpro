@@ -161,6 +161,16 @@ test.each( [ 'simple', 'external', 'custom-priced' ] )(
 
 test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	[
+		{
+			outletpro: { is_outlet: true },
+			regular_price: '10',
+			sale_price: '',
+			on_sale: false,
+		},
+		settings,
+		'£10.00',
+	],
+	[
 		{ outletpro: { is_outlet: true }, sale_price: '7.00', on_sale: true },
 		settings,
 		'£7.00',
@@ -219,3 +229,36 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	// Assert.
 	expect( price?.innerHTML ).toBe( html );
 } );
+
+test.each( [ '0.004', '0.005' ] )(
+	'shows an unavailable price when an automatic markdown rounds %s to zero',
+	( regularPrice ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		vi.mocked( apiFetch ).mockReset();
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		const product = createProduct( { regular_price: regularPrice } );
+		const registry = createProductsRegistry( [ product ] );
+		const item = getProductRow( product, true );
+		const errorLog = vi
+			.spyOn( console, 'error' )
+			.mockImplementation( () => {} );
+		try {
+			const view = render(
+				<RegistryProvider value={ registry }>
+					<ProductPrice item={ item } settings={ settings } />
+					<OutletToggle item={ item } />
+				</RegistryProvider>
+			);
+			// Act.
+			fireEvent.click( view.getByRole( 'checkbox' ) );
+			// Assert.
+			expect( view.getByText( 'Price unavailable' ) ).toBeVisible();
+		} finally {
+			errorLog.mockRestore();
+		}
+	}
+);
