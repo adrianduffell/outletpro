@@ -8,7 +8,7 @@ import { getMarkdownPrice } from '../../data/products/markdown';
 import { parsePriceString } from '../../data/products/parse-price-string';
 import { priceMinorUnitsToString } from '../../data/products/price-minor-units-to-string';
 import type { RestProduct, RestVariation } from '../../data/products/types';
-import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
+import { formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 
 export type MarkdownOption = {
@@ -119,33 +119,42 @@ export function getSelectedMarkdown(
 				if ( price.minorUnits <= 0 ) {
 					return false;
 				}
-				const preview = settings
-					? calculateMarkdownPrice(
-							{
-								...record,
-								type: 'simple',
-								outletpro: { is_outlet: false },
-							},
-							settings,
-							precision
+				let matchesSavedPrice = false;
+				if ( record.on_sale && record.sale_price !== '' ) {
+					try {
+						matchesSavedPrice =
+							parsePriceString( record.sale_price, precision )
+								.minorUnits === price.minorUnits;
+					} catch {
+						matchesSavedPrice = false;
+					}
+				}
+				if ( settings?.outletpro_auto_markdown !== true ) {
+					return matchesSavedPrice;
+				}
+				const automaticLevels = settings.outletpro_markdown_levels;
+				if ( automaticLevels === undefined ) {
+					return matchesSavedPrice;
+				}
+				if ( automaticLevels.length === 0 ) {
+					return matchesSavedPrice;
+				}
+				const automaticPrice = getMarkdownPrice(
+					regular,
+					Math.min( ...automaticLevels )
+				);
+				const existingSale = record.on_sale
+					? Number.parseFloat(
+							record.sale_price === '' ? '0' : record.sale_price
 						)
-					: null;
-				if ( preview !== null ) {
-					return preview.sale === price.minorUnits / 10 ** precision;
+					: Infinity;
+				if (
+					automaticPrice.minorUnits / 10 ** precision <
+					existingSale
+				) {
+					return automaticPrice.minorUnits === price.minorUnits;
 				}
-				if ( ! record.on_sale ) {
-					return false;
-				}
-				if ( record.sale_price === '' ) {
-					return false;
-				}
-				let sale: ReturnType< typeof parsePriceString >;
-				try {
-					sale = parsePriceString( record.sale_price, precision );
-				} catch {
-					return false;
-				}
-				return sale.minorUnits === price.minorUnits;
+				return matchesSavedPrice;
 			} )
 		) ?? null
 	);
