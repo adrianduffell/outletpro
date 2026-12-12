@@ -68,6 +68,59 @@ function register_added_at_meta(): void {
 }
 
 /**
+ * Returns the matching step in the markdown ladder for a given day.
+ *
+ * Matches the minimum day. For example, a request for day 16 in a ladder of
+ * [ 1, 10 ], [ 15, 20 ], [ 30, 30 ] returns 20, the amount for day 15.
+ *
+ * @param int $day Day number.
+ * @throws \InvalidArgumentException If the day is not positive.
+ * @throws \RuntimeException If the ladder or selected percentage is invalid.
+ * @internal
+ */
+function get_auto_markdown_amount( int $day ): ?int {
+	if ( $day < 1 ) {
+		throw new \InvalidArgumentException( 'Outlet day must be positive.' );
+	}
+	$ladder = get_option( OUTLET_MARKDOWN_LADDER_OPTION, array() );
+	if ( ! is_array( $ladder ) ) {
+		throw new \RuntimeException( 'Markdown ladder must be an array.' );
+	}
+	$selected_day  = 0;
+	$selected_step = null;
+	foreach ( $ladder as $step ) {
+		if ( ! is_int( $step[0] ) ) {
+			throw new \RuntimeException( 'Markdown ladder day must be an integer.' );
+		}
+		if ( $step[0] < 1 ) {
+			throw new \RuntimeException( 'Markdown ladder day must be positive.' );
+		}
+		if ( $step[0] > $day ) {
+			continue;
+		}
+		if ( $step[0] <= $selected_day ) {
+			continue;
+		}
+		$selected_day  = $step[0];
+		$selected_step = $step;
+	}
+	if ( null === $selected_step ) {
+		return null;
+	}
+	$markdown = $selected_step[1];
+	if ( ! is_int( $markdown ) ) {
+		throw new \RuntimeException( 'Markdown level must be an integer.' );
+	}
+	if ( $markdown < 1 ) {
+		throw new \RuntimeException( 'Markdown level is below the allowed range.' );
+	}
+	if ( $markdown > 100 ) {
+		throw new \RuntimeException( 'Markdown level exceeds the allowed range.' );
+	}
+	return $markdown;
+}
+
+/**
  * Set and save sale prices using the store's lowest markdown level.
  *
  * Replaces regular sale prices only when it would make the new price lower.
