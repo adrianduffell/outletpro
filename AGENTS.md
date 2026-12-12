@@ -107,6 +107,6 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
 
 * GitHub flow is used to commit changes.
 * New branches start from the latest `main`.
-* Branch names are succinct and have no folder prefixes.
+* Branch names are succinct. Folder prefixes are used only for release branches.
 * Commits are atomic. 
 * Branches are merged using GitHub's squash commits option.
