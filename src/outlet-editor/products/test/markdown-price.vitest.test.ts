@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { calculateMarkdownPrice, formatProductPrice } from '../markdown-price';
+import type { MarkdownSettings } from '../markdown-price';
 
 const [ header, ...rows ] = readFileSync(
 	new URL( '../../../../fixtures/charm-pricing.csv', import.meta.url ),
@@ -55,7 +56,7 @@ test.each( charmPricingCases )(
 			product,
 			{
 				outletpro_auto_markdown: true,
-				outletpro_markdown_levels: [ markdown ],
+				outletpro_automarkdown_ladder: [ [ 1, markdown ] ],
 			},
 			precision
 		);
@@ -65,8 +66,117 @@ test.each( charmPricingCases )(
 	}
 );
 
+test( 'uses the Day 1 percentage', () => {
+	// Arrange.
+	const product = createProduct( { regular_price: '20' } );
+	// Act.
+	const price = calculateMarkdownPrice(
+		product,
+		{
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [
+				[ 45, 60 ],
+				[ 1, 20 ],
+				[ 15, 40 ],
+			],
+		},
+		2
+	);
+	// Assert.
+	expect( price ).toEqual( { regular: 20, sale: 16 } );
+} );
+
+test.each< MarkdownSettings >( [
+	{},
+	{ outletpro_automarkdown_ladder: [] },
+	{
+		outletpro_automarkdown_ladder: [
+			[ 15, 40 ],
+			[ 45, 60 ],
+		],
+	},
+] )( 'returns no preview without a Day 1 step: %j', ( settings ) => {
+	// Arrange.
+	const product = createProduct();
+	// Act.
+	const price = calculateMarkdownPrice(
+		product,
+		{ ...settings, outletpro_auto_markdown: true },
+		2
+	);
+	// Assert.
+	expect( price ).toBeNull();
+} );
+
+test( 'uses the last Day 1 percentage', () => {
+	// Arrange.
+	const product = createProduct( { regular_price: '20' } );
+	// Act.
+	const price = calculateMarkdownPrice(
+		product,
+		{
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [
+				[ 1, 60 ],
+				[ 15, 40 ],
+				[ 1, 20 ],
+			],
+		},
+		2
+	);
+	// Assert.
+	expect( price?.sale ).toBe( 16 );
+} );
+
+test( 'preserves the configured ladder order', () => {
+	// Arrange.
+	const product = createProduct();
+	const ladder: [ number, number ][] = [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	];
+	// Act.
+	calculateMarkdownPrice(
+		product,
+		{
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: ladder,
+		},
+		2
+	);
+	// Assert.
+	expect( ladder ).toEqual( [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	] );
+} );
+
+test.each( [ 0, 101, 30.5 ] )(
+	'ignores invalid percentages on later days: %s',
+	( markdown ) => {
+		// Arrange.
+		const product = createProduct( { regular_price: '20' } );
+		// Act.
+		const price = calculateMarkdownPrice(
+			product,
+			{
+				outletpro_auto_markdown: true,
+				outletpro_automarkdown_ladder: [
+					[ 1, 20 ],
+					[ 15, markdown ],
+				],
+			},
+			2
+		);
+		// Assert.
+		expect( price?.sale ).toBe( 16 );
+	}
+);
+
 test.each( [
-	[ '19.99', [ 70, 30, 50 ], 2, 19.99, 13.99 ],
+	[ '19.99', [ 30, 50, 70 ], 2, 19.99, 13.99 ],
 	[ '19.99', [ 30 ], 0, 20, 14 ],
 	[ '2.991', [ 30 ], 2, 2.99, 1.99 ],
 	[ '1080.01', [ 30 ], 0, 1080, 750 ],
@@ -90,7 +200,9 @@ test.each( [
 			product,
 			{
 				outletpro_auto_markdown: true,
-				outletpro_markdown_levels: levels,
+				outletpro_automarkdown_ladder: levels.map(
+					( amount, index ) => [ 1 + index * 14, amount ]
+				),
 			},
 			precision
 		);
@@ -114,7 +226,7 @@ test.each( [ '140.50', '140.65', '0', '' ] )(
 			product,
 			{
 				outletpro_auto_markdown: true,
-				outletpro_markdown_levels: [ 30 ],
+				outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			},
 			2
 		);
@@ -132,7 +244,10 @@ test.each( [
 	// Act.
 	const price = calculateMarkdownPrice(
 		product,
-		{ outletpro_auto_markdown: true, outletpro_markdown_levels: [ 30 ] },
+		{
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		},
 		2
 	);
 	// Assert.
@@ -161,7 +276,9 @@ test.each( [
 			item,
 			{
 				outletpro_auto_markdown: enabled,
-				outletpro_markdown_levels: levels,
+				outletpro_automarkdown_ladder: levels.map(
+					( amount, index ) => [ 1 + index * 14, amount ]
+				),
 			},
 			2
 		);
@@ -171,7 +288,7 @@ test.each( [
 );
 
 test.each( [ [ 0 ], [ 101 ], [ 30.5 ] ] )(
-	'rejects invalid markdowns %j',
+	'rejects invalid Day 1 markdowns %j',
 	( level ) => {
 		// Arrange.
 		const product = createProduct();
@@ -181,7 +298,7 @@ test.each( [ [ 0 ], [ 101 ], [ 30.5 ] ] )(
 				product,
 				{
 					outletpro_auto_markdown: true,
-					outletpro_markdown_levels: [ level ],
+					outletpro_automarkdown_ladder: [ [ 1, level ] ],
 				},
 				2
 			)
@@ -200,7 +317,7 @@ test.each( [ '10garbage', 'Infinity' ] )(
 				product,
 				{
 					outletpro_auto_markdown: true,
-					outletpro_markdown_levels: [ 30 ],
+					outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 				},
 				2
 			)

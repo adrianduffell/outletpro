@@ -4,6 +4,7 @@
  */
 
 import { expect, test } from 'vitest';
+import type { MarkdownSettings } from '../markdown-price';
 import formatEnteredPrices from '../price-display';
 import { currency } from '../../test-utils';
 
@@ -75,9 +76,12 @@ test.each( [
 	],
 ] )( 'previews the variation range %j', ( records, regular, sale ) => {
 	// Arrange.
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 50, 30 ],
+		outletpro_automarkdown_ladder: [
+			[ 15, 50 ],
+			[ 1, 30 ],
+		],
 	};
 	// Act.
 	const price = formatEnteredPrices( records, currency, settings );

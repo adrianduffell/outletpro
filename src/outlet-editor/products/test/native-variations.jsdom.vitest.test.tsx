@@ -93,7 +93,7 @@ test( 'previews all native pages, reverses locally, and refreshes saved variatio
 					item={ item }
 					settings={ {
 						outletpro_auto_markdown: true,
-						outletpro_markdown_levels: [ 30 ],
+						outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 					} }
 				/>
 				<OutletToggle item={ item } />

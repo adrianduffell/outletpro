@@ -29,6 +29,7 @@ function Products( {
 	const settingsKey = JSON.stringify( [
 		markdownSettings?.outletpro_auto_markdown,
 		markdownSettings?.outletpro_markdown_levels,
+		markdownSettings?.outletpro_automarkdown_ladder,
 	] );
 	const previousSettings = useRef( settingsKey );
 	useEffect( () => {

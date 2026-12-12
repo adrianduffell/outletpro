@@ -23,9 +23,9 @@ import { registerProductEntity } from '../../../data/products';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
-const settings = {
+const settings: MarkdownSettings = {
 	outletpro_auto_markdown: true,
-	outletpro_markdown_levels: [ 30 ],
+	outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 };
 
 test.each( [ true, false ] )(
@@ -169,7 +169,7 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	[ { sale_price: '7.00', on_sale: true }, settings, '£7.00' ],
 	[ {}, { ...settings, outletpro_auto_markdown: false }, '£10.00' ],
 	[ {}, undefined, '£10.00' ],
-	[ {}, { ...settings, outletpro_markdown_levels: [] }, '£10.00' ],
+	[ {}, { ...settings, outletpro_automarkdown_ladder: [] }, '£10.00' ],
 	[ { sale_price: '5.00', on_sale: false }, undefined, '£10.00' ],
 	[ { regular_price: '0' }, settings, '£0.00' ],
 	[ { sale_price: '0', on_sale: true }, settings, '£0.00' ],

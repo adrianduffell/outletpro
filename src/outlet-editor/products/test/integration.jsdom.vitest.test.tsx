@@ -213,6 +213,7 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	const { registry, wrapper } = createEditorRegistry( {
 		outletpro_auto_markdown: true,
 		outletpro_markdown_levels: [ 30 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	} );
 	registerProductEntity( registry );
 	const view = render(
@@ -314,6 +315,7 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 	const settings = {
 		outletpro_auto_markdown: true,
 		outletpro_markdown_levels: [ 30 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	};
 	let saved = createProduct( {
 		outletpro: { is_outlet: true },
@@ -378,6 +380,7 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 			.dispatch( coreStore )
 			.editEntityRecord( 'root', 'site', undefined, {
 				outletpro_markdown_levels: [ 50 ],
+				outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
 			} );
 	} );
 	// Assert.
@@ -446,7 +449,10 @@ test( 'uses saved markdown settings and refreshes products without losing staged
 		[
 			expect.objectContaining( {
 				path: '/wp/v2/settings',
-				data: { outletpro_markdown_levels: [ 50 ] },
+				data: {
+					outletpro_markdown_levels: [ 50 ],
+					outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
+				},
 			} ),
 		],
 	] );
