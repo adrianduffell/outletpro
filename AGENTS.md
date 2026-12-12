@@ -102,3 +102,11 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
   logic.
 * Define mock behaviour per test (e.g. in Jest, with `mockResolvedValue`), not
   globally (avoid global mocks where possible).
+
+## Git workflow
+
+* GitHub flow is used to commit changes.
+* New branches start from the latest `main`.
+* Branch names are succinct. Folder prefixes are used only for release branches.
+* Commits are atomic.
+* Branches are merged using GitHub's squash commits option.
