@@ -44,6 +44,12 @@ that it hasn't already been incremented for that release by comparing `VERSION`
 with the "Last updated" comment on `DB_VERSION`, ignoring the `-dev` suffix.
 Update the "Last updated" comment whenever `DB_VERSION` is incremented.
 
+## Prices
+
+Avoid floats. Use plain strings for prices, except in calculations. Perform
+price calculations with integers in minor units, represented as an array
+containing the amount and its decimal precision. e.g. "19.95" is [ 1995, 2 ].
+
 ## Pull Requests
 
 * PRs should be fewer than 500 lines in size.
