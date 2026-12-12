@@ -87,6 +87,33 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
 	/**
+	 * @dataProvider malformed_ladder_steps
+	 * @param mixed $step Configured ladder step.
+	 */
+	public function test_rejects_a_malformed_step( mixed $step ): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( $step ) );
+		// Expect.
+		$this->expectException( RuntimeException::class );
+		// Act.
+		get_auto_markdown_amount( 1 );
+	}
+
+	/**
+	 * Provide malformed ladder steps.
+	 *
+	 * @return array<array{mixed}>
+	 */
+	public static function malformed_ladder_steps(): array {
+		return array(
+			array( new stdClass() ),
+			array( array( 1 => 30 ) ),
+			array( array( 1 ) ),
+		);
+	}
+
+	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
+	/**
 	 * @dataProvider invalid_ladder_percentages
 	 * @param array<array<mixed>> $ladder Configured ladder.
 	 */

@@ -89,6 +89,12 @@ function get_auto_markdown_amount( int $day ): ?int {
 	$selected_day  = 0;
 	$selected_step = null;
 	foreach ( $ladder as $step ) {
+		if ( ! is_array( $step ) ) {
+			throw new \RuntimeException( 'Markdown ladder step must be an array.' );
+		}
+		if ( ! array_key_exists( 0, $step ) ) {
+			throw new \RuntimeException( 'Markdown ladder day is missing.' );
+		}
 		if ( ! is_int( $step[0] ) ) {
 			throw new \RuntimeException( 'Markdown ladder day must be an integer.' );
 		}
@@ -106,6 +112,9 @@ function get_auto_markdown_amount( int $day ): ?int {
 	}
 	if ( null === $selected_step ) {
 		return null;
+	}
+	if ( ! array_key_exists( 1, $selected_step ) ) {
+		throw new \RuntimeException( 'Markdown level is missing.' );
 	}
 	$markdown = $selected_step[1];
 	if ( ! is_int( $markdown ) ) {
