@@ -47,6 +47,11 @@ const test = base.extend( {
 					outletpro_markdown_levels: [ 30, 50, 70 ],
 					outletpro_price_levels: [ 10, 25, 50 ],
 					outletpro_auto_markdown: true,
+					outletpro_automarkdown_ladder: [
+						[ 1, 30 ],
+						[ 15, 50 ],
+						[ 45, 70 ],
+					],
 				},
 			} );
 			const page = await browser.newPage( {
@@ -72,6 +77,8 @@ const test = base.extend( {
 						settings.outletpro_markdown_levels,
 					outletpro_price_levels: settings.outletpro_price_levels,
 					outletpro_auto_markdown: settings.outletpro_auto_markdown,
+					outletpro_automarkdown_ladder:
+						settings.outletpro_automarkdown_ladder,
 				},
 			} );
 			await requestUtils.rest( {

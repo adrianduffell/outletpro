@@ -6,6 +6,7 @@
 export type MarkdownSettings = {
 	outletpro_auto_markdown?: boolean;
 	outletpro_markdown_levels?: number[];
+	outletpro_automarkdown_ladder?: [ number, number ][];
 };
 
 const pricePattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -39,26 +40,26 @@ export function calculateMarkdownPrice(
 	if ( settings.outletpro_auto_markdown !== true ) {
 		return null;
 	}
-	const levels = settings.outletpro_markdown_levels;
-	if ( levels === undefined ) {
+	const ladder = settings.outletpro_automarkdown_ladder;
+	if ( ladder === undefined ) {
 		return null;
 	}
-	if ( ! Array.isArray( levels ) ) {
-		throw new Error( 'Markdown levels must be an array.' );
+	if ( ! Array.isArray( ladder ) ) {
+		throw new Error( 'Markdown ladder must be an array.' );
 	}
-	if ( levels.length === 0 ) {
+	const step = [ ...ladder ].reverse().find( ( [ day ] ) => day === 1 );
+	if ( step === undefined ) {
 		return null;
 	}
-	for ( const level of levels ) {
-		if ( ! Number.isInteger( level ) ) {
-			throw new Error( 'Markdown level must be an integer.' );
-		}
-		if ( level < 1 ) {
-			throw new Error( 'Markdown level is below the allowed range.' );
-		}
-		if ( level > 100 ) {
-			throw new Error( 'Markdown level exceeds the allowed range.' );
-		}
+	const [ , markdown ] = step;
+	if ( ! Number.isInteger( markdown ) ) {
+		throw new Error( 'Markdown level must be an integer.' );
+	}
+	if ( markdown < 1 ) {
+		throw new Error( 'Markdown level is below the allowed range.' );
+	}
+	if ( markdown > 100 ) {
+		throw new Error( 'Markdown level exceeds the allowed range.' );
 	}
 	if ( product.regular_price === '' ) {
 		return null;
@@ -91,7 +92,7 @@ export function calculateMarkdownPrice(
 	const scale = 10 ** precision;
 	// Match calculate_sale_price() in PR #1493, including its noise normalization.
 	const roundingPrecision = Math.max( 2, 6 - precision );
-	const remainingPercent = 100 - Math.min( ...levels );
+	const remainingPercent = 100 - markdown;
 	const regularUnits = roundPriceUnits( regular * scale, roundingPrecision );
 	const normalUnits = roundPriceUnits(
 		regular * ( remainingPercent / 100 ) * scale,
