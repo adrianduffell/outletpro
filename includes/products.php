@@ -68,6 +68,45 @@ function register_added_at_meta(): void {
 }
 
 /**
+ * Returns the product's day number in outlet, starting at 1.
+ *
+ * Uses the parent's outlet timestamp for variations.
+ * Returns null when the timestamp is missing or in the future.
+ *
+ * @param \WC_Product $product Product to get the outlet age for.
+ * @throws \RuntimeException If the timestamp is invalid or a variation parent cannot be retrieved.
+ * @internal
+ */
+function get_product_days_in_outlet( \WC_Product $product ): ?int {
+	$outlet_product = $product;
+	if ( $product instanceof \WC_Product_Variation ) {
+		$outlet_product = wc_get_product( $product->get_parent_id() );
+		if ( ! $outlet_product ) {
+			throw new \RuntimeException( 'Outlet variation parent could not be retrieved.' );
+		}
+	}
+	$added_at = $outlet_product->get_meta( 'outletpro_added_at', true, 'edit' );
+	if ( '' === $added_at ) {
+		return null;
+	}
+	if ( ! is_string( $added_at ) ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	$date = \DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i:s\Z', $added_at, new \DateTimeZone( 'UTC' ) );
+	if ( false === $date ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	if ( $date->format( 'Y-m-d\TH:i:s\Z' ) !== $added_at ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	$age = time() - $date->getTimestamp();
+	if ( $age < 0 ) {
+		return null;
+	}
+	return 1 + intdiv( $age, DAY_IN_SECONDS );
+}
+
+/**
  * Set and save sale prices using the store's lowest markdown level.
  *
  * Replaces regular sale prices only when it would make the new price lower.
