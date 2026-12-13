@@ -89,8 +89,9 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	/**
 	 * @dataProvider malformed_ladder_steps
 	 * @param mixed $step Configured ladder step.
+	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
 	 */
-	public function test_rejects_a_malformed_step( mixed $step ): void {
+	public function test_rejects_a_malformed_step( $step ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( $step ) );
 		// Expect.
