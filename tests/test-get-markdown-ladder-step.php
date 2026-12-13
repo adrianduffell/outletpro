@@ -1,16 +1,16 @@
 <?php
 /**
- * Tests for get_auto_markdown_amount().
+ * Tests for get_markdown_ladder_step().
  *
  * @package OutletPro
  * @copyright 2026 Adrian Duffell
  * @license GNU General Public License v2.0 or later
  */
 
-use function OutletPro\get_auto_markdown_amount;
+use function OutletPro\get_markdown_ladder_step;
 use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
 
-class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
+class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
 	/**
@@ -20,7 +20,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 45, 70 ), array( 1, 30 ), array( 15, 50 ) ) );
 		// Act.
-		$markdown = get_auto_markdown_amount( $day );
+		$markdown = get_markdown_ladder_step( $day );
 		// Assert.
 		$this->assertSame( $expected, $markdown );
 	}
@@ -45,7 +45,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Arrange.
 		delete_option( OUTLET_MARKDOWN_LADDER_OPTION );
 		// Act.
-		$markdown = get_auto_markdown_amount( 1 );
+		$markdown = get_markdown_ladder_step( 1 );
 		// Assert.
 		$this->assertNull( $markdown );
 	}
@@ -59,7 +59,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, $ladder );
 		// Act.
-		$markdown = get_auto_markdown_amount( 1 );
+		$markdown = get_markdown_ladder_step( 1 );
 		// Assert.
 		$this->assertNull( $markdown );
 	}
@@ -82,7 +82,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Expect.
 		$this->expectException( RuntimeException::class );
 		// Act.
-		get_auto_markdown_amount( 1 );
+		get_markdown_ladder_step( 1 );
 	}
 
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
@@ -96,7 +96,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Expect.
 		$this->expectException( RuntimeException::class );
 		// Act.
-		get_auto_markdown_amount( 1 );
+		get_markdown_ladder_step( 1 );
 	}
 
 	/**
@@ -123,7 +123,7 @@ class Test_Get_Auto_Markdown_Amount extends WP_UnitTestCase {
 		// Expect.
 		$this->expectException( RuntimeException::class );
 		// Act.
-		get_auto_markdown_amount( 1 );
+		get_markdown_ladder_step( 1 );
 	}
 
 	/**

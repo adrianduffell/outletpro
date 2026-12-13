@@ -78,7 +78,7 @@ function register_added_at_meta(): void {
  * @throws \RuntimeException If the ladder or selected percentage is invalid.
  * @internal
  */
-function get_auto_markdown_amount( int $day ): ?int {
+function get_markdown_ladder_step( int $day ): ?int {
 	if ( $day < 1 ) {
 		throw new \InvalidArgumentException( 'Outlet day must be positive.' );
 	}
