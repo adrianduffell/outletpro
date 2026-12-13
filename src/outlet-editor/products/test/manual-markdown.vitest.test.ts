@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
+import type { MarkdownSettings } from '../markdown-price';
 import { expect, test } from 'vitest';
 import {
 	getManualMarkdownMeta,
@@ -185,8 +186,9 @@ test.each( [ '10', '19.99', '20.95' ] )(
 	( price ) => {
 		// Arrange.
 		const records = [ { ...regular, regular_price: price } ];
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			outletpro_markdown_levels: [ 50, 30 ],
 		};
 		// Act.
@@ -216,8 +218,9 @@ test.each( [
 				on_sale: true,
 			},
 		];
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			outletpro_markdown_levels: [ 30, 50 ],
 		};
 		// Act.
@@ -250,8 +253,9 @@ test.each( [
 			{ ...regular, id: 2, regular_price: '20' },
 			{ ...regular, id: 3, regular_price: '' },
 		];
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			outletpro_markdown_levels: [ 30, 50 ],
 		};
 		// Act.
@@ -266,11 +270,15 @@ test.each( [
 	}
 );
 
-test.each( [
+test.each< MarkdownSettings | undefined >( [
 	undefined,
 	{},
 	{ outletpro_auto_markdown: false, outletpro_markdown_levels: [ 30 ] },
-	{ outletpro_auto_markdown: true, outletpro_markdown_levels: [] },
+	{
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [],
+		outletpro_markdown_levels: [],
+	},
 ] )(
 	'leaves an undiscounted product unselected without a preview: %j',
 	( settings ) => {
@@ -291,8 +299,9 @@ test.each( [
 test( 'leaves a preview unselected when its level is unavailable', () => {
 	// Arrange.
 	const records = [ regular ];
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 		outletpro_markdown_levels: [ 30, 50 ],
 	};
 	// Act.

@@ -166,7 +166,7 @@ test.each( [
 		);
 	} );
 	const { wrapper } = createEditorRegistry( {
-		outletpro_markdown_levels: [],
+		outletpro_automarkdown_ladder: [],
 	} );
 
 	// Act.
