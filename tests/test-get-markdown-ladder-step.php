@@ -41,6 +41,31 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 		);
 	}
 
+	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.
+	/**
+	 * @dataProvider invalid_outlet_days
+	 */
+	public function test_rejects_an_invalid_day( int $day ): void {
+		// Arrange.
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
+		// Expect.
+		$this->expectException( InvalidArgumentException::class );
+		// Act.
+		get_markdown_ladder_step( $day );
+	}
+
+	/**
+	 * Provide invalid outlet days.
+	 *
+	 * @return array<array{int}>
+	 */
+	public static function invalid_outlet_days(): array {
+		return array(
+			array( 0 ),
+			array( -1 ),
+		);
+	}
+
 	public function test_returns_null_without_a_stored_ladder(): void {
 		// Arrange.
 		delete_option( OUTLET_MARKDOWN_LADDER_OPTION );
@@ -110,6 +135,9 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 			array( new stdClass() ),
 			array( array( 1 => 30 ) ),
 			array( array( 1 ) ),
+			array( array( 0, 30 ) ),
+			array( array( -1, 30 ) ),
+			array( array( '1', 30 ) ),
 		);
 	}
 
