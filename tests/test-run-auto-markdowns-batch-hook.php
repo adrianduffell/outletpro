@@ -19,7 +19,7 @@ use const OutletPro\OUTLET_STATUS_TAXONOMY;
 
 class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 
-	public function test_processes_products_beyond_the_first_batch(): void {
+	public function test_continues_after_a_processed_product_leaves_outlet(): void {
 		// Arrange.
 		init_auto_markdowns();
 		init_taxonomies();
@@ -39,15 +39,15 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 				),
 			)
 		);
-		update_post_meta( $ids[0], 'outletpro_added_at', 'invalid' );
+		update_post_meta( $ids[99], 'outletpro_added_at', 'invalid' );
 		array_map( 'wp_set_object_terms', $ids, array_fill( 0, 101, OUTLET_STATUS_CANONICAL_TERM ), array_fill( 0, 101, OUTLET_STATUS_TAXONOMY ) );
-		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( 1 ), 'outletpro' );
+		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( 2 ), 'outletpro' );
 		// Act.
 		ActionScheduler::runner()->process_action( $action_id, 'test' );
+		wp_remove_object_terms( $ids[0], OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 		$next = as_get_scheduled_actions(
 			array(
 				'hook'   => 'outletpro_run_auto_markdowns_batch',
-				'args'   => array( 2 ),
 				'group'  => 'outletpro',
 				'status' => ActionScheduler_Store::STATUS_PENDING,
 			),
@@ -55,9 +55,10 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 		);
 		ActionScheduler::runner()->process_action( $next[0], 'test' );
 		// Assert.
+		$this->assertSame( '70.00', wc_get_product( $ids[0] )->get_sale_price( 'edit' ) );
 		$this->assertSame( '70.00', wc_get_product( $ids[1] )->get_sale_price( 'edit' ) );
 		$this->assertSame( '70.00', wc_get_product( $ids[100] )->get_sale_price( 'edit' ) );
-		$this->assertFalse( as_has_scheduled_action( 'outletpro_run_auto_markdowns_batch', array( 3 ), 'outletpro' ) );
+		$this->assertFalse( as_has_scheduled_action( 'outletpro_run_auto_markdowns_batch', null, 'outletpro' ) );
 	}
 
 	// phpcs:ignore Generic.Commenting.DocComment.MissingShort -- PHPUnit data provider metadata.

@@ -55,8 +55,27 @@ function run_auto_markdowns_hook(): void {
 	if ( as_has_scheduled_action( 'outletpro_run_auto_markdowns_batch', null, 'outletpro' ) ) {
 		return;
 	}
+	$query = new \WP_Query(
+		array(
+			'post_type'      => 'product',
+			'post_status'    => 'any',
+			'posts_per_page' => 100,
+			'fields'         => 'ids',
+			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				array(
+					'taxonomy' => OUTLET_STATUS_TAXONOMY,
+					'field'    => 'name',
+					'terms'    => OUTLET_STATUS_CANONICAL_TERM,
+				),
+			),
+		)
+	);
+	$page  = $query->max_num_pages;
+	if ( $page < 1 ) {
+		return;
+	}
 	try {
-		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( 1 ), 'outletpro', true );
+		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( $page ), 'outletpro', true );
 	} catch ( \Throwable $e ) {
 		wc_get_logger()->error( 'Automatic markdown scan could not be queued.' );
 		return;
@@ -71,7 +90,7 @@ function run_auto_markdowns_hook(): void {
 }
 
 /**
- * Apply the latest due markdown to a batch of outlet products.
+ * Apply the latest due markdown to a batch, processing the last page first.
  * After Day 1, sales must be flat or falling across 14-day periods.
  *
  * Fired by `outletpro_run_auto_markdowns_batch` through Action Scheduler.
@@ -93,7 +112,7 @@ function run_auto_markdowns_batch_hook( int $page ): void {
 		'posts_per_page' => 100,
 		'paged'          => $page,
 		'orderby'        => 'ID',
-		'order'          => 'ASC',
+		'order'          => 'DESC',
 		'fields'         => 'ids',
 		'no_found_rows'  => true,
 		'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -156,14 +175,14 @@ function run_auto_markdowns_batch_hook( int $page ): void {
 			wc_get_logger()->error( 'Automatic markdown could not be applied to the outlet product.', array( 'product_id' => $product_id ) );
 		}
 	}
-	if ( 100 !== count( $query->posts ) ) {
+	if ( $page <= 1 ) {
 		return;
 	}
 	if ( ! get_option( OUTLET_AUTO_MARKDOWN_OPTION, false ) ) {
 		return;
 	}
 	try {
-		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( $page + 1 ), 'outletpro', true );
+		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( $page - 1 ), 'outletpro', true );
 	} catch ( \Throwable $e ) {
 		wc_get_logger()->error( 'Automatic markdown batch could not be queued.' );
 		return;
