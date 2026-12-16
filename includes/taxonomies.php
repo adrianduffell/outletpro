@@ -39,7 +39,7 @@ const OUTLET_STATUS_CANONICAL_TERM = 'outlet';
  *
  * @internal
  */
-const DEFAULT_DISCOUNT_TIERS = array( 30, 50, 70 );
+const DEFAULT_DISCOUNT_TIERS = array( 20, 40, 60 );
 
 /**
  * Default outlet price tiers per currency

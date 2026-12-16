@@ -23,7 +23,7 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$product = new WC_Product_Variable();
 		$product->save();
 
-		self::create_variation( $product, '100', '40' );
+		self::create_variation( $product, '100', '50' );
 		self::create_variation( $product, '100', '45' );
 		$product = wc_get_product( $product->get_id() );
 
@@ -31,7 +31,7 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$tier = classify_discount_tier_for_variable_product( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 40, $tier );
 	}
 
 	public function test_returns_null_when_variation_discount_tiers_differ(): void {
@@ -44,7 +44,7 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$product->save();
 
 		self::create_variation( $product, '100', '20' );
-		self::create_variation( $product, '100', '40' );
+		self::create_variation( $product, '100', '45' );
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
@@ -64,7 +64,7 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$product->save();
 
 		self::create_variation( $product, '100', '40' );
-		self::create_variation( $product, '100', '80' );
+		self::create_variation( $product, '100', '81' );
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
@@ -87,14 +87,14 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$hidden->set_status( 'private' );
 		$hidden->save();
 
-		self::create_variation( $product, '100', '40' );
+		self::create_variation( $product, '100', '45' );
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
 		$tier = classify_discount_tier_for_variable_product( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 40, $tier );
 	}
 
 	public function test_ignores_out_of_stock_variations_when_hidden(): void {
@@ -111,14 +111,14 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$hidden->set_stock_status( 'outofstock' );
 		$hidden->save();
 
-		self::create_variation( $product, '100', '40' );
+		self::create_variation( $product, '100', '45' );
 		$product = wc_get_product( $product->get_id() );
 
 		// Act.
 		$tier = classify_discount_tier_for_variable_product( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 40, $tier );
 	}
 
 	public function test_ignores_unpriced_variations(): void {
@@ -138,7 +138,7 @@ class Test_Classify_Discount_Tier_For_Variable_Product extends WP_UnitTestCase {
 		$tier = classify_discount_tier_for_variable_product( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 60, $tier );
 	}
 
 	public function test_returns_null_for_variable_product_without_variations(): void {
