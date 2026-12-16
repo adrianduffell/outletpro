@@ -19,6 +19,7 @@ export default function LevelPopover( {
 	max,
 	mode,
 	initialValue,
+	schedule,
 	validate,
 	disabled = false,
 	onChange,
@@ -32,14 +33,38 @@ export default function LevelPopover( {
 	max?: number;
 	mode: 'add' | 'edit';
 	initialValue: number | '';
+	schedule?: {
+		initialDay: number | '';
+	};
 	validate?: ( value: number ) => string | undefined;
 	disabled?: boolean;
-	onChange: ( value: number ) => void;
+	onChange: ( value: number, day?: number | '' ) => void;
 	onClose: () => void;
 	onFocusOutside?: () => void;
 } ) {
 	const [ value, setValue ] = useState( initialValue );
+	const [ day, setDay ] = useState( schedule?.initialDay ?? '' );
 	const id = useId();
+	const dayId = useId();
+	function getDayError( nextDay: number | '' ) {
+		if ( nextDay === '' ) {
+			return '';
+		}
+		const validDay =
+			Number.isInteger( nextDay ) && nextDay >= 1 && nextDay <= 999;
+		if ( ! validDay ) {
+			return __( 'Enter a whole number from 1 to 999.', 'outletpro' );
+		}
+		return '';
+	}
+	const dayError = getDayError( day );
+	function changeValue( nextValue: number, nextDay = day ) {
+		if ( schedule ) {
+			onChange( nextValue, nextDay );
+			return;
+		}
+		onChange( nextValue );
+	}
 	const validNumber =
 		typeof value === 'number' &&
 		Number.isInteger( value ) &&
@@ -97,11 +122,14 @@ export default function LevelPopover( {
 						if ( ! valid ) {
 							return;
 						}
+						if ( dayError ) {
+							return;
+						}
 						if ( typeof value !== 'number' ) {
 							return;
 						}
 						if ( mode === 'add' ) {
-							onChange( value );
+							changeValue( value );
 						}
 						onClose();
 					} }
@@ -144,10 +172,72 @@ export default function LevelPopover( {
 								if ( validate?.( next ) ) {
 									return;
 								}
-								onChange( next );
+								if ( dayError ) {
+									return;
+								}
+								changeValue( next );
 							} }
 						/>
 					</BaseControl>
+					{ schedule && (
+						<fieldset className="outletpro-level-schedule-section">
+							<legend>{ __( 'Schedule', 'outletpro' ) }</legend>
+							<div className="outletpro-level-schedule">
+								<BaseControl
+									id={ dayId }
+									label={ __( 'Day', 'outletpro' ) }
+									help={ dayError }
+								>
+									<input
+										id={ dayId }
+										className="components-text-control__input"
+										type="number"
+										min={ 1 }
+										max={ 999 }
+										step={ 1 }
+										placeholder="1"
+										value={ day }
+										disabled={ disabled }
+										aria-invalid={ !! dayError }
+										aria-describedby={
+											dayError
+												? `${ dayId }__suffix ${ dayId }__help`
+												: `${ dayId }__suffix`
+										}
+										onChange={ ( event ) => {
+											const nextDay =
+												event.currentTarget.value === ''
+													? ''
+													: event.currentTarget
+															.valueAsNumber;
+											setDay( nextDay );
+											if ( mode === 'add' ) {
+												return;
+											}
+											if ( ! valid ) {
+												return;
+											}
+											if ( typeof value !== 'number' ) {
+												return;
+											}
+											if ( getDayError( nextDay ) ) {
+												return;
+											}
+											changeValue( value, nextDay );
+										} }
+									/>
+									<span id={ `${ dayId }__suffix` }>
+										{ __( 'in outlet.', 'outletpro' ) }
+									</span>
+								</BaseControl>
+							</div>
+						</fieldset>
+					) }
+					{ mode === 'edit' && schedule && (
+						<button type="submit" hidden>
+							{ __( 'Apply', 'outletpro' ) }
+						</button>
+					) }
 					{ mode === 'add' && (
 						<div
 							style={ {
@@ -163,7 +253,7 @@ export default function LevelPopover( {
 							<Button
 								variant="primary"
 								type="submit"
-								disabled={ disabled || ! valid }
+								disabled={ disabled || ! valid || !! dayError }
 							>
 								{ __( 'Add', 'outletpro' ) }
 							</Button>

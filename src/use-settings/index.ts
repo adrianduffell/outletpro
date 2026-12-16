@@ -7,6 +7,7 @@ import { useEntityProp } from '@wordpress/core-data';
 import useStringEntityProp from '../use-string-entity-prop';
 import useUnsignedIntegerEntityProp from '../use-unsigned-integer-entity-prop';
 import useArrayUnsignedIntegersEntityProp from './use-array-unsigned-integers-entity-prop';
+import { assertMarkdownLadder, type MarkdownLadder } from './markdown-ladder';
 
 export type Settings = {
 	label: string | undefined;
@@ -33,6 +34,8 @@ export type Settings = {
 	setMessage: ( value: string | undefined ) => void;
 	markdownLevels: number[] | undefined;
 	setMarkdownLevels: ( value: number[] | undefined ) => void;
+	markdownLadder: MarkdownLadder | undefined;
+	setMarkdownLadder: ( value: MarkdownLadder ) => void;
 	autoMarkdown: boolean | undefined;
 	setAutoMarkdown: ( value: boolean ) => void;
 	priceLevels: number[] | undefined;
@@ -73,6 +76,13 @@ const useSettings = (): Settings => {
 	const [ message, setMessage ] = useStringEntityProp( 'outletpro_message' );
 	const [ markdownLevels, setMarkdownLevels ] =
 		useArrayUnsignedIntegersEntityProp( 'outletpro_markdown_levels' );
+	const [ ladder, setLadder ] = useEntityProp(
+		'root',
+		'site',
+		'outletpro_automarkdown_ladder'
+	);
+	const markdownLadder = ladder === null ? undefined : ladder;
+	assertMarkdownLadder( markdownLadder );
 	const [ autoMarkdown, setAutoMarkdown ] = useEntityProp(
 		'root',
 		'site',
@@ -130,6 +140,11 @@ const useSettings = (): Settings => {
 		setMessage,
 		markdownLevels,
 		setMarkdownLevels,
+		markdownLadder,
+		setMarkdownLadder: ( value ) => {
+			assertMarkdownLadder( value );
+			setLadder( value );
+		},
 		autoMarkdown: autoMarkdown ?? undefined,
 		setAutoMarkdown: ( value ) => setAutoMarkdown( value ),
 		priceLevels,

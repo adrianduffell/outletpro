@@ -621,6 +621,13 @@ test( 'unpublishes the outlet page', async ( { page } ) => {
 
 test( 'views markdown levels', async ( { page } ) => {
 	// Arrange.
+	const settings = page.getByRole( 'button', {
+		name: 'Page settings',
+		exact: true,
+	} );
+	if ( ( await settings.getAttribute( 'aria-expanded' ) ) === 'false' ) {
+		await settings.click();
+	}
 	const markdown = page.getByRole( 'button', { name: 'Markdown Levels' } );
 	await expect( markdown ).toHaveAttribute( 'aria-expanded', 'false' );
 	await expect(
@@ -633,8 +640,12 @@ test( 'views markdown levels', async ( { page } ) => {
 		page.getByRole( 'button', { name: 'Add markdown level' } )
 	).toBeVisible();
 	await expect(
-		page.getByRole( 'button', { name: /^\d+% off$/ } )
-	).toHaveText( [ '30% off', '50% off', '70% off' ] );
+		page.getByRole( 'button', { name: /^\d+% off • Day \d+$/ } )
+	).toHaveText( [
+		'30% off • Day 1',
+		'50% off • Day 15',
+		'70% off • Day 45',
+	] );
 } );
 
 test( 'adds a markdown level', async ( { page } ) => {
@@ -646,7 +657,9 @@ test( 'adds a markdown level', async ( { page } ) => {
 	await expect(
 		page.getByRole( 'button', { name: 'Add markdown level' } )
 	).toBeEnabled();
-	const levels = page.getByRole( 'button', { name: /^\d+% off$/ } );
+	const levels = page.getByRole( 'button', {
+		name: /^\d+% off(?: • Day \d+)?$/,
+	} );
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
@@ -688,7 +701,9 @@ test( 'edits a markdown level', async ( { page } ) => {
 	await expect(
 		page.getByRole( 'button', { name: 'Add markdown level' } )
 	).toBeEnabled();
-	const levels = page.getByRole( 'button', { name: /^\d+% off$/ } );
+	const levels = page.getByRole( 'button', {
+		name: /^\d+% off(?: • Day \d+)?$/,
+	} );
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
@@ -697,7 +712,10 @@ test( 'edits a markdown level', async ( { page } ) => {
 		name: 'Are you ready to save?',
 	} );
 	// Act.
-	const levelButton = page.getByRole( 'button', { name: /^30% off$/ } );
+	const levelButton = page.getByRole( 'button', {
+		name: '30% off • Day 1',
+		exact: true,
+	} );
 	await expect( levelButton ).toBeEnabled();
 	await levelButton.press( 'Enter' );
 	const percentage = page.getByRole( 'spinbutton', { name: 'Percentage' } );
@@ -705,7 +723,7 @@ test( 'edits a markdown level', async ( { page } ) => {
 	await percentage.fill( '60' );
 	await percentage.press( 'Enter' );
 	await expect(
-		page.getByRole( 'button', { name: /^60% off$/ } )
+		page.getByRole( 'button', { name: '60% off • Day 1', exact: true } )
 	).toBeFocused();
 	await save.click();
 	await review.getByRole( 'button', { name: 'Save', exact: true } ).click();
@@ -717,19 +735,31 @@ test( 'edits a markdown level', async ( { page } ) => {
 	).toBeVisible();
 	await expect( save ).toBeDisabled();
 	await expect(
-		page.getByRole( 'button', { name: /^60% off$/ } )
+		page.getByRole( 'button', { name: '60% off • Day 1', exact: true } )
 	).toBeEnabled();
 	await expect(
-		page.getByRole( 'button', { name: /^30% off$/ } )
+		page.getByRole( 'button', { name: /^30% off(?: • Day \d+)?$/ } )
 	).toHaveCount( 0 );
 	await expect( levels ).toHaveCount( initialLevels.length );
 	for ( const level of initialLevels.filter(
-		( label ) => label !== '30% off'
+		( label ) => ! label.startsWith( '30% off' )
 	) ) {
 		await expect(
 			page.getByRole( 'button', { name: level, exact: true } )
 		).toBeVisible();
 	}
+	await page.reload();
+	await panel.click();
+	await expect(
+		page.getByRole( 'button', { name: '60% off • Day 1', exact: true } )
+	).toBeVisible();
+	await page
+		.getByRole( 'button', { name: '60% off • Day 1', exact: true } )
+		.click();
+	await expect( page.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue(
+		'1'
+	);
+	await page.getByRole( 'button', { name: 'Close', exact: true } ).click();
 } );
 
 test( 'deletes a markdown level', async ( { page } ) => {
@@ -741,7 +771,9 @@ test( 'deletes a markdown level', async ( { page } ) => {
 	await expect(
 		page.getByRole( 'button', { name: 'Add markdown level' } )
 	).toBeEnabled();
-	const levels = page.getByRole( 'button', { name: /^\d+% off$/ } );
+	const levels = page.getByRole( 'button', {
+		name: /^\d+% off(?: • Day \d+)?$/,
+	} );
 	const initialLevels = await levels.allTextContents();
 	const save = page
 		.getByRole( 'toolbar', { name: 'Page actions' } )
@@ -750,7 +782,9 @@ test( 'deletes a markdown level', async ( { page } ) => {
 		name: 'Are you ready to save?',
 	} );
 	// Act.
-	await page.getByRole( 'button', { name: /^70% off$/ } ).hover();
+	await page
+		.getByRole( 'button', { name: /^70% off(?: • Day \d+)?$/ } )
+		.hover();
 	await page
 		.getByRole( 'region', { name: 'Markdown Levels' } )
 		.getByRole( 'button', { name: 'Options', exact: true } )
@@ -770,11 +804,11 @@ test( 'deletes a markdown level', async ( { page } ) => {
 		page.getByRole( 'button', { name: 'Add markdown level' } )
 	).toBeEnabled();
 	await expect(
-		page.getByRole( 'button', { name: /^70% off$/ } )
+		page.getByRole( 'button', { name: /^70% off(?: • Day \d+)?$/ } )
 	).toHaveCount( 0 );
 	await expect( levels ).toHaveCount( initialLevels.length - 1 );
 	for ( const level of initialLevels.filter(
-		( label ) => label !== '70% off'
+		( label ) => ! label.startsWith( '70% off' )
 	) ) {
 		await expect(
 			page.getByRole( 'button', { name: level, exact: true } )

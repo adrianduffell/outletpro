@@ -16,8 +16,10 @@ import {
 } from '@wordpress/components';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { moreVertical, plus, tag } from '@wordpress/icons';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import LevelPopover from './LevelPopover';
+import updateMarkdownLadder from './update-markdown-ladder';
+import type { MarkdownLadder } from '../use-settings/markdown-ladder';
 import './markdown-levels.css';
 
 export type LevelsProps = {
@@ -46,6 +48,7 @@ export default function LevelsPanel( {
 	min,
 	max,
 	children,
+	schedule,
 }: LevelsProps & {
 	labels: {
 		title: string;
@@ -59,6 +62,10 @@ export default function LevelsPanel( {
 	min: number;
 	max?: number;
 	children?: ReactNode;
+	schedule?: {
+		ladder: MarkdownLadder;
+		onChange: ( ladder: MarkdownLadder ) => void;
+	};
 } ) {
 	const [ editing, setEditing ] = useState<
 		| { level: 'add'; anchor: HTMLButtonElement }
@@ -73,6 +80,10 @@ export default function LevelsPanel( {
 		unsortedLevels === null
 			? null
 			: [ ...unsortedLevels ].sort( ( first, second ) => first - second );
+	const ladder =
+		schedule?.ladder.filter( ( [ , level ] ) =>
+			levels?.includes( level )
+		) ?? [];
 	const popoverTitle = editing?.level === 'add' ? labels.add : labels.edit;
 	function removeLevel( removedLevel: number ) {
 		if ( levels === null ) {
@@ -80,6 +91,7 @@ export default function LevelsPanel( {
 		}
 		pendingChange.current = null;
 		onChange( levels.filter( ( level ) => level !== removedLevel ) );
+		schedule?.onChange( updateMarkdownLadder( ladder, removedLevel ) );
 		setEditing( null );
 		add.current?.focus();
 	}
@@ -113,53 +125,68 @@ export default function LevelsPanel( {
 			{ ! error && levels === null && <Spinner /> }
 			{ ! error && levels !== null && (
 				<>
-					{ levels.map( ( level ) => (
-						<div
-							key={ level }
-							className="outletpro-markdown-level-row"
-						>
-							<Button
-								ref={ ( element ) => {
-									if (
-										element &&
-										focusAfterClose.current === level
-									) {
-										element.focus();
-										focusAfterClose.current = null;
-									}
-								} }
-								className="outletpro-markdown-level"
-								icon={ tag }
-								disabled={ disabled }
-								aria-haspopup="dialog"
-								aria-expanded={ editing?.level === level }
-								onClick={ (
-									event: MouseEvent< HTMLButtonElement >
-								) => {
-									setEditing( {
-										level,
-										anchor: event.currentTarget,
-										value: level,
-									} );
-								} }
+					{ levels.map( ( level ) => {
+						const day = ladder.find(
+							( [ , percentage ] ) => percentage === level
+						)?.[ 0 ];
+						return (
+							<div
+								key={ level }
+								className="outletpro-markdown-level-row"
 							>
-								{ formatLevel( level ) }
-							</Button>
-							<DropdownMenu
-								className="outletpro-markdown-level-menu"
-								icon={ moreVertical }
-								label={ __( 'Options', 'outletpro' ) }
-								toggleProps={ { disabled } }
-								controls={ [
-									{
-										title: formatRemoveLabel( level ),
-										isDisabled: disabled,
-										onClick: () => removeLevel( level ),
-									},
-								] }
-							/>
-						</div>
-					) ) }
+								<Button
+									ref={ ( element ) => {
+										if (
+											element &&
+											focusAfterClose.current === level
+										) {
+											element.focus();
+											focusAfterClose.current = null;
+										}
+									} }
+									className="outletpro-markdown-level"
+									icon={ tag }
+									disabled={ disabled }
+									aria-haspopup="dialog"
+									aria-expanded={ editing?.level === level }
+									onClick={ (
+										event: MouseEvent< HTMLButtonElement >
+									) => {
+										setEditing( {
+											level,
+											anchor: event.currentTarget,
+											value: level,
+										} );
+									} }
+								>
+									{ day === undefined
+										? formatLevel( level )
+										: sprintf(
+												/* translators: 1: markdown level label, 2: scheduled day. */
+												__(
+													'%1$s • Day %2$d',
+													'outletpro'
+												),
+												formatLevel( level ),
+												day
+											) }
+								</Button>
+								<DropdownMenu
+									className="outletpro-markdown-level-menu"
+									icon={ moreVertical }
+									label={ __( 'Options', 'outletpro' ) }
+									toggleProps={ { disabled } }
+									controls={ [
+										{
+											title: formatRemoveLabel( level ),
+											isDisabled: disabled,
+											onClick: () => removeLevel( level ),
+										},
+									] }
+								/>
+							</div>
+						);
+					} ) }
 					<Button
 						ref={ add }
 						icon={ plus }
@@ -256,6 +283,14 @@ export default function LevelsPanel( {
 						editing.level === 'add' ? '' : editing.value
 					}
 					disabled={ disabled }
+					schedule={
+						schedule && {
+							initialDay:
+								ladder.find(
+									( [ , level ] ) => level === editing.level
+								)?.[ 0 ] ?? '',
+						}
+					}
 					validate={ ( value ) =>
 						levels.some(
 							( level ) =>
@@ -264,23 +299,29 @@ export default function LevelsPanel( {
 							? labels.duplicate
 							: undefined
 					}
-					onChange={ ( value ) => {
-						if ( editing.level === 'add' ) {
+					onChange={ ( value, day = '' ) => {
+						const change = () => {
 							onChange(
-								[ ...levels, value ].sort(
-									( first, second ) => first - second
+								[
+									...levels.filter(
+										( level ) => level !== editing.level
+									),
+									value,
+								].sort( ( first, second ) => first - second )
+							);
+							schedule?.onChange(
+								updateMarkdownLadder(
+									ladder,
+									editing.level,
+									day === '' ? undefined : [ day, value ]
 								)
 							);
+						};
+						if ( editing.level === 'add' ) {
+							change();
 							return;
 						}
-						pendingChange.current = () =>
-							onChange(
-								levels
-									.map( ( level ) =>
-										level === editing.level ? value : level
-									)
-									.sort( ( first, second ) => first - second )
-							);
+						pendingChange.current = change;
 						setEditing( { ...editing, value } );
 					} }
 					onClose={ () => closePopover( true ) }

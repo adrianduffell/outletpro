@@ -187,6 +187,10 @@ export default function OutletEditor( {
 					/>
 					<MarkdownLevels
 						levels={ markdownLevels ?? null }
+						markdownLadder={ outletSettings.markdownLadder }
+						onMarkdownLadderChange={
+							outletSettings.setMarkdownLadder
+						}
 						autoMarkdown={ outletSettings.autoMarkdown }
 						onAutoMarkdownChange={ outletSettings.setAutoMarkdown }
 						error={

@@ -106,7 +106,7 @@ test.each( cases )( 'retains $kind edits', async ( level ) => {
 	await view.findByRole( 'button', { name: 'outlet' } );
 	// Act.
 	fireEvent.click( view.getByRole( 'button', { name: level.before } ) );
-	fireEvent.change( view.getByRole( 'spinbutton' ), {
+	fireEvent.change( view.getByRole( 'spinbutton', { name: level.input } ), {
 		target: { value: '40' },
 	} );
 	fireEvent.click( view.getByRole( 'button', { name: 'Close settings' } ) );
@@ -238,7 +238,7 @@ test( 'saves auto-markdowns with help reflecting the lowest edited level', async
 	// Act.
 	fireEvent.click( toggle );
 	fireEvent.click( view.getByRole( 'button', { name: '30% off' } ) );
-	fireEvent.change( view.getByRole( 'spinbutton' ), {
+	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Percentage' } ), {
 		target: { value: '40' },
 	} );
 	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
