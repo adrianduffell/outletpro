@@ -47,6 +47,27 @@ function openLevel( view: ReturnType< typeof renderSchedule >, level: number ) {
 	return view.getByRole( 'dialog', { name: 'Markdown level' } );
 }
 
+test( 'preserves same-day priority after reverting an edit', () => {
+	// Arrange.
+	const ladder: MarkdownLadder = [
+		[ 1, 30 ],
+		[ 1, 70 ],
+	];
+	const view = renderSchedule( ladder );
+	openLevel( view, 30 );
+	const percentage = view.getByRole( 'spinbutton', { name: 'Percentage' } );
+	// Act.
+	fireEvent.change( percentage, { target: { value: '40' } } );
+	fireEvent.change( percentage, { target: { value: '30' } } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( { outletpro_automarkdown_ladder: ladder } );
+} );
+
 test( 'clearing a day unschedules its level', () => {
 	// Arrange.
 	const view = renderSchedule( [

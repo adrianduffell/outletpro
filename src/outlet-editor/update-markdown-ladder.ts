@@ -10,9 +10,16 @@ export default function updateMarkdownLadder(
 	previousLevel: number | 'add',
 	nextStep?: [ number, number ]
 ): MarkdownLadder {
+	const previousIndex = ladder.findIndex(
+		( [ , level ] ) => level === previousLevel
+	);
 	const steps = ladder.filter( ( [ , level ] ) => level !== previousLevel );
 	if ( nextStep !== undefined ) {
-		steps.push( nextStep );
+		steps.splice(
+			previousIndex === -1 ? steps.length : previousIndex,
+			0,
+			nextStep
+		);
 	}
 	return steps.sort(
 		( [ firstDay ], [ secondDay ] ) => firstDay - secondDay

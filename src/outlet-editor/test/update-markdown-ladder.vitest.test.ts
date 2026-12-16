@@ -7,6 +7,21 @@ import { expect, test } from 'vitest';
 import updateMarkdownLadder from '../update-markdown-ladder';
 import type { MarkdownLadder } from '../../use-settings/markdown-ladder';
 
+test( 'preserves the order of steps scheduled for the same day', () => {
+	// Arrange.
+	const ladder: MarkdownLadder = [
+		[ 1, 30 ],
+		[ 1, 70 ],
+	];
+	// Act.
+	const updated = updateMarkdownLadder( ladder, 30, [ 1, 40 ] );
+	// Assert.
+	expect( updated ).toEqual( [
+		[ 1, 40 ],
+		[ 1, 70 ],
+	] );
+} );
+
 test.each< {
 	previous: number | 'add';
 	next?: [ number, number ];
