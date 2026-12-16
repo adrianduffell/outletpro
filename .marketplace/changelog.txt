@@ -1,6 +1,6 @@
 *** Outlet Pro Changelog ***
 
-2026-12-04 - version 1.3.0
+2026-12-16 - version 1.3.0
 
 * New - Outlet products are automatically discounted using a schedule and charm pricing.
 * New - Sale badges for outlet products now display price levels and markdowns.
