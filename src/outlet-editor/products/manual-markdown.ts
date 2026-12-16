@@ -12,7 +12,7 @@ import type {
 	RestProduct,
 	RestVariation,
 } from '../../data/products/types';
-import { calculateMarkdownPrice, formatProductPrice } from './markdown-price';
+import { formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 
 export type MarkdownOption = {
@@ -125,37 +125,51 @@ export function getSelectedMarkdown(
 				if ( price.minorUnits <= 0 ) {
 					return false;
 				}
-				const preview = settings
-					? calculateMarkdownPrice(
-							{
-								...record,
-								type: 'simple',
-								outletpro: { is_outlet: false },
-							},
-							settings,
-							precision
-						)
-					: null;
-				if ( preview !== null ) {
-					return preview.sale === price.minorUnits / 10 ** precision;
+				let sale: PriceMinorUnits | null = null;
+				const salePrice =
+					record.sale_price === '' ? '0' : record.sale_price;
+				if ( record.on_sale ) {
+					try {
+						sale = parsePriceString( salePrice );
+					} catch {
+						return false;
+					}
 				}
-				if ( ! record.on_sale ) {
-					return false;
-				}
-				if ( record.sale_price === '' ) {
-					return false;
-				}
-				let sale: ReturnType< typeof parsePriceString >;
-				try {
-					sale = parsePriceString( record.sale_price );
-				} catch {
-					return false;
-				}
-				const decimals = Math.min( sale.decimals, price.decimals );
-				return (
-					sale.minorUnits / 10 ** ( sale.decimals - decimals ) ===
-					price.minorUnits / 10 ** ( price.decimals - decimals )
+				const decimals = Math.min(
+					sale?.decimals ?? precision,
+					precision
 				);
+				const matchesSavedPrice =
+					sale !== null &&
+					sale.minorUnits / 10 ** ( sale.decimals - decimals ) ===
+						price.minorUnits / 10 ** ( precision - decimals );
+				if ( settings?.outletpro_auto_markdown !== true ) {
+					return matchesSavedPrice;
+				}
+				const ladder = settings.outletpro_automarkdown_ladder;
+				if ( ladder === undefined ) {
+					return matchesSavedPrice;
+				}
+				const step = [ ...ladder ]
+					.reverse()
+					.find( ( [ day ] ) => day === 1 );
+				if ( step === undefined ) {
+					return matchesSavedPrice;
+				}
+				const automaticPrice = getMarkdownPrice(
+					regular,
+					step[ 1 ],
+					precision
+				);
+				if (
+					sale !== null &&
+					sale.minorUnits / 10 ** ( sale.decimals - decimals ) <=
+						automaticPrice.minorUnits /
+							10 ** ( precision - decimals )
+				) {
+					return matchesSavedPrice;
+				}
+				return automaticPrice.minorUnits === price.minorUnits;
 			} )
 		) ?? null
 	);

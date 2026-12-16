@@ -88,3 +88,217 @@ test.each( [
 	// Assert.
 	expect( price ).toEqual( { regular, sale } );
 } );
+
+test.each( [
+	{ stored: '19.99', precision: 0, regular: '£20', sale: '£14' },
+	{ stored: '2.991', precision: 2, regular: '£2.99', sale: '£1.99' },
+	{ stored: '1080.01', precision: 0, regular: '£1,080', sale: '£750' },
+	{ stored: '2.9900', precision: 2, regular: '£2.99', sale: '£1.99' },
+	{ stored: '199500e-5', precision: 3, regular: '£1.995', sale: '£1.395' },
+	{ stored: '+1.95', precision: 2, regular: '£1.95', sale: '£1.35' },
+	{ stored: '19.9500', precision: 2, regular: '£19.95', sale: '£13.95' },
+	{ stored: '19.95', precision: 3, regular: '£19.950', sale: '£13.965' },
+	{ stored: '4.99', precision: 3, regular: '£4.990', sale: '£3.493' },
+	{ stored: '9.995', precision: 2, regular: '£10.00', sale: '£7.00' },
+] )(
+	'normalizes $stored to currency precision $precision before markdown',
+	( { stored, precision, regular, sale } ) => {
+		// Arrange.
+		const records = [ variation( stored ) ];
+		const displayCurrency = { ...currency, precision };
+		const settings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		};
+		// Act.
+		const price = formatEnteredPrices( records, displayCurrency, settings );
+		// Assert.
+		expect( price ).toEqual( { regular, sale } );
+	}
+);
+
+test( 'replaces a higher active sale with the automatic markdown', () => {
+	// Arrange.
+	const records = [ variation( '200.95', '180', true ) ];
+	const settings: MarkdownSettings = {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+	};
+	// Act.
+	const price = formatEnteredPrices( records, currency, settings );
+	// Assert.
+	expect( price ).toEqual( { regular: '£200.95', sale: '£140.65' } );
+} );
+
+test( 'preserves an equal active sale when displaying a range', () => {
+	// Arrange.
+	const records = [
+		variation( '200.95', '140.65', true ),
+		variation( '10', '5', true ),
+	];
+	const settings: MarkdownSettings = {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+	};
+	// Act.
+	const price = formatEnteredPrices( records, currency, settings );
+	// Assert.
+	expect( price ).toEqual( { regular: '£5.00–£140.65', sale: null } );
+} );
+
+test( 'skips automatic markdowns for negative regular prices', () => {
+	// Arrange.
+	const records = [ variation( '-10' ) ];
+	const settings: MarkdownSettings = {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+	};
+	// Act.
+	const price = formatEnteredPrices( records, currency, settings );
+	// Assert.
+	expect( price ).toEqual( { regular: '£-10.00', sale: null } );
+} );
+
+test.each< MarkdownSettings >( [
+	{},
+	{ outletpro_automarkdown_ladder: [] },
+	{
+		outletpro_automarkdown_ladder: [
+			[ 15, 40 ],
+			[ 45, 60 ],
+		],
+	},
+] )( 'leaves prices unchanged without a Day 1 step: %j', ( settings ) => {
+	// Arrange.
+	const records = [ variation( '20' ) ];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		...settings,
+		outletpro_auto_markdown: true,
+	} );
+	// Assert.
+	expect( price ).toEqual( { regular: '£20.00', sale: null } );
+} );
+
+test.each< { ladder: [ number, number ][] } >( [
+	{
+		ladder: [
+			[ 45, 60 ],
+			[ 1, 20 ],
+			[ 15, 40 ],
+		],
+	},
+	{
+		ladder: [
+			[ 1, 60 ],
+			[ 15, 40 ],
+			[ 1, 20 ],
+		],
+	},
+] )( 'uses the last Day 1 percentage in $ladder', ( { ladder } ) => {
+	// Arrange.
+	const records = [ variation( '20' ) ];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: ladder,
+		outletpro_markdown_levels: [ 60, 40 ],
+	} );
+	// Assert.
+	expect( price ).toEqual( { regular: '£20.00', sale: '£16.00' } );
+} );
+
+test( 'preserves the configured ladder order', () => {
+	// Arrange.
+	const ladder: [ number, number ][] = [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	];
+	// Act.
+	formatEnteredPrices( [ variation( '10' ) ], currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: ladder,
+	} );
+	// Assert.
+	expect( ladder ).toEqual( [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	] );
+} );
+
+test.each( [ 0, 101, 30.5 ] )(
+	'ignores an invalid percentage on a later day: %s',
+	( markdown ) => {
+		// Arrange.
+		const records = [ variation( '20' ) ];
+		// Act.
+		const price = formatEnteredPrices( records, currency, {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [
+				[ 1, 20 ],
+				[ 15, markdown ],
+			],
+		} );
+		// Assert.
+		expect( price.sale ).toBe( '£16.00' );
+	}
+);
+
+test( 'compares automatic prices exactly across stored precisions', () => {
+	// Arrange.
+	const records = [
+		variation( '9000000000000.06', '8910000000000.051', true ),
+		variation( '10', '5', true ),
+	];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 1 ] ],
+	} );
+	// Assert.
+	expect( price.sale ).not.toBeNull();
+} );
+
+test.each( [
+	{ stored: '90071992547409.90', precision: 2 },
+	{ stored: '90071992547409.91', precision: 2 },
+	{ stored: '9007.199254740990', precision: 12 },
+	{ stored: '9007.199254740991', precision: 12 },
+] )(
+	'applies a markdown to safe-range price $stored at precision $precision',
+	( { stored, precision } ) => {
+		// Arrange.
+		const records = [ variation( stored ) ];
+		const displayCurrency = { ...currency, precision };
+		const settings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		};
+		// Act.
+		const price = formatEnteredPrices( records, displayCurrency, settings );
+		// Assert.
+		expect( price.sale ).not.toBeNull();
+	}
+);
+
+test.each( [
+	{ stored: '90071992547409.92', precision: 2 },
+	{ stored: '9007.199254740992', precision: 12 },
+] )(
+	'rejects out-of-range price $stored at precision $precision',
+	( { stored, precision } ) => {
+		// Arrange.
+		const records = [ variation( stored ) ];
+		const displayCurrency = { ...currency, precision };
+		const settings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		};
+		// Act and assert.
+		expect( () =>
+			formatEnteredPrices( records, displayCurrency, settings )
+		).toThrow( 'Product price exceeds the safe integer range.' );
+	}
+);

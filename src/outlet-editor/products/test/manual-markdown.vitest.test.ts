@@ -591,3 +591,69 @@ test.each( [
 		expect( selected ).toBe( expected );
 	}
 );
+
+test.each< { ladder: [ number, number ][] } >( [
+	{
+		ladder: [
+			[ 45, 60 ],
+			[ 1, 20 ],
+			[ 15, 40 ],
+		],
+	},
+	{
+		ladder: [
+			[ 1, 60 ],
+			[ 15, 40 ],
+			[ 1, 20 ],
+		],
+	},
+] )( 'selects the last Day 1 percentage in $ladder', ( { ladder } ) => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '20' } ];
+	const settings: MarkdownSettings = {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: ladder,
+		outletpro_markdown_levels: [ 60, 40, 20 ],
+	};
+	// Act.
+	const selected = getSelectedMarkdown(
+		records,
+		[ 60, 40, 20 ],
+		2,
+		settings
+	);
+	// Assert.
+	expect( selected ).toBe( 20 );
+} );
+
+test.each( [
+	{ regularPrice: '10', sale: '7.004', level: 30, expected: 30 },
+	{ regularPrice: '10', sale: '6.996', level: 30, expected: null },
+	{
+		regularPrice: '9000000000000.06',
+		sale: '8910000000000.051',
+		level: 1,
+		expected: 1,
+	},
+] )(
+	'compares automatic markdowns against the exact saved sale $sale',
+	( { regularPrice, sale, level, expected } ) => {
+		// Arrange.
+		const records = [
+			{
+				...regular,
+				regular_price: regularPrice,
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		const settings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, level ] ],
+		};
+		// Act.
+		const selected = getSelectedMarkdown( records, [ level ], 2, settings );
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);
