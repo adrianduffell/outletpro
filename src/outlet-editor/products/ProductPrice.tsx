@@ -129,8 +129,7 @@ export default function ProductPrice( {
 			const pendingRecords = savedRecords.map( ( record, index ) =>
 				getPendingPriceRecord(
 					{ ...record, ...recordEdits?.[ index ] },
-					recordEdits?.[ index ],
-					currency.precision
+					recordEdits?.[ index ]
 				)
 			);
 			const formattedPrice = formatEnteredPrices(
