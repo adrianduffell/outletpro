@@ -102,7 +102,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider sales_trends
 	 */
-	public function test_applies_markdowns_according_to_sales_trend( int $age, int $recent, int $previous, string $expected ): void {
+	public function test_applies_markdowns_according_to_sales_trend( int $age, int $recent, int $previous, string $expected, bool $analytics_enabled ): void {
 		// Arrange.
 		init_auto_markdowns();
 		init_taxonomies();
@@ -110,6 +110,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ), array( 15, 50 ), array( 45, 70 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
+		update_option( 'woocommerce_analytics_enabled', $analytics_enabled ? 'yes' : 'no' );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
 		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - $age ) );
@@ -141,15 +142,17 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 	/**
 	 * Provide outlet ages and sales quantities for the two 14-day periods.
 	 *
-	 * @return array<array{int, int, int, string}>
+	 * @return array<array{int, int, int, string, bool}>
 	 */
 	public static function sales_trends(): array {
 		return array(
-			array( 0, 20, 1, '70.00' ),
-			array( 28 * DAY_IN_SECONDS, 20, 1, '' ),
-			array( 28 * DAY_IN_SECONDS, 1, 20, '50.00' ),
-			array( 28 * DAY_IN_SECONDS, 20, 20, '50.00' ),
-			array( 28 * DAY_IN_SECONDS, 0, 0, '50.00' ),
+			array( 0, 20, 1, '70.00', true ),
+			array( 28 * DAY_IN_SECONDS, 20, 1, '', true ),
+			array( 28 * DAY_IN_SECONDS, 1, 20, '50.00', true ),
+			array( 28 * DAY_IN_SECONDS, 20, 20, '50.00', true ),
+			array( 28 * DAY_IN_SECONDS, 0, 0, '50.00', true ),
+			array( 0, 20, 1, '70.00', false ),
+			array( 28 * DAY_IN_SECONDS, 20, 1, '50.00', false ),
 		);
 	}
 

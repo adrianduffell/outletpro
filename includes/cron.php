@@ -9,6 +9,8 @@
 
 namespace OutletPro;
 
+use Automattic\WooCommerce\Utilities\FeaturesUtil;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -158,7 +160,7 @@ function run_auto_markdowns_batch_hook( int $page ): void {
 		if ( null === $day ) {
 			continue;
 		}
-		if ( $day > 1 ) {
+		if ( $day > 1 && FeaturesUtil::feature_is_enabled( 'analytics' ) ) {
 			try {
 				$trend = get_product_sales_trend( $product_id, 14 );
 			} catch ( \Throwable $e ) {
