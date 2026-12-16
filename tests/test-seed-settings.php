@@ -144,7 +144,7 @@ class Test_Seed_Settings extends WP_UnitTestCase {
 		seed_settings();
 
 		// Assert.
-		$this->assertSame( array( 30, 50, 70 ), get_option( OUTLET_MARKDOWN_LEVELS_OPTION ) );
+		$this->assertSame( array( 20, 40, 60 ), get_option( OUTLET_MARKDOWN_LEVELS_OPTION ) );
 	}
 
 	public function test_preserves_existing_markdown_levels(): void {

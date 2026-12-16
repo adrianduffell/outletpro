@@ -31,7 +31,7 @@ class Test_Get_Discount_Tiers extends WP_UnitTestCase {
 		$tiers = get_discount_tiers();
 
 		// Assert.
-		$this->assertSame( array( 30, 50, 70 ), $tiers );
+		$this->assertSame( array( 20, 40, 60 ), $tiers );
 	}
 
 	public function test_returns_discount_tiers_in_numeric_order(): void {

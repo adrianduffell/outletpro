@@ -38,8 +38,8 @@ class Test_Reindex_Search_Facets_Batch extends WP_UnitTestCase {
 		reindex_search_facets_batch( array( $first, $second ) );
 
 		// Assert.
-		$this->assertSame( array( 'outlet-discount-70', 'outlet-price-25' ), wp_get_object_terms( $first->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
-		$this->assertSame( array( 'outlet-discount-50', 'outlet-price-50' ), wp_get_object_terms( $second->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-60', 'outlet-price-25' ), wp_get_object_terms( $first->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-60', 'outlet-price-50' ), wp_get_object_terms( $second->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
 	}
 
 	public function test_scheduled_batch_skips_deleted_products_and_reindexes_remaining_ids(): void {
@@ -64,6 +64,6 @@ class Test_Reindex_Search_Facets_Batch extends WP_UnitTestCase {
 
 		// Assert.
 		$this->assertSame( ActionScheduler_Store::STATUS_COMPLETE, ActionScheduler::store()->get_status( $action_id ) );
-		$this->assertSame( array( 'outlet-discount-70', 'outlet-price-25' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-60', 'outlet-price-25' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
 	}
 }

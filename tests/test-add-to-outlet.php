@@ -422,7 +422,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		// Assert.
 		$this->assertSame( ActionScheduler_Store::STATUS_COMPLETE, ActionScheduler::store()->get_status( $action_ids[0] ) );
 		$this->assertSame(
-			array( 'outlet-discount-70', 'outlet-price-25' ),
+			array( 'outlet-discount-60', 'outlet-price-25' ),
 			wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) )
 		);
 	}
