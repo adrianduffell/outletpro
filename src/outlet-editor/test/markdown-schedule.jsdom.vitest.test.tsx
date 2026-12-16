@@ -97,9 +97,7 @@ test( 'clearing a day unschedules its level', () => {
 	} );
 	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
 	// Assert.
-	expect(
-		view.getByRole( 'button', { name: '30% off', exact: true } )
-	).toBeVisible();
+	expect( view.getByRole( 'button', { name: '30% off' } ) ).toBeVisible();
 	expect(
 		view.registry.select( coreStore ).getEntityRecordEdits( 'root', 'site' )
 	).toEqual( {
@@ -150,7 +148,6 @@ test.each( [
 	fireEvent.click(
 		view.getByRole( 'button', {
 			name: mode === 'add' ? 'Add' : 'Close',
-			exact: true,
 		} )
 	);
 	// Assert.
@@ -281,14 +278,11 @@ test.each( [ '', '20' ] )(
 			target: { value: day },
 		} );
 		// Act.
-		fireEvent.click(
-			view.getByRole( 'button', { name: 'Add', exact: true } )
-		);
+		fireEvent.click( view.getByRole( 'button', { name: 'Add' } ) );
 		// Assert.
 		expect(
 			view.getByRole( 'button', {
 				name: day === '' ? '40% off' : '40% off • Day 20',
-				exact: true,
 			} )
 		).toBeVisible();
 		expect(
