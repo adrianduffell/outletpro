@@ -7,6 +7,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
+import type { MarkdownSettings } from '../markdown-price';
 import { expect, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
@@ -312,8 +313,9 @@ test.each( pendingLevelCases )(
 			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
 		];
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			outletpro_markdown_levels: [ 30 ],
 		};
 		const { registry, wrapper } = createSettingsRegistry( settings );
@@ -412,8 +414,9 @@ test.each( pendingLevelCases )(
 			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
 		];
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 			outletpro_markdown_levels: [ 30 ],
 		};
 		const { registry, wrapper } = createSettingsRegistry( settings );
@@ -505,8 +508,9 @@ test.each( pendingLevelCases )(
 test( 'keeps newly added markdown choices unavailable before saving settings', () => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 		outletpro_markdown_levels: [],
 	};
 	const product = createProduct( { outletpro: { is_outlet: true } } );
@@ -561,6 +565,7 @@ test.each( [ true, '1' ] )(
 					item={ item }
 					settings={ {
 						outletpro_auto_markdown: true,
+						outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 						outletpro_markdown_levels: [ 30 ],
 					} }
 				/>

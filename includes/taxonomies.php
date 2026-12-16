@@ -39,7 +39,7 @@ const OUTLET_STATUS_CANONICAL_TERM = 'outlet';
  *
  * @internal
  */
-const DEFAULT_DISCOUNT_TIERS = array( 30, 50, 70 );
+const DEFAULT_DISCOUNT_TIERS = array( 20, 40, 60 );
 
 /**
  * Default outlet price tiers per currency
@@ -456,7 +456,7 @@ function is_outlet( \WC_Product $product ): bool {
  * Include product in outlet.
  *
  * Schedules a search index update after adding the product.
- * Applies the lowest markdown to newly added outlet products when auto-markdowns are enabled.
+ * Applies the first markdown, if applicable.
  * Attempts to restore outlet membership before rethrowing auto-markdown failures.
  * Records added_at timestamp meta.
  *
@@ -480,6 +480,11 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Failed to assign outlet status term to product.' );
 	}
 
+	if ( ! $product->meta_exists( 'outletpro_added_at' ) ) {
+		$product->add_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ), true );
+		$product->save_meta_data();
+	}
+
 	if ( $apply_markdown ) {
 		try {
 			apply_automatic_markdown( $product );
@@ -493,11 +498,6 @@ function add_to_outlet( \WC_Product $product ): void {
 			}
 			throw $e;
 		}
-	}
-
-	if ( ! $product->meta_exists( 'outletpro_added_at' ) ) {
-		$product->add_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ), true );
-		$product->save_meta_data();
 	}
 
 	as_enqueue_async_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' );

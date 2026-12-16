@@ -35,7 +35,7 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 		$tier = classify_discount_tier( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 60, $tier );
 	}
 
 	public function test_finds_largest_matching_tier(): void {
@@ -52,7 +52,7 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 		$tier = classify_discount_tier( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 40, $tier );
 	}
 
 	public function test_matches_exact_tier_boundary(): void {
@@ -63,13 +63,13 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 
 		$product = new WC_Product();
 		$product->set_regular_price( '100' );
-		$product->set_price( '50' );
+		$product->set_price( '60' );
 
 		// Act.
 		$tier = classify_discount_tier( $product );
 
 		// Assert.
-		$this->assertSame( 50, $tier );
+		$this->assertSame( 40, $tier );
 	}
 
 	public function test_matches_discount_boundary_despite_floating_point_error(): void {
@@ -80,13 +80,13 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 
 		$product = new WC_Product();
 		$product->set_regular_price( '1.90' );
-		$product->set_price( '1.33' );
+		$product->set_price( '1.52' );
 
 		// Act.
 		$tier = classify_discount_tier( $product );
 
 		// Assert.
-		$this->assertSame( 30, $tier );
+		$this->assertSame( 20, $tier );
 	}
 
 	public function test_rejects_discount_below_boundary_outside_tolerance(): void {
@@ -97,7 +97,7 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 
 		$product = new WC_Product();
 		$product->set_regular_price( '100' );
-		$product->set_price( '70.00000001' );
+		$product->set_price( '80.00000001' );
 
 		// Act.
 		$tier = classify_discount_tier( $product );
@@ -114,7 +114,7 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 
 		$product = new WC_Product();
 		$product->set_regular_price( '100' );
-		$product->set_price( '71' );
+		$product->set_price( '81' );
 
 		// Act.
 		$tier = classify_discount_tier( $product );
@@ -202,7 +202,7 @@ class Test_Classify_Discount_Tier extends WP_UnitTestCase {
 		$tier = classify_discount_tier( $product );
 
 		// Assert.
-		$this->assertSame( 70, $tier );
+		$this->assertSame( 60, $tier );
 	}
 
 	public function test_throws_when_price_is_malformed(): void {

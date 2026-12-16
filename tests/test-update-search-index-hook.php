@@ -66,7 +66,7 @@ class Test_Update_Search_Index_Hook extends WP_UnitTestCase {
 
 		// Assert.
 		$this->assertSame(
-			array( 'outlet-discount-70', 'outlet-price-25' ),
+			array( 'outlet-discount-60', 'outlet-price-25' ),
 			wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) )
 		);
 	}
@@ -115,7 +115,7 @@ class Test_Update_Search_Index_Hook extends WP_UnitTestCase {
 		self::run_reindex_actions( $product );
 
 		// Assert.
-		$this->assertSame( array( 'outlet-discount-70' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-60' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
 	}
 
 	public function test_deferred_parent_save_updates_facets_after_saving_a_variation(): void {
@@ -169,7 +169,7 @@ class Test_Update_Search_Index_Hook extends WP_UnitTestCase {
 		self::run_reindex_actions( $product );
 
 		// Assert.
-		$this->assertSame( array( 'outlet-discount-50', 'outlet-price-50' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-40', 'outlet-price-50' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
 	}
 
 	public function test_deleting_variation_reclassifies_parent_using_remaining_variations(): void {
@@ -195,7 +195,7 @@ class Test_Update_Search_Index_Hook extends WP_UnitTestCase {
 		self::run_reindex_actions( $product );
 
 		// Assert.
-		$this->assertSame( array( 'outlet-discount-50', 'outlet-price-50' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
+		$this->assertSame( array( 'outlet-discount-40', 'outlet-price-50' ), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) ) );
 	}
 
 	public function test_deleting_last_variation_clears_parent_facets(): void {

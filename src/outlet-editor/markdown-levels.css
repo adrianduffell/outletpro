@@ -2,6 +2,16 @@
 	margin-top: 24px;
 }
 
+.outletpro-auto-markdown-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.outletpro-auto-markdown-label svg {
+	flex-shrink: 0;
+}
+
 .outletpro-markdown-level-row {
 	display: flex;
 	align-items: center;

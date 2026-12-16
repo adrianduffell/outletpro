@@ -4,6 +4,7 @@
  */
 
 import { expect, test } from 'vitest';
+import type { MarkdownSettings } from '../markdown-price';
 import formatEnteredPrices from '../price-display';
 import { currency } from '../../test-utils';
 
@@ -75,9 +76,12 @@ test.each( [
 	],
 ] )( 'previews the variation range %j', ( records, regular, sale ) => {
 	// Arrange.
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 50, 30 ],
+		outletpro_automarkdown_ladder: [
+			[ 15, 50 ],
+			[ 1, 30 ],
+		],
 	};
 	// Act.
 	const price = formatEnteredPrices( records, currency, settings );
@@ -102,9 +106,9 @@ test.each( [
 		// Arrange.
 		const records = [ variation( stored ) ];
 		const displayCurrency = { ...currency, precision };
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
-			outletpro_markdown_levels: [ 30 ],
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 		};
 		// Act.
 		const price = formatEnteredPrices( records, displayCurrency, settings );
@@ -116,9 +120,9 @@ test.each( [
 test( 'replaces a higher active sale with the automatic markdown', () => {
 	// Arrange.
 	const records = [ variation( '200.95', '180', true ) ];
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 30 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	};
 	// Act.
 	const price = formatEnteredPrices( records, currency, settings );
@@ -132,9 +136,9 @@ test( 'preserves an equal active sale when displaying a range', () => {
 		variation( '200.95', '140.65', true ),
 		variation( '10', '5', true ),
 	];
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 30 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	};
 	// Act.
 	const price = formatEnteredPrices( records, currency, settings );
@@ -145,14 +149,116 @@ test( 'preserves an equal active sale when displaying a range', () => {
 test( 'skips automatic markdowns for negative regular prices', () => {
 	// Arrange.
 	const records = [ variation( '-10' ) ];
-	const settings = {
+	const settings: MarkdownSettings = {
 		outletpro_auto_markdown: true,
-		outletpro_markdown_levels: [ 30 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	};
 	// Act.
 	const price = formatEnteredPrices( records, currency, settings );
 	// Assert.
 	expect( price ).toEqual( { regular: '£-10.00', sale: null } );
+} );
+
+test.each< MarkdownSettings >( [
+	{},
+	{ outletpro_automarkdown_ladder: [] },
+	{
+		outletpro_automarkdown_ladder: [
+			[ 15, 40 ],
+			[ 45, 60 ],
+		],
+	},
+] )( 'leaves prices unchanged without a Day 1 step: %j', ( settings ) => {
+	// Arrange.
+	const records = [ variation( '20' ) ];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		...settings,
+		outletpro_auto_markdown: true,
+	} );
+	// Assert.
+	expect( price ).toEqual( { regular: '£20.00', sale: null } );
+} );
+
+test.each< { ladder: [ number, number ][] } >( [
+	{
+		ladder: [
+			[ 45, 60 ],
+			[ 1, 20 ],
+			[ 15, 40 ],
+		],
+	},
+	{
+		ladder: [
+			[ 1, 60 ],
+			[ 15, 40 ],
+			[ 1, 20 ],
+		],
+	},
+] )( 'uses the last Day 1 percentage in $ladder', ( { ladder } ) => {
+	// Arrange.
+	const records = [ variation( '20' ) ];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: ladder,
+		outletpro_markdown_levels: [ 60, 40 ],
+	} );
+	// Assert.
+	expect( price ).toEqual( { regular: '£20.00', sale: '£16.00' } );
+} );
+
+test( 'preserves the configured ladder order', () => {
+	// Arrange.
+	const ladder: [ number, number ][] = [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	];
+	// Act.
+	formatEnteredPrices( [ variation( '10' ) ], currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: ladder,
+	} );
+	// Assert.
+	expect( ladder ).toEqual( [
+		[ 45, 60 ],
+		[ 1, 20 ],
+		[ 15, 40 ],
+	] );
+} );
+
+test.each( [ 0, 101, 30.5 ] )(
+	'ignores an invalid percentage on a later day: %s',
+	( markdown ) => {
+		// Arrange.
+		const records = [ variation( '20' ) ];
+		// Act.
+		const price = formatEnteredPrices( records, currency, {
+			outletpro_auto_markdown: true,
+			outletpro_automarkdown_ladder: [
+				[ 1, 20 ],
+				[ 15, markdown ],
+			],
+		} );
+		// Assert.
+		expect( price.sale ).toBe( '£16.00' );
+	}
+);
+
+test( 'compares automatic prices exactly across stored precisions', () => {
+	// Arrange.
+	const records = [
+		variation( '9000000000000.06', '8910000000000.051', true ),
+		variation( '10', '5', true ),
+	];
+	// Act.
+	const price = formatEnteredPrices( records, currency, {
+		outletpro_auto_markdown: true,
+		outletpro_automarkdown_ladder: [ [ 1, 1 ] ],
+	} );
+	// Assert.
+	expect( price.sale ).not.toBeNull();
 } );
 
 test.each( [
@@ -166,9 +272,9 @@ test.each( [
 		// Arrange.
 		const records = [ variation( stored ) ];
 		const displayCurrency = { ...currency, precision };
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
-			outletpro_markdown_levels: [ 30 ],
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 		};
 		// Act.
 		const price = formatEnteredPrices( records, displayCurrency, settings );
@@ -186,9 +292,9 @@ test.each( [
 		// Arrange.
 		const records = [ variation( stored ) ];
 		const displayCurrency = { ...currency, precision };
-		const settings = {
+		const settings: MarkdownSettings = {
 			outletpro_auto_markdown: true,
-			outletpro_markdown_levels: [ 30 ],
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 		};
 		// Act and assert.
 		expect( () =>

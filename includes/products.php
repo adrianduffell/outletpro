@@ -68,7 +68,46 @@ function register_added_at_meta(): void {
 }
 
 /**
- * Set and save sale prices using the store's lowest markdown level.
+ * Returns the product's day number in outlet, starting at 1.
+ *
+ * Uses the parent's outlet timestamp for variations.
+ * Returns null when the timestamp is missing or in the future.
+ *
+ * @param \WC_Product $product Product to get the outlet age for.
+ * @throws \RuntimeException If the timestamp is invalid or a variation parent cannot be retrieved.
+ * @internal
+ */
+function get_product_days_in_outlet( \WC_Product $product ): ?int {
+	$outlet_product = $product;
+	if ( $product instanceof \WC_Product_Variation ) {
+		$outlet_product = wc_get_product( $product->get_parent_id() );
+		if ( ! $outlet_product ) {
+			throw new \RuntimeException( 'Outlet variation parent could not be retrieved.' );
+		}
+	}
+	$added_at = $outlet_product->get_meta( 'outletpro_added_at', true, 'edit' );
+	if ( '' === $added_at ) {
+		return null;
+	}
+	if ( ! is_string( $added_at ) ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	$date = \DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i:s\Z', $added_at, new \DateTimeZone( 'UTC' ) );
+	if ( false === $date ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	if ( $date->format( 'Y-m-d\TH:i:s\Z' ) !== $added_at ) {
+		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
+	}
+	$age = time() - $date->getTimestamp();
+	if ( $age < 0 ) {
+		return null;
+	}
+	return 1 + intdiv( $age, DAY_IN_SECONDS );
+}
+
+/**
+ * Applies the next automatic markdown to the product, per the markdown ladder.
  *
  * Replaces regular sale prices only when it would make the new price lower.
  * Replaces existing scheduled sale prices in all cases.
@@ -76,27 +115,19 @@ function register_added_at_meta(): void {
  * Uses calculate_sale_price() to match the original price format.
  *
  * @param \WC_Product $product Product to mark down.
- * @throws \RuntimeException If markdown levels or product prices are invalid.
+ * @throws \RuntimeException If the outlet timestamp is invalid.
+ * @throws \RuntimeException If the ladder is invalid.
+ * @throws \RuntimeException If the product prices are invalid.
  * @internal
  */
 function apply_automatic_markdown( \WC_Product $product ): void {
-	$levels = get_option( OUTLET_MARKDOWN_LEVELS_OPTION, array() );
-	if ( ! is_array( $levels ) ) {
-		throw new \RuntimeException( 'Markdown levels are invalid.' );
-	}
-	if ( array() === $levels ) {
+	$day = get_product_days_in_outlet( $product );
+	if ( null === $day ) {
 		return;
 	}
-	foreach ( $levels as $level ) {
-		if ( ! is_int( $level ) ) {
-			throw new \RuntimeException( 'Markdown level must be an integer.' );
-		}
-		if ( $level < 1 ) {
-			throw new \RuntimeException( 'Markdown level is below the allowed range.' );
-		}
-		if ( $level > 100 ) {
-			throw new \RuntimeException( 'Markdown level exceeds the allowed range.' );
-		}
+	$markdown = get_markdown_ladder_step( $day );
+	if ( null === $markdown ) {
+		return;
 	}
 	if ( $product instanceof \WC_Product_Variable ) {
 		foreach ( $product->get_children() as $child_id ) {
@@ -120,7 +151,7 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 		return;
 	}
 	$regular_price       = wc_format_decimal( $regular_price, wc_get_price_decimals() );
-	$sale_price          = calculate_sale_price( $regular_price, min( $levels ) );
+	$sale_price          = calculate_sale_price( $regular_price, $markdown );
 	$existing_sale_price = $product->get_sale_price( 'edit' );
 	if ( $product->is_on_sale( 'edit' ) && $existing_sale_price <= $sale_price ) {
 		return;

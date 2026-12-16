@@ -10,6 +10,7 @@ import { RegistryProvider } from '@wordpress/data';
 import { sparkles } from 'party-js';
 import { expect, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
+import type { MarkdownSettings } from '../markdown-price';
 import OutletToggle from '../OutletToggle';
 import { getProductRow } from '../presentation';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
@@ -26,9 +27,9 @@ vi.mock( 'party-js', async ( importOriginal ) => ( {
 	sparkles: vi.fn(),
 } ) );
 
-const settings = {
+const settings: MarkdownSettings = {
 	outletpro_auto_markdown: true,
-	outletpro_markdown_levels: [ 30 ],
+	outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 };
 
 function mockSparkles() {

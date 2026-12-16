@@ -6,9 +6,10 @@
 export type MarkdownSettings = {
 	outletpro_auto_markdown?: boolean;
 	outletpro_markdown_levels?: number[];
+	outletpro_automarkdown_ladder?: [ number, number ][];
 };
 
-export function roundPriceUnits( units: number, precision: number ): number {
+function roundPriceUnits( units: number, precision: number ): number {
 	const factor = 10 ** precision;
 	const scaled = units * factor;
 	if ( ! Number.isFinite( scaled ) ) {

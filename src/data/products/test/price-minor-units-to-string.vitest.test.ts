@@ -51,8 +51,8 @@ test.each( [
 	{ value: '0.00000000000000000001', precision: 20 },
 ] )( 'restores the parsed price $value', ( example ) => {
 	// Arrange.
-	const { value, precision } = example;
-	const price = parsePriceString( value, precision );
+	const { value } = example;
+	const price = parsePriceString( value );
 	// Act.
 	const result = priceMinorUnitsToString( price );
 	// Assert.

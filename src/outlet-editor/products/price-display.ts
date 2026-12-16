@@ -6,7 +6,7 @@
 import { getMarkdownPrice } from '../../data/products/markdown';
 import { parsePriceString } from '../../data/products/parse-price-string';
 import type { RestProduct } from '../../data/products/types';
-import { formatProductPrice, roundPriceUnits } from './markdown-price';
+import { formatProductPrice } from './markdown-price';
 import type { MarkdownSettings } from './markdown-price';
 
 function parseEnteredPrice( value: string ): number {
@@ -53,50 +53,46 @@ export default function formatEnteredPrices(
 			if ( settings?.outletpro_auto_markdown !== true ) {
 				return price;
 			}
-			const levels = settings.outletpro_markdown_levels;
-			if ( levels === undefined ) {
+			const ladder = settings.outletpro_automarkdown_ladder;
+			if ( ladder === undefined ) {
 				return price;
 			}
-			if ( levels.length === 0 ) {
+			const step = [ ...ladder ]
+				.reverse()
+				.find( ( [ day ] ) => day === 1 );
+			if ( step === undefined ) {
 				return price;
 			}
 			if ( regular <= 0 ) {
 				return price;
 			}
 			const { precision } = currency;
-			let regularPrice: ReturnType< typeof parsePriceString >;
-			try {
-				// Preserve exact minor units near the safe integer limit.
-				regularPrice = parsePriceString(
-					record.regular_price,
-					precision
-				);
-			} catch ( error ) {
-				if ( ! ( error instanceof Error ) ) {
-					throw error;
-				}
-				if (
-					error.message !==
-					'Product price exceeds the currency precision.'
-				) {
-					throw error;
-				}
-				// WooCommerce can store prices with more decimals than the currency setting.
-				// Match the server's rounding only when those extra decimals need rounding.
-				const roundedRegular = roundPriceUnits(
-					regular,
-					precision
-				).toFixed( precision );
-				regularPrice = parsePriceString( roundedRegular, precision );
-			}
-			const discounted =
-				getMarkdownPrice( regularPrice, Math.min( ...levels ) )
-					.minorUnits /
-				10 ** precision;
-			if ( record.on_sale && current <= discounted ) {
+			// WooCommerce can store more decimals than the currency setting.
+			const discounted = getMarkdownPrice(
+				parsePriceString( record.regular_price ),
+				step[ 1 ],
+				precision
+			);
+			const existingSale = record.on_sale
+				? parsePriceString( sale )
+				: null;
+			const decimals = Math.min(
+				existingSale?.decimals ?? precision,
+				precision
+			);
+			if (
+				existingSale !== null &&
+				existingSale.minorUnits /
+					10 ** ( existingSale.decimals - decimals ) <=
+					discounted.minorUnits / 10 ** ( precision - decimals )
+			) {
 				return price;
 			}
-			return { ...price, current: discounted, changed: true };
+			return {
+				...price,
+				current: discounted.minorUnits / 10 ** precision,
+				changed: true,
+			};
 		} );
 	if ( prices.length === 0 ) {
 		return { regular: '', sale: null };
