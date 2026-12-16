@@ -17,7 +17,7 @@ use function OutletPro\seed_outlet_search_index_taxonomy;
 use function OutletPro\seed_outlet_status_taxonomy;
 use function OutletPro\truncate_outlet_search_index_taxonomy;
 use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
-use const OutletPro\OUTLET_MARKDOWN_LEVELS_OPTION;
+use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
 use const OutletPro\OUTLET_SEARCH_INDEX_TAXONOMY;
 use const OutletPro\OUTLET_STATUS_CANONICAL_TERM;
 use const OutletPro\OUTLET_STATUS_TAXONOMY;
@@ -106,7 +106,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
 		$product->save();
@@ -168,7 +168,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 101 ) ) );
 		$product = WC_Helper_Product::create_simple_product();
 
 		// Expect.
@@ -188,7 +188,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 101 ) ) );
 		$product          = WC_Helper_Product::create_simple_product();
 		$rollback_failure = static function (): void {
 			throw new Error( 'Simulated membership restoration failure.' );
@@ -210,7 +210,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 101 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 101 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
@@ -229,7 +229,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		$this->assertSame( '', wc_get_product( $product->get_id() )->get_sale_price( 'edit' ) );
 		$this->assertTrue( as_has_scheduled_action( 'outletpro_reindex_search_facets', array( $product->get_id() ), 'outletpro' ) );
 		// Act.
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
 		add_to_outlet( $product );
 		// Assert.
 		$this->assertTrue( is_outlet( $product ) );
@@ -241,7 +241,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_variation_product();
 		$first   = wc_get_product( $product->get_children()[0] );
@@ -283,7 +283,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 30 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '200' );
@@ -305,7 +305,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		init_taxonomies();
 		seed_outlet_status_taxonomy();
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, '0' );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50, 30 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 15, 50 ), array( 1, 30 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$existing = WC_Helper_Product::create_simple_product();
 		$product  = WC_Helper_Product::create_simple_product();
@@ -326,7 +326,7 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 		add_to_outlet( $product );
 		add_to_outlet( $disabled );
 		add_to_outlet( $pending );
-		update_option( OUTLET_MARKDOWN_LEVELS_OPTION, array( 50 ) );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 50 ) ) );
 		add_to_outlet( $product );
 		// Assert.
 		$this->assertSame( '', wc_get_product( $existing->get_id() )->get_sale_price() );
