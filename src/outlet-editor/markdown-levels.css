@@ -55,3 +55,34 @@
 .outletpro-levels-sale-badge {
 	margin-block-start: 16px;
 }
+
+.outletpro-level-schedule-section {
+	margin: 16px 0 0;
+	padding: 0;
+	border: 0;
+}
+
+.outletpro-level-schedule-section legend {
+	margin-bottom: 12px;
+	font-weight: 500;
+	text-transform: uppercase;
+}
+
+.outletpro-level-schedule .components-base-control__field {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 16px;
+}
+
+.outletpro-level-schedule .components-base-control__label {
+	margin: 0;
+	font-weight: 400;
+	text-transform: none;
+}
+
+.outletpro-level-schedule .components-text-control__input {
+	flex: 0 0 72px;
+	width: 72px;
+	margin: 0;
+}

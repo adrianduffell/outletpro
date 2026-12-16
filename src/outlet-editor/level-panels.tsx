@@ -10,19 +10,32 @@ import { Link } from '@wordpress/ui';
 import LevelsPanel, { type LevelsProps } from './LevelsPanel';
 import { formatPrice } from './currency';
 import SparklesIcon from './sparkles-icon';
+import type { MarkdownLadder } from '../use-settings/markdown-ladder';
 
 export function MarkdownLevels( {
 	autoMarkdown,
 	onAutoMarkdownChange,
+	markdownLadder,
+	onMarkdownLadderChange,
 	...props
 }: LevelsProps & {
 	autoMarkdown?: boolean;
 	onAutoMarkdownChange?: ( value: boolean ) => void;
+	markdownLadder?: MarkdownLadder;
+	onMarkdownLadderChange?: ( value: MarkdownLadder ) => void;
 } ) {
 	return (
 		<section aria-label={ __( 'Markdown Levels', 'outletpro' ) }>
 			<LevelsPanel
 				{ ...props }
+				schedule={
+					onMarkdownLadderChange
+						? {
+								ladder: markdownLadder ?? [],
+								onChange: onMarkdownLadderChange,
+							}
+						: undefined
+				}
 				labels={ {
 					title: __( 'Markdown Levels', 'outletpro' ),
 					add: __( 'Add markdown level', 'outletpro' ),
