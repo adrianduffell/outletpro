@@ -81,7 +81,6 @@ test.each( [
 	{ price: '0.01', level: 99 },
 	{ price: '10', level: 100 },
 	{ price: 'invalid', level: 30 },
-	{ price: '10.001', level: 30 },
 ] )( 'rejects an invalid affected price %j', ( { price, level } ) => {
 	// Arrange.
 	const records = [ regular, { ...regular, id: 2, regular_price: price } ];
@@ -130,7 +129,7 @@ test.each( [
 	// Arrange.
 	const record = { ...regular, sale_price: sale, on_sale: ! active };
 	// Act.
-	const result = getPendingPriceRecord( record, { sale_price: sale }, 2 );
+	const result = getPendingPriceRecord( record, { sale_price: sale } );
 	// Assert.
 	expect( result.on_sale ).toBe( active );
 } );
@@ -139,7 +138,7 @@ test( 'uses confirmed sale status without a pending price edit', () => {
 	// Arrange.
 	const record = { ...regular, sale_price: '13.99', on_sale: false };
 	// Act.
-	const result = getPendingPriceRecord( record, undefined, 2 );
+	const result = getPendingPriceRecord( record, undefined );
 	// Assert.
 	expect( result ).toBe( record );
 } );
@@ -148,11 +147,7 @@ test( 'derives sale status when only the schedule changes', () => {
 	// Arrange.
 	const record = { ...regular, sale_price: '13.99', on_sale: false };
 	// Act.
-	const result = getPendingPriceRecord(
-		record,
-		{ date_on_sale_from: '' },
-		2
-	);
+	const result = getPendingPriceRecord( record, { date_on_sale_from: '' } );
 	// Assert.
 	expect( result.on_sale ).toBe( true );
 } );
@@ -499,3 +494,100 @@ test( 'omits choices for unpriced records', () => {
 	// Assert.
 	expect( options ).toEqual( [] );
 } );
+
+test.each( [
+	{ value: '19.95', precision: 3, expected: '13.965' },
+	{ value: '10.001', precision: 2, expected: '7.00' },
+	{ value: '19.955', precision: 2, expected: '13.97' },
+] )( 'uses currency precision for a manual markdown of $value', ( example ) => {
+	// Arrange.
+	const { value, precision, expected } = example;
+	const records = [ { ...regular, regular_price: value } ];
+	// Act.
+	const edits = getMarkdownEdits( records, 30, precision );
+	// Assert.
+	expect( edits[ 0 ].sale_price ).toBe( expected );
+} );
+
+test.each( [
+	{ value: '10', sale: '9.50', expected: true },
+	{ value: '10.001', sale: '7.00', expected: true },
+	{ value: '10.001', sale: '10.00', expected: true },
+	{ value: '10.000', sale: '10.00', expected: false },
+	{ value: '9.999', sale: '10.00', expected: false },
+	{ value: '10', sale: '7.0001', expected: true },
+	{ value: '10.0000', sale: '10.0001', expected: false },
+	{ value: '9000000000000.06', sale: '9000000000000.061', expected: false },
+	{ value: '9000000000000.061', sale: '9000000000000.06', expected: true },
+	{ value: '9000000000000.060', sale: '9000000000000.06', expected: false },
+	{ value: '9007199254740991', sale: '0.1', expected: true },
+] )( 'compares pending sale $sale to regular price $value', ( example ) => {
+	// Arrange.
+	const { value, sale, expected } = example;
+	const record = { ...regular, regular_price: value, sale_price: sale };
+	// Act.
+	const result = getPendingPriceRecord( record, { sale_price: sale } );
+	// Assert.
+	expect( result.on_sale ).toBe( expected );
+} );
+
+test( 'selects a manual markdown calculated from extra stored decimals', () => {
+	// Arrange.
+	const records = [
+		{
+			...regular,
+			regular_price: '10.001',
+			sale_price: '7.00',
+			on_sale: true,
+		},
+	];
+	// Act.
+	const selected = getSelectedMarkdown( records, [ 30, 50 ], 2 );
+	// Assert.
+	expect( selected ).toBe( 30 );
+} );
+
+test.each( [
+	{ value: '19.955', precision: 2, price: '£13.97', savings: '£5.99' },
+	{ value: '19.95', precision: 3, price: '£13.965', savings: '£5.985' },
+	{ value: '19.9500', precision: 3, price: '£13.965', savings: '£5.985' },
+] )(
+	'offers a manual markdown for stored price $value at precision $precision',
+	( example ) => {
+		// Arrange.
+		const { value, precision, price, savings } = example;
+		const records = [ { ...regular, regular_price: value } ];
+		// Act.
+		const options = getMarkdownOptions( records, [ 30 ], {
+			...currency,
+			precision,
+		} );
+		// Assert.
+		expect( options ).toEqual( [
+			{ percentage: 30, price, savings, disabled: false },
+		] );
+	}
+);
+
+test.each( [
+	{ sale: '8910000000000.050', expected: 1 },
+	{ sale: '8910000000000.051', expected: null },
+] )(
+	'matches saved sale $sale exactly near the safe integer limit',
+	( example ) => {
+		// Arrange.
+		const { sale, expected } = example;
+		const records = [
+			{
+				...regular,
+				regular_price: '9000000000000.06',
+				sale_price: sale,
+				on_sale: true,
+			},
+		];
+		// Act.
+		const selected = getSelectedMarkdown( records, [ 1 ], 2 );
+		// Assert.
+		expect( selected ).toBe( expected );
+	}
+);

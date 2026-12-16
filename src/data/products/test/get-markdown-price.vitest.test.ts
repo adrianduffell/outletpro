@@ -39,7 +39,7 @@ test.each( charmPricingCases )(
 	'matches shared pricing for $regularPrice at $markdown% with $precision decimals',
 	( { regularPrice, markdown, precision, expected } ) => {
 		// Arrange.
-		const price = parsePriceString( regularPrice, precision );
+		const price = parsePriceString( regularPrice );
 		// Act.
 		const sale = getMarkdownPrice( price, markdown, precision );
 		// Assert.
@@ -61,7 +61,7 @@ test.each( [ 0, 1, 2, 3, 4, 20 ] )(
 
 test( 'rejects a zero markdown price', () => {
 	// Arrange.
-	const regularPrice = parsePriceString( '0.00', 2 );
+	const regularPrice = parsePriceString( '0.00' );
 	// Act.
 	const calculate = () => getMarkdownPrice( regularPrice, 30, 2 );
 	// Assert.
@@ -80,7 +80,7 @@ test.each( [
 	'rejects a markdown that would make the price free',
 	( regular, decimals, markdown ) => {
 		// Arrange.
-		const price = parsePriceString( regular, decimals );
+		const price = parsePriceString( regular );
 		// Act.
 		const calculate = () => getMarkdownPrice( price, markdown, decimals );
 		// Assert.
@@ -131,7 +131,7 @@ test.each( [
 
 test( 'rejects a negative regular price', () => {
 	// Arrange.
-	const regularPrice = parsePriceString( '-1.00', 2 );
+	const regularPrice = parsePriceString( '-1.00' );
 	// Act.
 	const calculate = () => getMarkdownPrice( regularPrice, 30, 2 );
 	// Assert.
@@ -167,7 +167,7 @@ test.each( [ 30.5, NaN, Infinity, -Infinity ] )(
 	'rejects a non-integer markdown %s',
 	( markdown ) => {
 		// Arrange.
-		const regularPrice = parsePriceString( '12.00', 2 );
+		const regularPrice = parsePriceString( '12.00' );
 		// Act.
 		const calculate = () => getMarkdownPrice( regularPrice, markdown, 2 );
 		// Assert.
@@ -181,7 +181,7 @@ test.each( [
 ] )( 'rejects a markdown outside the allowed range %j', ( example ) => {
 	// Arrange.
 	const { markdown, error } = example;
-	const regularPrice = parsePriceString( '12.00', 2 );
+	const regularPrice = parsePriceString( '12.00' );
 	// Act.
 	const calculate = () => getMarkdownPrice( regularPrice, markdown, 2 );
 	// Assert.
@@ -202,9 +202,9 @@ test.each( [
 	{ value: '2.991', decimals: 3, precision: 2, expected: '1.99' },
 ] )(
 	'normalizes $value to currency precision $precision before calculating',
-	( { value, decimals, precision, expected } ) => {
+	( { value, precision, expected } ) => {
 		// Arrange.
-		const price = parsePriceString( value, decimals );
+		const price = parsePriceString( value );
 		// Act.
 		const sale = getMarkdownPrice( price, 30, precision );
 		// Assert.
@@ -232,7 +232,7 @@ test.each( [ '0.004', '0.005' ] )(
 	'rejects a markdown that becomes zero after normalizing %s',
 	( value ) => {
 		// Arrange.
-		const price = parsePriceString( value, 3 );
+		const price = parsePriceString( value );
 		// Act.
 		const calculate = () => getMarkdownPrice( price, 30, 2 );
 		// Assert.
