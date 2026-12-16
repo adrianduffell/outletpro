@@ -68,6 +68,22 @@ test( 'preserves same-day priority after reverting an edit', () => {
 	).toMatchObject( { outletpro_automarkdown_ladder: ladder } );
 } );
 
+test( 'incomplete numeric input preserves the scheduled day', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 1, 30 ] ] );
+	openLevel( view, 30 );
+	const day = view.getByRole( 'spinbutton', { name: 'Day' } );
+	// jsdom cannot represent a partially typed number.
+	Object.defineProperty( day, 'validity', { value: { badInput: true } } );
+	// Act.
+	fireEvent.change( day, { target: { value: '' } } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect(
+		view.registry.select( coreStore ).getEntityRecordEdits( 'root', 'site' )
+	).toBeUndefined();
+} );
+
 test( 'clearing a day unschedules its level', () => {
 	// Arrange.
 	const view = renderSchedule( [

@@ -205,6 +205,12 @@ export default function LevelPopover( {
 												: `${ dayId }__suffix`
 										}
 										onChange={ ( event ) => {
+											if (
+												event.currentTarget.validity
+													.badInput
+											) {
+												return;
+											}
 											const nextDay =
 												event.currentTarget.value === ''
 													? ''
