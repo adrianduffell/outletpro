@@ -4,9 +4,12 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { ToggleControl } from '@wordpress/components';
+import { Icon, ToggleControl } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
+import { Link } from '@wordpress/ui';
 import LevelsPanel, { type LevelsProps } from './LevelsPanel';
 import { formatPrice } from './currency';
+import SparklesIcon from './sparkles-icon';
 import type { MarkdownLadder } from '../use-settings/markdown-ladder';
 
 export function MarkdownLevels( {
@@ -21,9 +24,6 @@ export function MarkdownLevels( {
 	markdownLadder?: MarkdownLadder;
 	onMarkdownLadderChange?: ( value: MarkdownLadder ) => void;
 } ) {
-	const lowestLevel = props.levels?.length
-		? Math.min( ...props.levels )
-		: null;
 	return (
 		<section aria-label={ __( 'Markdown Levels', 'outletpro' ) }>
 			<LevelsPanel
@@ -66,29 +66,31 @@ export function MarkdownLevels( {
 				{ onAutoMarkdownChange && (
 					<ToggleControl
 						className="outletpro-auto-markdown"
-						label={ __(
-							'Automatically markdown new outlet products.',
-							'outletpro'
-						) }
+						label={
+							<span className="outletpro-auto-markdown-label">
+								{ __( 'Enable Auto-Markdown', 'outletpro' ) }
+								<Icon
+									icon={ SparklesIcon }
+									size={ 16 }
+									aria-hidden="true"
+								/>
+							</span>
+						}
 						checked={ autoMarkdown ?? false }
 						onChange={ onAutoMarkdownChange }
 						disabled={ props.disabled }
 						__nextHasNoMarginBottom
-						help={
-							lowestLevel === null
-								? __(
-										'Add a markdown level to apply automatic markdowns.',
-										'outletpro'
-									)
-								: sprintf(
-										/* translators: %d: lowest markdown percentage. */
-										__(
-											'Applies a sale price of %d%% off the regular price when outlet products are created.',
-											'outletpro'
-										),
-										lowestLevel
-									)
-						}
+						help={ createInterpolateElement(
+							__(
+								'Automatically set prices on outlet products. <learnMore>Learn more</learnMore>',
+								'outletpro'
+							),
+							{
+								learnMore: (
+									<Link href="https://outletpro.zip/auto-markdown" />
+								),
+							}
+						) }
 					/>
 				) }
 			</LevelsPanel>

@@ -202,7 +202,7 @@ test.each( cases )( 'saves $kind edits', async ( level ) => {
 	expect( view.getByRole( 'button', { name: level.after } ) ).toBeEnabled();
 } );
 
-test( 'saves auto-markdowns with help reflecting the lowest edited level', async () => {
+test( 'saves auto-markdowns', async () => {
 	// Arrange.
 	vi.stubGlobal(
 		'matchMedia',
@@ -229,11 +229,11 @@ test( 'saves auto-markdowns with help reflecting the lowest edited level', async
 	await view.findByRole( 'button', { name: 'outlet' } );
 	fireEvent.click( view.getByRole( 'button', { name: 'Markdown Levels' } ) );
 	const toggle = view.getByRole( 'checkbox', {
-		name: 'Automatically markdown new outlet products.',
+		name: 'Enable Auto-Markdown',
 	} );
 	expect( toggle ).not.toBeChecked();
 	expect( toggle ).toHaveAccessibleDescription(
-		'Applies a sale price of 30% off the regular price when outlet products are created.'
+		'Automatically set prices on outlet products. Learn more'
 	);
 	// Act.
 	fireEvent.click( toggle );
@@ -245,7 +245,7 @@ test( 'saves auto-markdowns with help reflecting the lowest edited level', async
 	// Assert.
 	expect( toggle ).toBeChecked();
 	expect( toggle ).toHaveAccessibleDescription(
-		'Applies a sale price of 40% off the regular price when outlet products are created.'
+		'Automatically set prices on outlet products. Learn more'
 	);
 	// Act.
 	fireEvent.click(

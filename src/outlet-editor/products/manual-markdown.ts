@@ -30,7 +30,8 @@ export function getMarkdownEdits(
 			if ( level !== null ) {
 				const price = getMarkdownPrice(
 					parsePriceString( record.regular_price, precision ),
-					level
+					level,
+					precision
 				);
 				if ( price.minorUnits <= 0 ) {
 					throw new Error( 'Markdown price must be positive.' );
@@ -112,7 +113,7 @@ export function getSelectedMarkdown(
 					return false;
 				}
 				try {
-					price = getMarkdownPrice( regular, level );
+					price = getMarkdownPrice( regular, level, precision );
 				} catch {
 					return false;
 				}
@@ -179,7 +180,8 @@ export function getMarkdownOptions(
 				const sales = priced.map( ( record ) => {
 					const price = getMarkdownPrice(
 						parsePriceString( record.regular_price, precision ),
-						percentage
+						percentage,
+						precision
 					);
 					if ( price.minorUnits <= 0 ) {
 						throw new Error( 'Markdown price must be positive.' );
