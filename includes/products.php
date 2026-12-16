@@ -130,12 +130,21 @@ function apply_automatic_markdown( \WC_Product $product ): void {
 		return;
 	}
 	if ( $product instanceof \WC_Product_Variable ) {
+		$updated = false;
 		foreach ( $product->get_children() as $child_id ) {
 			$child = wc_get_product( $child_id );
 			if ( ! $child ) {
 				throw new \RuntimeException( 'Outlet variation could not be retrieved.' );
 			}
+			$previous_price = $child->get_price( 'edit' );
 			apply_automatic_markdown( $child );
+			if ( $child->get_price( 'edit' ) === $previous_price ) {
+				continue;
+			}
+			$updated = true;
+		}
+		if ( ! $updated ) {
+			return;
 		}
 		\WC_Product_Variable::sync( $product );
 		return;
