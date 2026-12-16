@@ -2,11 +2,14 @@
 
 © 2026 Adrian Duffell
 
-## 1.3.0 (2026-12-04)
+## 1.3.0 (2026-12-16)
 
-Outlet products are now automatically discounted, with the first markdown 
-level applied to the sale price when an outlet product is made. This may
-be disabled using a toggle in the outlet editor’s markdown levels panel.
+Outlet products are now automatically marked down, with the first 
+markdown level applied to the sale price when a product is added to
+outlet. Subsequent markdowns automatically occur at 15 and 45 days
+if sale trends are low. The schedule and markdown levels are fully
+customizable in the markdown levels panel, or may be disabled with
+the Auto-Markdown toggle.
 
 Markdowns on outlet products may also be applied manually from the
 outlet editor. Any of the configured markdown levels may be selected to
