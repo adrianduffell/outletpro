@@ -56,6 +56,7 @@ require_once __DIR__ . '/includes/activate.php';
 require_once __DIR__ . '/includes/system-status.php';
 require_once __DIR__ . '/includes/taxonomies.php';
 require_once __DIR__ . '/includes/products.php';
+require_once __DIR__ . '/includes/cron.php';
 require_once __DIR__ . '/includes/rest-api.php';
 require_once __DIR__ . '/includes/admin-outlet-editor.php';
 // #ifdef LICENSE
@@ -121,6 +122,7 @@ function init_hook(): void {
 	init_block_editor();
 	init_orders();
 	init_products();
+	init_auto_markdowns();
 	init_cart();
 	init_store_api();
 
