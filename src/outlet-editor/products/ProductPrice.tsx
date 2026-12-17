@@ -70,22 +70,13 @@ export default function ProductPrice( {
 							record.id
 						)
 					),
-				autoMarkdown:
-					( data.getEntityRecordEdits( 'root', 'site' )
-						?.outletpro_auto_markdown ??
-						settings?.outletpro_auto_markdown ) === true,
+				settingsEdits: data.getEntityRecordEdits( 'root', 'site' ),
 			};
 		},
-		[
-			item,
-			hasVariations,
-			variations.records,
-			entity.kind,
-			entity.name,
-			settings,
-		]
+		[ item, hasVariations, variations.records, entity.kind, entity.name ]
 	);
-	const { product, productEdits, saving, autoMarkdown } = state;
+	const { product, productEdits, saving, settingsEdits } = state;
+	const pendingSettings: MarkdownSettings = { ...settings, ...settingsEdits };
 	const editedProduct: RestProduct = { ...product, ...productEdits };
 	const enteredPrices =
 		editedProduct.regular_price === '' ? null : [ product ];
@@ -101,7 +92,7 @@ export default function ProductPrice( {
 			) ?? null,
 		[ savedRecords, entity.kind, entity.name ]
 	);
-	const levels = settings?.outletpro_markdown_levels ?? [];
+	const levels = pendingSettings.outletpro_markdown_levels ?? [];
 	const { outletpro, meta_data: metaData } = editedProduct;
 	const membership = outletpro?.is_outlet === true;
 	const canEditMarkdown = membership && item.canEdit;
@@ -110,11 +101,11 @@ export default function ProductPrice( {
 	)?.value;
 	const markdownSettings =
 		membership &&
-		autoMarkdown &&
+		pendingSettings.outletpro_auto_markdown === true &&
 		// Product is not already in outlet.
 		product.outletpro.is_outlet === false &&
 		! Array.of< unknown >( true, '1' ).includes( disableAutoMarkdown )
-			? { ...settings, outletpro_auto_markdown: autoMarkdown }
+			? pendingSettings
 			: undefined;
 	const waiting = hasVariations && variations.records === null;
 	const status = variations.error

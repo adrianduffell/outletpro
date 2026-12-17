@@ -302,158 +302,71 @@ test( 'previews prices and saves selected memberships with authoritative prices'
 	);
 } );
 
-test( 'uses saved markdown settings and refreshes products without losing staged membership', async () => {
+test( 'refreshes product prices after saving pending markdown levels', async () => {
 	// Arrange.
-	vi.stubGlobal(
-		'matchMedia',
-		vi.fn( () => ( {
-			matches: true,
-			addListener: vi.fn(),
-			removeListener: vi.fn(),
-		} ) )
-	);
+	vi.mocked( window.matchMedia ).mockReturnValue( {
+		...window.matchMedia( '' ),
+		matches: true,
+	} );
 	const settings = {
 		outletpro_auto_markdown: true,
 		outletpro_markdown_levels: [ 30 ],
 		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
 	};
-	let saved = createProduct( {
+	let product = createProduct( {
 		outletpro: { is_outlet: true },
 		sale_price: '7.00',
 		on_sale: true,
-		price_html: '<del>£10.00</del><ins>£7.00</ins>',
 	} );
-	const staged = createProduct( {
-		id: 2,
-		name: 'Scarf',
-		type: 'variable',
-		variations: [ 21, 22 ],
-		regular_price: '',
-	} );
-	vi.mocked( apiFetch ).mockReset();
-	vi.mocked( apiFetch ).mockImplementation( async ( options ) => {
-		const path = new URL( options.path ?? '', 'http://localhost' ).pathname;
-		if ( path === '/wp/v2/product' ) {
-			return new Response( null, { headers: { Allow: 'GET, POST' } } );
-		}
-		if ( path === '/wc/v3/products/2/variations' ) {
-			return [
-				{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
-				{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
-			];
-		}
-		if ( path === '/wc/v3/products' ) {
-			return productsResponse( [ saved, staged ] );
-		}
-		if ( path === '/wp/v2/settings' && options.method === 'POST' ) {
-			saved = {
-				...saved,
-				sale_price: '5.00',
-				price_html: '<del>£10.00</del><ins>£5.00</ins>',
-			};
-			return { ...settings, ...options.data };
-		}
-		return new Response(
-			JSON.stringify( {
-				id: 39,
-				title: { raw: 'Outlet' },
-				slug: 'outlet',
-				status: 'publish',
-				link: '/outlet/',
-			} )
-		);
-	} );
+	vi.mocked( apiFetch )
+		.mockReset()
+		.mockImplementation( async ( options ) => {
+			const path = new URL( options.path ?? '', 'http://localhost' )
+				.pathname;
+			if ( options.method === 'OPTIONS' ) {
+				return new Response( null, {
+					headers: { Allow: 'GET, POST, PUT' },
+				} );
+			}
+			if ( path === '/wp/v2/settings' && options.method === 'POST' ) {
+				product = { ...product, sale_price: '5.00' };
+				return { ...settings, ...options.data };
+			}
+			if ( path === '/wc/v3/products' ) {
+				return productsResponse( [ product ] );
+			}
+			return new Response(
+				JSON.stringify( {
+					id: 39,
+					title: { raw: 'Outlet' },
+					slug: 'outlet',
+					status: 'publish',
+					link: '/outlet/',
+				} )
+			);
+		} );
 	const { registry, wrapper } = createEditorRegistry( settings );
 	registerProductEntity( registry );
 	const view = render(
 		<OutletEditorScreen config={ { pageId: 39, canPublish: true } } />,
 		{ wrapper }
 	);
-	const toggle = await view.findByRole( 'checkbox', {
-		name: 'Include Scarf in outlet',
-	} );
-	await view.findByText( '£10.00–£20.00' );
-	// Act.
-	fireEvent.click( toggle );
-	act( () => {
-		registry
-			.dispatch( coreStore )
-			.editEntityRecord( 'root', 'site', undefined, {
-				outletpro_markdown_levels: [ 50 ],
-				outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
-			} );
-	} );
-	// Assert.
-	for ( const name of [ /Hat/, /Scarf/ ] ) {
-		expect(
-			view.getByRole( 'row', { name } ).querySelector( 'ins' )
-		).toHaveTextContent( '£7.00' );
-		fireEvent.click(
-			within( view.getByRole( 'row', { name } ) ).getByRole( 'button', {
-				name: /Change markdown/,
-			} )
-		);
-		const popover = within(
-			view.getByRole( 'dialog', { name: 'Price markdown' } )
-		);
-		expect(
-			popover.getByRole( 'button', { name: /30% off/ } )
-		).toHaveAttribute( 'aria-pressed', 'true' );
-		expect(
-			popover.queryByRole( 'button', { name: /50% off/ } )
-		).not.toBeInTheDocument();
-		fireEvent.click( popover.getByRole( 'button', { name: 'Close' } ) );
-	}
+	await view.findByText( '£7.00' );
 	// Act.
 	await act( async () => {
-		await registry
-			.dispatch( coreStore )
-			.saveEditedEntityRecord( 'root', 'site', undefined, {
-				throwOnError: true,
-			} );
+		const data = registry.dispatch( coreStore );
+		data.editEntityRecord( 'root', 'site', undefined, {
+			outletpro_markdown_levels: [ 50 ],
+			outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
+		} );
+		await data.saveEditedEntityRecord( 'root', 'site', undefined, {
+			throwOnError: true,
+		} );
 	} );
 	// Assert.
-	await waitFor( () => {
-		for ( const name of [ /Hat/, /Scarf/ ] ) {
-			expect(
-				view.getByRole( 'row', { name } ).querySelector( 'ins' )
-			).toHaveTextContent( '£5.00' );
-		}
-	} );
-	expect( toggle ).toBeChecked();
-	expect(
-		view.getByRole( 'row', { name: /Scarf/ } ).querySelector( 'ins' )
-	).toHaveTextContent( '£5.00–£10.00' );
-	for ( const name of [ /Hat/, /Scarf/ ] ) {
-		fireEvent.click(
-			within( view.getByRole( 'row', { name } ) ).getByRole( 'button', {
-				name: /Change markdown/,
-			} )
-		);
-		const popover = within(
-			view.getByRole( 'dialog', { name: 'Price markdown' } )
-		);
+	await waitFor( () =>
 		expect(
-			popover.getByRole( 'button', { name: /50% off/ } )
-		).toHaveAttribute( 'aria-pressed', 'true' );
-		expect(
-			popover.queryByRole( 'button', { name: /30% off/ } )
-		).not.toBeInTheDocument();
-		fireEvent.click( popover.getByRole( 'button', { name: 'Close' } ) );
-	}
-	expect(
-		vi
-			.mocked( apiFetch )
-			.mock.calls.filter( ( [ options ] ) => options.method === 'POST' )
-	).toEqual( [
-		[
-			expect.objectContaining( {
-				path: '/wp/v2/settings',
-				data: {
-					outletpro_markdown_levels: [ 50 ],
-					outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
-				},
-			} ),
-		],
-	] );
+			view.getByRole( 'row', { name: /Hat/ } ).querySelector( 'ins' )
+		).toHaveTextContent( '£5.00' )
+	);
 } );

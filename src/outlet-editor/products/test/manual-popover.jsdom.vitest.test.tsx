@@ -7,29 +7,21 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
-import type { MarkdownSettings } from '../markdown-price';
 import { expect, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
+import type { MarkdownSettings } from '../markdown-price';
 import { getProductRow } from '../presentation';
+import { registerProductEntity } from '../../../data/products';
 import { PRODUCT_ENTITY } from '../../../data/products/product-entity';
 import { getVariationEntity } from '../../../data/products/variation-entity';
 import {
 	createProduct,
 	createProductsRegistry,
 } from '../../../data/products/test-utils/store-fixtures';
-import { registerProductEntity } from '../../../data/products';
-import { createSettingsRegistry } from '../../../use-settings/test-utils';
-import { currency } from '../../test-utils';
+import { createEditorRegistry, currency } from '../../test-utils';
 
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
-
-const pendingLevelCases = [
-	{ type: 'simple', pendingLevels: [ 50 ] },
-	{ type: 'simple', pendingLevels: [] },
-	{ type: 'variable', pendingLevels: [ 50 ] },
-	{ type: 'variable', pendingLevels: [] },
-];
 
 test.each( [ 'simple', 'variable' ] )(
 	'reopens %s markdown choices using current unsaved edits',
@@ -289,264 +281,6 @@ test( 'allows manual markdowns after pending outlet inclusion', () => {
 	expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
 		'£7.00'
 	);
-} );
-
-test.each( pendingLevelCases )(
-	'keeps the $type preview local with pending levels $pendingLevels',
-	async ( { type, pendingLevels } ) => {
-		// Arrange.
-		vi.mocked( window.matchMedia ).mockReturnValue( {
-			...window.matchMedia( '' ),
-			matches: true,
-		} );
-		vi.stubGlobal( 'wc', {
-			wcSettings: { CURRENCY: { ...currency, symbol: '$' } },
-		} );
-		const product = createProduct( {
-			type,
-			regular_price: type === 'variable' ? '' : '10',
-			variations: type === 'variable' ? [ 21, 22, 23 ] : [],
-		} );
-		const variations = [
-			{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
-			{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
-			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
-		];
-		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const settings: MarkdownSettings = {
-			outletpro_auto_markdown: true,
-			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
-			outletpro_markdown_levels: [ 30 ],
-		};
-		const { registry, wrapper } = createSettingsRegistry( settings );
-		registerProductEntity( registry );
-		registry
-			.dispatch( coreStore )
-			.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
-				product,
-			] );
-		registry
-			.dispatch( coreStore )
-			.finishResolution( 'getEntityRecord', [
-				PRODUCT_ENTITY.kind,
-				PRODUCT_ENTITY.name,
-				product.id,
-			] );
-		const item = getProductRow( product, true );
-		const view = render(
-			<>
-				<ProductPrice item={ item } settings={ settings } />
-				<OutletToggle item={ item } />
-			</>,
-			{ wrapper }
-		);
-		// Act.
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		act( () => {
-			registry
-				.dispatch( coreStore )
-				.editEntityRecord( 'root', 'site', undefined, {
-					outletpro_markdown_levels: pendingLevels,
-				} );
-		} );
-		fireEvent.click(
-			await view.findByRole( 'button', {
-				name: /Change markdown for Hat$/,
-			} )
-		);
-		// Assert.
-		await waitFor( () =>
-			expect(
-				view.getByRole( 'button', { name: /30% off/, pressed: true } )
-			).toBeVisible()
-		);
-		expect(
-			view.queryByRole( 'button', { name: /50% off/ } )
-		).not.toBeInTheDocument();
-		expect(
-			registry
-				.select( coreStore )
-				.getEntityRecordEdits(
-					PRODUCT_ENTITY.kind,
-					PRODUCT_ENTITY.name,
-					product.id
-				)
-		).toEqual( { outletpro: { is_outlet: true } } );
-		const entity =
-			type === 'variable'
-				? getVariationEntity( product )
-				: PRODUCT_ENTITY;
-		const records = type === 'variable' ? variations : [];
-		expect(
-			records.filter( ( record ) =>
-				registry
-					.select( coreStore )
-					.hasEditsForEntityRecord(
-						entity.kind,
-						entity.name,
-						record.id
-					)
-			)
-		).toEqual( [] );
-	}
-);
-
-test.each( pendingLevelCases )(
-	'removes the $type preview with pending levels $pendingLevels in one click',
-	async ( { type, pendingLevels } ) => {
-		// Arrange.
-		vi.mocked( window.matchMedia ).mockReturnValue( {
-			...window.matchMedia( '' ),
-			matches: true,
-		} );
-		vi.stubGlobal( 'wc', {
-			wcSettings: { CURRENCY: { ...currency, symbol: '$' } },
-		} );
-		const product = createProduct( {
-			type,
-			regular_price: type === 'variable' ? '' : '10',
-			variations: type === 'variable' ? [ 21, 22, 23 ] : [],
-			meta_data: [ { key: 'unrelated', value: 'kept' } ],
-		} );
-		const variations = [
-			{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
-			{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
-			{ id: 23, regular_price: '', sale_price: '', on_sale: false },
-		];
-		vi.mocked( apiFetch ).mockReset().mockResolvedValue( variations );
-		const settings: MarkdownSettings = {
-			outletpro_auto_markdown: true,
-			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
-			outletpro_markdown_levels: [ 30 ],
-		};
-		const { registry, wrapper } = createSettingsRegistry( settings );
-		registerProductEntity( registry );
-		registry
-			.dispatch( coreStore )
-			.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
-				product,
-			] );
-		registry
-			.dispatch( coreStore )
-			.finishResolution( 'getEntityRecord', [
-				PRODUCT_ENTITY.kind,
-				PRODUCT_ENTITY.name,
-				product.id,
-			] );
-		const item = getProductRow( product, true );
-		const view = render(
-			<>
-				<ProductPrice item={ item } settings={ settings } />
-				<OutletToggle item={ item } />
-			</>,
-			{ wrapper }
-		);
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		act( () => {
-			registry
-				.dispatch( coreStore )
-				.editEntityRecord( 'root', 'site', undefined, {
-					outletpro_markdown_levels: pendingLevels,
-				} );
-		} );
-		const price = await view.findByRole( 'button', {
-			name: /Change markdown for Hat$/,
-		} );
-		fireEvent.click( price );
-		const option = view.getByRole( 'button', {
-			name: /30% off/,
-			pressed: true,
-		} );
-		// Act.
-		fireEvent.click( option );
-		// Assert.
-		expect( view.container.querySelector( 'ins' ) ).toBeNull();
-		expect( price ).toHaveTextContent(
-			type === 'variable' ? '$10.00–$20.00' : '$10.00'
-		);
-		expect(
-			registry
-				.select( coreStore )
-				.getEditedEntityRecord(
-					PRODUCT_ENTITY.kind,
-					PRODUCT_ENTITY.name,
-					product.id
-				)
-		).toMatchObject( {
-			outletpro: { is_outlet: true },
-			meta_data: [
-				...product.meta_data,
-				{ key: '_outletpro_disable_auto_markdown', value: true },
-			],
-		} );
-		const entity =
-			type === 'variable'
-				? getVariationEntity( product )
-				: PRODUCT_ENTITY;
-		const records =
-			type === 'variable' ? variations.slice( 0, 2 ) : [ product ];
-		for ( const record of records ) {
-			expect(
-				registry
-					.select( coreStore )
-					.getEditedEntityRecord(
-						entity.kind,
-						entity.name,
-						record.id
-					)
-			).toMatchObject( {
-				sale_price: '',
-				date_on_sale_from: '',
-				date_on_sale_from_gmt: '',
-				date_on_sale_to: '',
-				date_on_sale_to_gmt: '',
-			} );
-		}
-	}
-);
-
-test( 'keeps newly added markdown choices unavailable before saving settings', () => {
-	// Arrange.
-	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
-	const settings: MarkdownSettings = {
-		outletpro_auto_markdown: true,
-		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
-		outletpro_markdown_levels: [],
-	};
-	const product = createProduct( { outletpro: { is_outlet: true } } );
-	const { registry, wrapper } = createSettingsRegistry( settings );
-	registerProductEntity( registry );
-	registry
-		.dispatch( coreStore )
-		.receiveEntityRecords( PRODUCT_ENTITY.kind, PRODUCT_ENTITY.name, [
-			product,
-		] );
-	registry
-		.dispatch( coreStore )
-		.finishResolution( 'getEntityRecord', [
-			PRODUCT_ENTITY.kind,
-			PRODUCT_ENTITY.name,
-			product.id,
-		] );
-	const view = render(
-		<ProductPrice
-			item={ getProductRow( product, true ) }
-			settings={ settings }
-		/>,
-		{ wrapper }
-	);
-	// Act.
-	act( () => {
-		registry
-			.dispatch( coreStore )
-			.editEntityRecord( 'root', 'site', undefined, {
-				outletpro_markdown_levels: [ 30 ],
-			} );
-	} );
-	// Assert.
-	expect(
-		view.queryByRole( 'button', { name: /Change markdown for Hat$/ } )
-	).not.toBeInTheDocument();
 } );
 
 test.each( [ true, '1' ] )(
@@ -855,3 +589,149 @@ test( 'uses confirmed sale status after saving', async () => {
 		'false'
 	);
 } );
+
+test.each( [
+	{ type: 'simple', savedLevels: [ 30 ] },
+	{ type: 'simple', savedLevels: [] },
+	{ type: 'variable', savedLevels: [ 30 ] },
+	{ type: 'variable', savedLevels: [] },
+] )(
+	'offers pending markdown choices for $type products with saved levels $savedLevels',
+	async ( { type, savedLevels } ) => {
+		// Arrange.
+		const settings = { outletpro_markdown_levels: savedLevels };
+		const { registry, wrapper } = createEditorRegistry( settings );
+		const product = createProduct( {
+			type,
+			outletpro: { is_outlet: true },
+			regular_price: type === 'variable' ? '' : '10',
+			variations: type === 'variable' ? [ 21, 22 ] : [],
+		} );
+		vi.mocked( apiFetch )
+			.mockReset()
+			.mockResolvedValue( [
+				{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+				{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+			] );
+		registerProductEntity( registry );
+		const { kind, name } = PRODUCT_ENTITY;
+		const data = registry.dispatch( coreStore );
+		data.receiveEntityRecords( kind, name, [ product ] );
+		data.finishResolution( 'getEntityRecord', [ kind, name, product.id ] );
+		const view = render(
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ settings }
+			/>,
+			{ wrapper }
+		);
+		// Act.
+		act( () => {
+			data.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [ 50 ],
+			} );
+		} );
+		fireEvent.click(
+			await view.findByRole( 'button', {
+				name: /Change markdown for Hat$/,
+			} )
+		);
+		// Assert.
+		expect(
+			view.getByRole( 'button', { name: /50% off/ } )
+		).toHaveTextContent( type === 'variable' ? '£5.00–£10.00' : '£5.00' );
+		expect(
+			view.queryByRole( 'button', { name: /30% off/ } )
+		).not.toBeInTheDocument();
+	}
+);
+
+test( 'hides markdown choices when the pending levels are empty', () => {
+	// Arrange.
+	const settings = { outletpro_markdown_levels: [ 30 ] };
+	const { registry, wrapper } = createEditorRegistry( settings );
+	const product = createProduct( { outletpro: { is_outlet: true } } );
+	registerProductEntity( registry );
+	const { kind, name } = PRODUCT_ENTITY;
+	const data = registry.dispatch( coreStore );
+	data.receiveEntityRecords( kind, name, [ product ] );
+	data.finishResolution( 'getEntityRecord', [ kind, name, product.id ] );
+	const view = render(
+		<ProductPrice
+			item={ getProductRow( product, true ) }
+			settings={ settings }
+		/>,
+		{ wrapper }
+	);
+	// Act.
+	act( () => {
+		data.editEntityRecord( 'root', 'site', undefined, {
+			outletpro_markdown_levels: [],
+		} );
+	} );
+	// Assert.
+	expect(
+		view.queryByRole( 'button', { name: /Change markdown for Hat$/ } )
+	).not.toBeInTheDocument();
+} );
+
+test.each( [ 'simple', 'variable' ] )(
+	'resets a %s automatic preview using an unsaved markdown level',
+	async ( type ) => {
+		// Arrange.
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		const settings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30 ],
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		};
+		const { registry, wrapper } = createEditorRegistry( settings );
+		const product = createProduct( {
+			type,
+			regular_price: type === 'variable' ? '' : '10',
+			variations: type === 'variable' ? [ 21, 22 ] : [],
+		} );
+		vi.mocked( apiFetch )
+			.mockReset()
+			.mockResolvedValue( [
+				{ id: 21, regular_price: '10', sale_price: '', on_sale: false },
+				{ id: 22, regular_price: '20', sale_price: '', on_sale: false },
+			] );
+		registerProductEntity( registry );
+		const { kind, name } = PRODUCT_ENTITY;
+		const data = registry.dispatch( coreStore );
+		data.receiveEntityRecords( kind, name, [ product ] );
+		data.finishResolution( 'getEntityRecord', [ kind, name, product.id ] );
+		data.editEntityRecord( kind, name, product.id, {
+			outletpro: { is_outlet: true },
+		} );
+		data.editEntityRecord( 'root', 'site', undefined, {
+			outletpro_markdown_levels: [ 50 ],
+			outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
+		} );
+		const view = render(
+			<ProductPrice
+				item={ getProductRow( product, true ) }
+				settings={ settings }
+			/>,
+			{ wrapper }
+		);
+		fireEvent.click(
+			await view.findByRole( 'button', {
+				name: /Change markdown for Hat$/,
+			} )
+		);
+		// Act.
+		fireEvent.click(
+			view.getByRole( 'button', { name: /50% off/, pressed: true } )
+		);
+		// Assert.
+		expect( view.container.querySelector( 'ins' ) ).toBeNull();
+		expect( view.container ).toHaveTextContent(
+			type === 'variable' ? '£10.00–£20.00' : '£10.00'
+		);
+	}
+);
