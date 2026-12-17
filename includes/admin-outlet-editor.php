@@ -119,6 +119,7 @@ function replace_outlet_editor_hook( bool $replace, \WP_Post $post ): bool {
 	require_once ABSPATH . 'wp-admin/admin-header.php';
 	?>
 	<div class="wrap">
+		<hr class="wp-header-end">
 		<div id="outletpro-outlet-editor" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>"></div>
 		<noscript><?php esc_html_e( 'Enable JavaScript to manage your outlet.', 'outletpro' ); ?></noscript>
 	</div>
