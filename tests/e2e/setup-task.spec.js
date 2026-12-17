@@ -58,7 +58,7 @@ test( 'choose products in store setup task', async ( {
 		'post.php',
 		`post=${ product.id }&action=edit`
 	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
 	await page.getByRole( 'button', { name: 'Update' } ).click();
 	await page.waitForLoadState( 'networkidle' );

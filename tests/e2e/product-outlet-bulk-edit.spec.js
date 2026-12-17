@@ -53,7 +53,7 @@ test( 'can bulk include products in outlet', async ( {
 			'post.php',
 			`post=${ product.id }&action=edit`
 		);
-		await page.getByRole( 'link', { name: 'Inventory' } ).click();
+		await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 		await expect(
 			page.getByRole( 'checkbox', { name: 'Outlet' } )
 		).toBeChecked();
@@ -96,7 +96,7 @@ test( 'can bulk remove products from outlet', async ( {
 		'post.php',
 		`post=${ product.id }&action=edit`
 	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await expect(
 		page.getByRole( 'checkbox', { name: 'Outlet' } )
 	).not.toBeChecked();
