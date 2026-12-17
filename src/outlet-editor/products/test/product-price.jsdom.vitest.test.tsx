@@ -262,3 +262,51 @@ test.each( [ '0.004', '0.005' ] )(
 		}
 	}
 );
+
+test.each( [ 'before', 'after' ] )(
+	'uses pending markdown settings edited %s adding a product',
+	( timing ) => {
+		// Arrange.
+		vi.mocked( window.matchMedia ).mockReturnValue( {
+			...window.matchMedia( '' ),
+			matches: true,
+		} );
+		const savedSettings: MarkdownSettings = {
+			outletpro_auto_markdown: true,
+			outletpro_markdown_levels: [ 30 ],
+			outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+		};
+		const { registry, wrapper } = createEditorRegistry( savedSettings );
+		const product = createProduct();
+		const { kind, name } = PRODUCT_ENTITY;
+		registerProductEntity( registry );
+		const data = registry.dispatch( coreStore );
+		data.receiveEntityRecords( kind, name, [ product ] );
+		data.finishResolution( 'getEntityRecord', [ kind, name, product.id ] );
+		const item = getProductRow( product, true );
+		const view = render(
+			<>
+				<ProductPrice item={ item } settings={ savedSettings } />
+				<OutletToggle item={ item } />
+			</>,
+			{ wrapper }
+		);
+		if ( timing === 'after' ) {
+			fireEvent.click( view.getByRole( 'checkbox' ) );
+		}
+		// Act.
+		act( () => {
+			data.editEntityRecord( 'root', 'site', undefined, {
+				outletpro_markdown_levels: [ 50 ],
+				outletpro_automarkdown_ladder: [ [ 1, 50 ] ],
+			} );
+		} );
+		if ( timing === 'before' ) {
+			fireEvent.click( view.getByRole( 'checkbox' ) );
+		}
+		// Assert.
+		expect( view.container.querySelector( 'ins' ) ).toHaveTextContent(
+			'£5.00'
+		);
+	}
+);
