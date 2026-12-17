@@ -14,11 +14,16 @@ function variation( regular: string, sale = '', onSale = false ) {
 
 test.each< [ ReturnType< typeof variation >[], string, string | null ] >( [
 	[ [ variation( '19.955' ) ], '£19.96', null ],
+	[ [ variation( '1.005' ) ], '£1.01', null ],
+	[ [ variation( '2.704999999999999' ) ], '£2.70', null ],
 	[ [ variation( '10', '5', true ) ], '£10.00', '£5.00' ],
 	[ [ variation( '10', '5' ) ], '£10.00', null ],
 	[ [ variation( '0' ) ], '£0.00', null ],
 	[ [ variation( '10', '', true ) ], '£10.00', '£0.00' ],
 	[ [ variation( '10' ), variation( '20' ) ], '£10.00–£20.00', null ],
+	[ [ variation( '10' ), variation( '2.50' ) ], '£2.50–£10.00', null ],
+	[ [ variation( '1.005' ), variation( '1.004' ) ], '£1.00–£1.01', null ],
+	[ [ variation( '10.001' ), variation( '10.002' ) ], '£10.00', null ],
 	[
 		[ variation( '10', '2', true ), variation( '20', '3', true ) ],
 		'£2.00–£3.00',
@@ -29,6 +34,26 @@ test.each< [ ReturnType< typeof variation >[], string, string | null ] >( [
 		'£10.00',
 		'£7.00',
 	],
+	[
+		[ variation( '10', '7.0', true ), variation( '10.00', '7.00', true ) ],
+		'£10.00',
+		'£7.00',
+	],
+	[
+		[ variation( '10.001', '7', true ), variation( '10.002', '7', true ) ],
+		'£7.00',
+		null,
+	],
+	[
+		[ variation( '10', '7.001', true ), variation( '10', '7.002', true ) ],
+		'£7.00',
+		null,
+	],
+	[
+		[ variation( '90071992547409.91' ), variation( '90071992547409.90' ) ],
+		'£90,071,992,547,409.90–£90,071,992,547,409.91',
+		null,
+	],
 	[ [ variation( '' ), variation( '20' ) ], '£20.00', null ],
 	[ [], '', null ],
 ] )( 'formats entered prices %j', ( records, regular, sale ) => {
@@ -38,6 +63,15 @@ test.each< [ ReturnType< typeof variation >[], string, string | null ] >( [
 	const price = formatEnteredPrices( records, settings );
 	// Assert.
 	expect( price ).toEqual( { regular, sale } );
+} );
+
+test( 'rejects a variation range outside safe currency units', () => {
+	// Arrange.
+	const records = [ variation( '10' ), variation( '9007199254740991' ) ];
+	// Act.
+	const format = () => formatEnteredPrices( records, currency );
+	// Assert.
+	expect( format ).toThrow( 'Product price exceeds the safe integer range.' );
 } );
 
 test.each( [ '10garbage', 'Infinity' ] )(

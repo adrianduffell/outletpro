@@ -454,6 +454,27 @@ test( 'shows prices with savings for every configured level', () => {
 	expect( levels ).toEqual( [ 50, 30 ] );
 } );
 
+test( 'rounds savings below the half-cent boundary down', () => {
+	// Arrange.
+	const records = [ { ...regular, regular_price: '8.994999999999999' } ];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30 ], currency );
+	// Assert.
+	expect( options[ 0 ].savings ).toBe( '£2.70' );
+} );
+
+test( 'formats savings across stored precisions', () => {
+	// Arrange.
+	const records = [
+		{ ...regular, regular_price: '19.955' },
+		{ ...regular, id: 2, regular_price: '10' },
+	];
+	// Act.
+	const options = getMarkdownOptions( records, [ 30 ], currency );
+	// Assert.
+	expect( options[ 0 ].savings ).toBe( '£3.00–£5.99' );
+} );
+
 test( 'disables a choice with a non-positive price', () => {
 	// Arrange.
 	const records = [

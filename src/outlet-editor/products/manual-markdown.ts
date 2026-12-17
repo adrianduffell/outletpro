@@ -5,8 +5,10 @@
 
 import { __ } from '@wordpress/i18n';
 import { getMarkdownPrice } from '../../data/products/markdown';
+import { normalizePrice } from '../../data/products/normalize-price';
 import { parsePriceString } from '../../data/products/parse-price-string';
 import { priceMinorUnitsToString } from '../../data/products/price-minor-units-to-string';
+import { subtractPrices } from '../../data/products/subtract-prices';
 import type {
 	PriceMinorUnits,
 	RestProduct,
@@ -185,12 +187,19 @@ export function getMarkdownOptions(
 		return [];
 	}
 	const { precision } = currency;
+	// Format the price or savings range across product variations.
 	const format = ( values: PriceMinorUnits[] ) => {
 		const amounts = values.map(
-			( value ) => value.minorUnits / 10 ** value.decimals
+			( value ) => normalizePrice( value, precision ).minorUnits
 		);
-		const minimum = formatProductPrice( Math.min( ...amounts ), currency );
-		const maximum = formatProductPrice( Math.max( ...amounts ), currency );
+		const minimum = formatProductPrice(
+			{ minorUnits: Math.min( ...amounts ), decimals: precision },
+			currency
+		);
+		const maximum = formatProductPrice(
+			{ minorUnits: Math.max( ...amounts ), decimals: precision },
+			currency
+		);
 		return minimum === maximum ? minimum : `${ minimum }–${ maximum }`;
 	};
 	return [ ...levels ]
@@ -211,21 +220,9 @@ export function getMarkdownOptions(
 					}
 					return price;
 				} );
-				const savings = regulars.map( ( regular, index ) => {
-					const sale = sales[ index ];
-					const decimals = Math.max(
-						regular.decimals,
-						sale.decimals
-					);
-					return {
-						minorUnits:
-							regular.minorUnits *
-								10 ** ( decimals - regular.decimals ) -
-							sale.minorUnits *
-								10 ** ( decimals - sale.decimals ),
-						decimals,
-					};
-				} );
+				const savings = regulars.map( ( regular, index ) =>
+					subtractPrices( regular, sales[ index ] )
+				);
 				return {
 					percentage,
 					price: format( sales ),
