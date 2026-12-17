@@ -169,7 +169,7 @@ async function placeOrder( page ) {
 	await button.click();
 }
 
-test( 'Shopping flow', async ( { page, admin, requestUtils, browser } ) => {
+test( 'Shopping flow', async ( { requestUtils, browser } ) => {
 	// Arrange.
 	const runId = Date.now();
 	const themeSlug = await getActiveThemeSlug( requestUtils );
@@ -182,16 +182,9 @@ test( 'Shopping flow', async ( { page, admin, requestUtils, browser } ) => {
 			type: 'simple',
 			status: 'publish',
 			regular_price: '9.99',
+			outletpro: { is_outlet: true },
 		},
 	} );
-
-	await admin.visitAdminPage(
-		'post.php',
-		`post=${ product.id }&action=edit`
-	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
-	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-	await page.getByRole( 'button', { name: 'Update' } ).click();
 
 	const productData = await requestUtils.rest( {
 		method: 'GET',

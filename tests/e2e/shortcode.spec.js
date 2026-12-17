@@ -7,7 +7,6 @@ import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test( 'shortcode shows outlet products on front end', async ( {
 	page,
-	admin,
 	requestUtils,
 } ) => {
 	// Arrange: create 5 products with a unique run ID to avoid cross-run collisions.
@@ -21,22 +20,12 @@ test( 'shortcode shows outlet products on front end', async ( {
 					name: `Shortcode Test Product ${ productNumber } ${ runId }`,
 					type: 'simple',
 					status: 'publish',
+					outletpro: { is_outlet: productNumber <= 2 },
 				},
 			} )
 		)
 	);
 	const nonOutletProductName = products[ 2 ].name;
-
-	for ( const product of [ products[ 0 ], products[ 1 ] ] ) {
-		await admin.visitAdminPage(
-			'post.php',
-			`post=${ product.id }&action=edit`
-		);
-		await page.getByRole( 'link', { name: 'Inventory' } ).click();
-		await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-		await page.getByRole( 'button', { name: 'Update' } ).click();
-		await page.waitForLoadState( 'networkidle' );
-	}
 
 	// Act: create a page containing the [products outletpro="yes"] shortcode.
 	const shortcodePage = await requestUtils.rest( {
