@@ -33,7 +33,7 @@ test( 'can mark a product as outlet using the checkbox', async ( {
 		} )
 	).toBeVisible();
 
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 
 	await expect(
 		page.getByRole( 'checkbox', { name: 'Outlet' } )
@@ -52,7 +52,7 @@ test( 'can mark a product as outlet using the checkbox', async ( {
 		'post.php',
 		`post=${ product.id }&action=edit`
 	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await expect(
 		page.getByRole( 'checkbox', { name: 'Outlet' } )
 	).toBeVisible();
@@ -89,17 +89,17 @@ test( 'can unmark a product as outlet using the checkbox', async ( {
 		'post.php',
 		`post=${ product.id }&action=edit`
 	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
 	await page.getByRole( 'button', { name: 'Update' } ).click();
 	await page.waitForLoadState( 'networkidle' );
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await page.getByRole( 'checkbox', { name: 'Outlet' } ).uncheck();
 	await page.getByRole( 'button', { name: 'Update' } ).click();
 	await page.waitForLoadState( 'networkidle' );
 
 	// Assert.
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await expect(
 		page.getByRole( 'checkbox', { name: 'Outlet' } )
 	).toBeVisible();
@@ -129,7 +129,7 @@ test( 'can toggle the outlet checkbox by clicking its label text', async ( {
 		`post=${ product.id }&action=edit`
 	);
 
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 
 	const checkbox = page.getByRole( 'checkbox', {
 		name: 'Outlet',
@@ -170,7 +170,7 @@ test( 'outlet panel has correct styles', async ( {
 		'post.php',
 		`post=${ product.id }&action=edit`
 	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
+	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 
 	// Assert: help text has font-size 12px.
 	const helpText = page.locator( '.outletpro-status-help' );
