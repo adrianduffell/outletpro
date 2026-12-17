@@ -49,22 +49,19 @@ jobs:
             'https://api.wordpress.org/plugins/info/1.2/' \
             --output "$RUNNER_TEMP/woocommerce-releases.json"
 
-          # Stable releases sort after beta and RC releases of the same version.
-          jq -er '.versions | keys[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+(-(beta|rc)\\.[0-9]+)?$"))' \
+          jq -er '.versions | keys[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' \
             "$RUNNER_TEMP/woocommerce-releases.json" \
-            | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)$/\1-stable/' \
-            | sort -Vr \
-            | sed 's/-stable$//' > "$RUNNER_TEMP/woocommerce-versions.txt"
+            | sort -Vr > "$RUNNER_TEMP/woocommerce-versions.txt"
 
           LATEST_VERSION=$(head -n 1 "$RUNNER_TEMP/woocommerce-versions.txt")
           echo "version=$LATEST_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Determine the N-2 minimum WooCommerce version
+      - name: Determine the N-1 minimum WooCommerce version
         id: minimum
         run: |
-          MIN_SERIES=$(cut -d . -f 1,2 "$RUNNER_TEMP/woocommerce-versions.txt" | uniq | sed -n '3p')
+          MIN_SERIES=$(cut -d . -f 1,2 "$RUNNER_TEMP/woocommerce-versions.txt" | uniq | sed -n '2p')
           if [[ -z "$MIN_SERIES" ]]; then
-            echo "::error::The N-2 WooCommerce release series could not be determined."
+            echo "::error::The N-1 WooCommerce release series could not be determined."
             exit 1
           fi
 
@@ -72,7 +69,7 @@ jobs:
             '$1 "." $2 == series && $0 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ { print; exit }' \
             "$RUNNER_TEMP/woocommerce-versions.txt")
           if [[ -z "$MIN_VERSION" ]]; then
-            echo "::error::The N-2 WooCommerce release series has no stable release."
+            echo "::error::The N-1 WooCommerce release series has no stable release."
             exit 1
           fi
 
@@ -103,7 +100,7 @@ jobs:
           ISSUE_TITLE="$ISSUE_TITLE_PREFIX $LATEST_VERSION"
           {
             printf 'WooCommerce `%s` is the latest release on WordPress.org.\n\n' "$LATEST_VERSION"
-            printf 'Outlet Pro has an N-2 support policy for WooCommerce versions, including pre-releases.\n\n'
+            printf 'Outlet Pro has an N-1 support policy for WooCommerce versions, excluding pre-releases.\n\n'
             printf '| Variable | Current | Target |\n| --- | --- | --- |\n'
             printf '| `WOOCOMMERCE_MAX` | `%s` | `%s` |\n' "$CURRENT_VERSION" "$LATEST_VERSION"
             printf '| `WOOCOMMERCE_MIN` | `%s` | `%s` |\n\n' "$CURRENT_MIN_VERSION" "$MIN_VERSION"
