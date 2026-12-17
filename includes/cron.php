@@ -160,6 +160,24 @@ function run_auto_markdowns_batch_hook( int $page ): void {
 		if ( null === $day ) {
 			continue;
 		}
+		try {
+			$markdown = get_markdown_ladder_step( $day );
+		} catch ( \Throwable $e ) {
+			wc_get_logger()->error( 'Automatic markdown step could not be retrieved.', array( 'product_id' => $product_id ) );
+			continue;
+		}
+		if ( null === $markdown ) {
+			continue;
+		}
+		try {
+			$current_markdown = get_product_markdown_amount( $product );
+		} catch ( \Throwable $e ) {
+			wc_get_logger()->error( 'Outlet product markdown could not be calculated.', array( 'product_id' => $product_id ) );
+			continue;
+		}
+		if ( $current_markdown >= $markdown ) {
+			continue;
+		}
 		if ( $day > 1 && FeaturesUtil::feature_is_enabled( 'analytics' ) ) {
 			try {
 				$trend = get_product_sales_trend( $product_id, 14 );
