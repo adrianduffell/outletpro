@@ -51,7 +51,7 @@ test( 'notice still shows when an outlet product exists but no page is configure
 	admin,
 	requestUtils,
 } ) => {
-	// Arrange: create a product and give it outlet status via the admin UI.
+	// Arrange: create an outlet product.
 	const product = await requestUtils.rest( {
 		method: 'POST',
 		path: '/wc/v3/products',
@@ -59,17 +59,9 @@ test( 'notice still shows when an outlet product exists but no page is configure
 			name: 'Test Outlet Product',
 			type: 'simple',
 			status: 'publish',
+			outletpro: { is_outlet: true },
 		},
 	} );
-
-	await admin.visitAdminPage(
-		'post.php',
-		`post=${ product.id }&action=edit`
-	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
-	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-	await page.getByRole( 'button', { name: 'Update' } ).click();
-	await page.waitForLoadState( 'networkidle' );
 
 	// Act.
 	await admin.visitAdminPage( 'edit.php', 'post_type=product' );

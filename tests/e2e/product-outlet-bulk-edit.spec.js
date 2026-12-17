@@ -74,17 +74,9 @@ test( 'can bulk remove products from outlet', async ( {
 			name: `Bulk Remove Outlet Test ${ runId }`,
 			type: 'simple',
 			status: 'publish',
+			outletpro: { is_outlet: true },
 		},
 	} );
-
-	await admin.visitAdminPage(
-		'post.php',
-		`post=${ product.id }&action=edit`
-	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
-	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-	await page.getByRole( 'button', { name: 'Update' } ).click();
-	await page.waitForLoadState( 'networkidle' );
 
 	// Act: navigate to the products list, filter to the test product, and select it.
 	await admin.visitAdminPage( 'edit.php', `post_type=product&s=${ runId }` );

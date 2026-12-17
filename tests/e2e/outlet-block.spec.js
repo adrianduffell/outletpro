@@ -22,22 +22,12 @@ test( 'outlet block shows outlet products in editor and on front end', async ( {
 					name: `Outlet Block Test Product ${ productNumber } ${ runId }`,
 					type: 'simple',
 					status: 'publish',
+					outletpro: { is_outlet: productNumber <= 2 },
 				},
 			} )
 		)
 	);
 	const nonOutletProductName = products[ 2 ].name;
-
-	for ( const product of [ products[ 0 ], products[ 1 ] ] ) {
-		await admin.visitAdminPage(
-			'post.php',
-			`post=${ product.id }&action=edit`
-		);
-		await page.getByRole( 'link', { name: 'Inventory' } ).click();
-		await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-		await page.getByRole( 'button', { name: 'Update' } ).click();
-		await page.waitForLoadState( 'networkidle' );
-	}
 
 	// Disable the 'Choose a pattern' starter-patterns modal before the editor
 	// loads.  The preference is persisted in user meta and read by WordPress on
@@ -150,7 +140,6 @@ test( 'outlet block shows outlet products in editor and on front end', async ( {
 
 test( 'Outlet badge has default white text and red background', async ( {
 	page,
-	admin,
 	requestUtils,
 } ) => {
 	// Arrange: create an outlet product.
@@ -161,17 +150,9 @@ test( 'Outlet badge has default white text and red background', async ( {
 			name: 'Badge Color Test Product',
 			type: 'simple',
 			status: 'publish',
+			outletpro: { is_outlet: true },
 		},
 	} );
-
-	await admin.visitAdminPage(
-		'post.php',
-		`post=${ product.id }&action=edit`
-	);
-	await page.getByRole( 'link', { name: 'Inventory' } ).click();
-	await page.getByRole( 'checkbox', { name: 'Outlet' } ).check();
-	await page.getByRole( 'button', { name: 'Update' } ).click();
-	await page.waitForLoadState( 'networkidle' );
 
 	// Act: navigate to the product's front-end page.
 	const productData = await requestUtils.rest( {
