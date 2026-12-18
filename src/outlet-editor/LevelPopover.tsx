@@ -205,13 +205,13 @@ export default function LevelPopover( {
 									if ( mode === 'add' ) {
 										return;
 									}
-									if ( ! valid ) {
+									const nextValue = valid
+										? value
+										: initialValue;
+									if ( typeof nextValue !== 'number' ) {
 										return;
 									}
-									if ( typeof value !== 'number' ) {
-										return;
-									}
-									changeValue( value, '' );
+									changeValue( nextValue, '' );
 								} }
 							/>
 							<div className="outletpro-level-schedule">

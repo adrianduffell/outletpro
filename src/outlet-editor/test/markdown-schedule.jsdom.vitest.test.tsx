@@ -104,6 +104,64 @@ test( 'turning Schedule off removes only its ladder entry', () => {
 	} );
 } );
 
+test.each( [ '', '0', '101', '1.5', '50' ] )(
+	'disables Schedule with invalid percentage "%s"',
+	( percentage ) => {
+		// Arrange.
+		const view = renderSchedule( [
+			[ 1, 30 ],
+			[ 45, 70 ],
+		] );
+		openLevel( view, 30 );
+		fireEvent.change(
+			view.getByRole( 'spinbutton', { name: 'Percentage' } ),
+			{
+				target: { value: percentage },
+			}
+		);
+		// Act.
+		fireEvent.click(
+			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		);
+		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		// Assert.
+		expect(
+			view.registry
+				.select( coreStore )
+				.getEditedEntityRecord( 'root', 'site' )
+		).toMatchObject( {
+			outletpro_markdown_levels: [ 30, 50, 70 ],
+			outletpro_automarkdown_ladder: [ [ 45, 70 ] ],
+		} );
+	}
+);
+
+test.each( [ '', '50' ] )(
+	'unschedules the latest valid percentage after invalid percentage "%s"',
+	( percentage ) => {
+		// Arrange.
+		const view = renderSchedule( [ [ 1, 30 ] ] );
+		openLevel( view, 30 );
+		const input = view.getByRole( 'spinbutton', { name: 'Percentage' } );
+		fireEvent.change( input, { target: { value: '40' } } );
+		fireEvent.change( input, { target: { value: percentage } } );
+		// Act.
+		fireEvent.click(
+			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		);
+		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		// Assert.
+		expect(
+			view.registry
+				.select( coreStore )
+				.getEditedEntityRecord( 'root', 'site' )
+		).toMatchObject( {
+			outletpro_markdown_levels: [ 40, 50, 70 ],
+			outletpro_automarkdown_ladder: [],
+		} );
+	}
+);
+
 test( 're-enabling Schedule starts with an empty day', () => {
 	// Arrange.
 	const view = renderSchedule( [ [ 15, 30 ] ] );
