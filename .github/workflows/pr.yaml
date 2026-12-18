@@ -3,10 +3,6 @@ name: PR Checks
 on:
   pull_request:
     branches: [ main ]
-    paths:
-      - '**'
-      - '!.github/**'
-      - '.github/workflows/pr.yaml'
 
 jobs:
   pr-checks:
