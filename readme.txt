@@ -1,7 +1,7 @@
 === Outlet Pro ===
 Contributors: adrianduffell
 Tags: outlet, clearance, final sale, discontinued products, offers
-Requires at least: 7.0
+Requires at least: 7.1.5
 Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv2 or later
