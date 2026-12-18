@@ -45,19 +45,25 @@ test( 'can bulk include products in outlet', async ( {
 	// Set the outlet field to "Include" and click Update.
 	await page.locator( 'select[name="outletpro_bulk"]' ).selectOption( 'yes' );
 	await page.locator( '#bulk_edit' ).click();
-	await page.waitForLoadState( 'networkidle' );
 
 	// Assert
-	for ( const product of [ product1, product2 ] ) {
-		await admin.visitAdminPage(
-			'post.php',
-			`post=${ product.id }&action=edit`
-		);
-		await page.getByRole( 'tab', { name: 'Inventory' } ).click();
-		await expect(
-			page.getByRole( 'checkbox', { name: 'Outlet' } )
-		).toBeChecked();
-	}
+	await expect(
+		page
+			.locator( '.notice' )
+			.getByText( '2 products updated.', { exact: true } )
+	).toBeVisible();
+	const table = page.locator( 'table.wp-list-table' );
+	await expect( table ).toBeVisible();
+
+	// Find first product
+	const row1 = table.locator( `#post-${ product1.id }` );
+	await expect( row1 ).toBeVisible();
+	await expect( row1.locator( '.outletpro-admin-badge' ) ).toBeAttached();
+
+	// Find second product
+	const row2 = table.locator( `#post-${ product2.id }` );
+	await expect( row2 ).toBeVisible();
+	await expect( row2.locator( '.outletpro-admin-badge' ) ).toBeAttached();
 } );
 
 test( 'can bulk remove products from outlet', async ( {
@@ -80,6 +86,9 @@ test( 'can bulk remove products from outlet', async ( {
 
 	// Act: navigate to the products list, filter to the test product, and select it.
 	await admin.visitAdminPage( 'edit.php', `post_type=product&s=${ runId }` );
+	const table = page.locator( 'table.wp-list-table' );
+	const row = table.locator( `#post-${ product.id }` );
+	await expect( row.locator( '.outletpro-admin-badge' ) ).toBeAttached();
 	await page.locator( `#cb-select-${ product.id }` ).check();
 
 	// Choose "Edit" from the bulk actions dropdown and click Apply.
@@ -89,15 +98,14 @@ test( 'can bulk remove products from outlet', async ( {
 	// Set the outlet field to "Remove" and click Update.
 	await page.locator( 'select[name="outletpro_bulk"]' ).selectOption( 'no' );
 	await page.locator( '#bulk_edit' ).click();
-	await page.waitForLoadState( 'networkidle' );
 
 	// Assert
-	await admin.visitAdminPage(
-		'post.php',
-		`post=${ product.id }&action=edit`
-	);
-	await page.getByRole( 'tab', { name: 'Inventory' } ).click();
 	await expect(
-		page.getByRole( 'checkbox', { name: 'Outlet' } )
-	).not.toBeChecked();
+		page
+			.locator( '.notice' )
+			.getByText( '1 product updated.', { exact: true } )
+	).toBeVisible();
+	await expect( table ).toBeVisible();
+	await expect( row ).toBeVisible();
+	await expect( row.locator( '.outletpro-admin-badge' ) ).toHaveCount( 0 );
 } );
