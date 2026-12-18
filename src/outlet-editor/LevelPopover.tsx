@@ -7,7 +7,12 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Match the header used by WordPress's slug popover.
 	__experimentalInspectorPopoverHeader as InspectorPopoverHeader,
 } from '@wordpress/block-editor';
-import { BaseControl, Button, Popover } from '@wordpress/components';
+import {
+	BaseControl,
+	Button,
+	Popover,
+	ToggleControl,
+} from '@wordpress/components';
 import { useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -44,6 +49,7 @@ export default function LevelPopover( {
 } ) {
 	const [ value, setValue ] = useState( initialValue );
 	const [ day, setDay ] = useState( schedule?.initialDay ?? '' );
+	const [ scheduleEnabled, setScheduleEnabled ] = useState( day !== '' );
 	const id = useId();
 	const dayId = useId();
 	function getDayError( nextDay: number | '' ) {
@@ -180,8 +186,34 @@ export default function LevelPopover( {
 						/>
 					</BaseControl>
 					{ schedule && (
-						<fieldset className="outletpro-level-schedule-section">
-							<legend>{ __( 'Schedule', 'outletpro' ) }</legend>
+						<fieldset
+							className="outletpro-level-schedule-section"
+							aria-label={ __( 'Schedule', 'outletpro' ) }
+						>
+							<ToggleControl
+								__nextHasNoMarginBottom
+								className="outletpro-level-schedule-toggle"
+								label={ __( 'Schedule markdown', 'outletpro' ) }
+								checked={ scheduleEnabled }
+								disabled={ disabled }
+								onChange={ ( enabled ) => {
+									setScheduleEnabled( enabled );
+									if ( enabled ) {
+										return;
+									}
+									setDay( '' );
+									if ( mode === 'add' ) {
+										return;
+									}
+									if ( ! valid ) {
+										return;
+									}
+									if ( typeof value !== 'number' ) {
+										return;
+									}
+									changeValue( value, '' );
+								} }
+							/>
 							<div className="outletpro-level-schedule">
 								<BaseControl
 									id={ dayId }
@@ -195,9 +227,10 @@ export default function LevelPopover( {
 										min={ 1 }
 										max={ 999 }
 										step={ 1 }
-										placeholder="1"
 										value={ day }
-										disabled={ disabled }
+										disabled={
+											disabled || ! scheduleEnabled
+										}
 										aria-invalid={ !! dayError }
 										aria-describedby={
 											dayError

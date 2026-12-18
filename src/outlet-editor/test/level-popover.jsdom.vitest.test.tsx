@@ -13,6 +13,37 @@ import {
 import { expect, test, vi } from 'vitest';
 import LevelPopover from '../LevelPopover';
 
+test.each< number | '' >( [ '', 15 ] )(
+	'disables schedule controls while saving day "%s"',
+	( initialDay ) => {
+		// Arrange.
+		const trigger = render( <button>Markdown level</button> );
+		// Act.
+		const view = render(
+			<LevelPopover
+				anchor={ trigger.getByRole( 'button' ) }
+				title="Markdown level"
+				label="Percentage"
+				min={ 1 }
+				max={ 100 }
+				mode="edit"
+				initialValue={ 30 }
+				schedule={ { initialDay } }
+				disabled
+				onChange={ vi.fn() }
+				onClose={ vi.fn() }
+			/>
+		);
+		// Assert.
+		expect(
+			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		).toBeDisabled();
+		expect(
+			view.getByRole( 'spinbutton', { name: 'Day' } )
+		).toBeDisabled();
+	}
+);
+
 test.each( [ 0, 750, 1000 ] )(
 	'edits a price level to %d using the supplied title and range',
 	async ( value ) => {
