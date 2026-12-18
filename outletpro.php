@@ -13,8 +13,8 @@
  * Requires PHP: 7.4
  * Update URI: https://adrianduffell.store/outletpro
  *
- * WC requires at least: 11.2.0
- * WC tested up to: 11.3.1
+ * WC requires at least: 11.3.2
+ * WC tested up to: 11.4.1
  *
  * @package OutletPro
  * @copyright 2026 Adrian Duffell
