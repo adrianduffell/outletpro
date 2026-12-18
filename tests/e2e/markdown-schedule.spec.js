@@ -37,7 +37,7 @@ test( 'removes a markdown schedule after saving', async ( {
 			.click();
 		const popover = page.getByRole( 'dialog', { name: 'Markdown level' } );
 		const toggle = popover.getByRole( 'checkbox', {
-			name: 'Schedule markdown',
+			name: 'Schedule',
 		} );
 		const save = page
 			.getByRole( 'toolbar', { name: 'Page actions' } )

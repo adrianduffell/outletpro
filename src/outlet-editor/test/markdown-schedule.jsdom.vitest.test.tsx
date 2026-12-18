@@ -60,7 +60,9 @@ test.each( [ 'add', 'edit' ] )( 'starts unscheduled in %s mode', ( mode ) => {
 	}
 	// Assert.
 	expect(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	).not.toBeChecked();
 	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeDisabled();
 	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue(
@@ -76,7 +78,7 @@ test( 'turning Schedule off removes only its ladder entry', () => {
 	] );
 	openLevel( view, 30 );
 	const toggle = view.getByRole( 'checkbox', {
-		name: 'Schedule markdown',
+		name: 'Schedule',
 	} );
 	expect( toggle ).toBeChecked();
 	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue( 1 );
@@ -121,7 +123,9 @@ test.each( [ '', '0', '101', '1.5', '50' ] )(
 		);
 		// Act.
 		fireEvent.click(
-			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		);
 		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
 		// Assert.
@@ -147,7 +151,9 @@ test.each( [ '', '50' ] )(
 		fireEvent.change( input, { target: { value: percentage } } );
 		// Act.
 		fireEvent.click(
-			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		);
 		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
 		// Assert.
@@ -167,7 +173,7 @@ test( 're-enabling Schedule starts with an empty day', () => {
 	const view = renderSchedule( [ [ 15, 30 ] ] );
 	openLevel( view, 30 );
 	const toggle = view.getByRole( 'checkbox', {
-		name: 'Schedule markdown',
+		name: 'Schedule',
 	} );
 	fireEvent.click( toggle );
 	// Act.
@@ -183,7 +189,9 @@ test( 're-enabling Schedule starts with an empty day', () => {
 	openLevel( view, 30 );
 	// Assert.
 	expect(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	).not.toBeChecked();
 	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeDisabled();
 } );
@@ -222,7 +230,9 @@ test.each( [ 'Close', 'Escape', 'Enter', 'focus outside' ] )(
 		openLevel( view, 30 );
 		// Assert.
 		expect(
-			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		).not.toBeChecked();
 		expect(
 			view.getByRole( 'spinbutton', { name: 'Day' } )
@@ -243,7 +253,9 @@ test( 'turning Schedule off clears an invalid day', () => {
 	fireEvent.change( day, { target: { value: '1000' } } );
 	// Act.
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Assert.
 	expect( day ).toHaveValue( null );
@@ -269,7 +281,9 @@ test( 'adding with an enabled empty schedule creates an unscheduled level', () =
 		target: { value: '40' },
 	} );
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Act.
 	fireEvent.click( view.getByRole( 'button', { name: 'Add' } ) );
@@ -348,7 +362,9 @@ test.each( [ '0', '1.5', '1000' ] )( 'rejects invalid day %s', ( value ) => {
 	const view = renderSchedule( [ [ 45, 70 ] ] );
 	openLevel( view, 30 );
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
@@ -383,7 +399,9 @@ test.each( [
 		openLevel( view, percentage );
 	}
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
@@ -415,7 +433,9 @@ test.each( [ 1, 999 ] )( 'schedules a level on day %d', ( day ) => {
 	const view = renderSchedule();
 	openLevel( view, 30 );
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
@@ -460,7 +480,9 @@ test( 'allows a day reserved only by a hidden entry', () => {
 	] );
 	openLevel( view, 50 );
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
@@ -525,7 +547,9 @@ test.each( [ '', '20' ] )(
 			}
 		);
 		fireEvent.click(
-			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		);
 		fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 			target: { value: day },
@@ -652,7 +676,9 @@ test( 'saves schedule edits without hidden entries', async () => {
 	const view = renderSchedule( [ [ 15, 40 ] ] );
 	openLevel( view, 30 );
 	fireEvent.click(
-		view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
 	);
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value: '1' },

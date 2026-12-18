@@ -193,7 +193,7 @@ export default function LevelPopover( {
 							<ToggleControl
 								__nextHasNoMarginBottom
 								className="outletpro-level-schedule-toggle"
-								label={ __( 'Schedule markdown', 'outletpro' ) }
+								label={ __( 'Schedule', 'outletpro' ) }
 								checked={ scheduleEnabled }
 								disabled={ disabled }
 								onChange={ ( enabled ) => {

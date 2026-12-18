@@ -36,7 +36,9 @@ test.each< number | '' >( [ '', 15 ] )(
 		);
 		// Assert.
 		expect(
-			view.getByRole( 'checkbox', { name: 'Schedule markdown' } )
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		).toBeDisabled();
 		expect(
 			view.getByRole( 'spinbutton', { name: 'Day' } )
