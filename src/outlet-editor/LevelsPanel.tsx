@@ -73,7 +73,9 @@ export default function LevelsPanel( {
 		| null
 	>( null );
 	const focusAfterClose = useRef< number | null >( null );
-	const pendingChange = useRef< ( () => void ) | null >( null );
+	const pendingChange = useRef< ( ( value?: number ) => void ) | null >(
+		null
+	);
 	useEffect( () => () => pendingChange.current?.(), [] );
 	const add = useRef< HTMLButtonElement >( null );
 	const levels =
@@ -300,20 +302,20 @@ export default function LevelsPanel( {
 							: undefined
 					}
 					onChange={ ( value, day = '' ) => {
-						const change = () => {
+						const change = ( nextValue = value ) => {
 							onChange(
 								[
 									...levels.filter(
 										( level ) => level !== editing.level
 									),
-									value,
+									nextValue,
 								].sort( ( first, second ) => first - second )
 							);
 							schedule?.onChange(
 								updateMarkdownLadder(
 									ladder,
 									editing.level,
-									day === '' ? undefined : [ day, value ]
+									day === '' ? undefined : [ day, nextValue ]
 								)
 							);
 						};
@@ -322,6 +324,18 @@ export default function LevelsPanel( {
 							return;
 						}
 						pendingChange.current = change;
+						setEditing( { ...editing, value } );
+					} }
+					onClearValue={ () => {
+						if ( editing.level === 'add' ) {
+							return;
+						}
+						const value = editing.level;
+						const change = pendingChange.current;
+						// Restore the amount while retaining schedule edits.
+						pendingChange.current = change
+							? () => change( value )
+							: null;
 						setEditing( { ...editing, value } );
 					} }
 					onClose={ () => closePopover( true ) }
