@@ -10,6 +10,7 @@ export default defineConfig( {
 					environment: 'node',
 					include: [ 'src/**/*.vitest.test.{ts,tsx,js,jsx}' ],
 					exclude: [ 'src/**/*.jsdom.vitest.test.{ts,tsx,js,jsx}' ],
+					setupFiles: [ './vitest.msw.setup.ts' ],
 				},
 			},
 			{
@@ -18,7 +19,10 @@ export default defineConfig( {
 					server: { deps: { inline: [ /@wordpress\// ] } },
 					environment: 'jsdom',
 					include: [ 'src/**/*.jsdom.vitest.test.{ts,tsx,js,jsx}' ],
-					setupFiles: [ './vitest.setup.ts' ],
+					setupFiles: [
+						'./vitest.msw.setup.ts',
+						'./vitest.setup.ts',
+					],
 				},
 			},
 		],
