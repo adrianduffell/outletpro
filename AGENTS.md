@@ -98,8 +98,7 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
 
 * If it talks to the outside world, mock it; if it's part of the app or React,
   do not.
-* Mock external boundaries (e.g. `@wordpress/api-fetch`), not React or internal
-  logic.
+* MSW is used to mock network requests. Do not mock fetch.
 * Do not mock internal implementation details.
 * Define mock behaviour per test (e.g. in Jest, with `mockResolvedValue`), not
   globally (avoid global mocks where possible).
