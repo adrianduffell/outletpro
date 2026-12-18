@@ -100,6 +100,7 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
   do not.
 * Mock external boundaries (e.g. `@wordpress/api-fetch`), not React or internal
   logic.
+* Do not mock internal implementation details.
 * Define mock behaviour per test (e.g. in Jest, with `mockResolvedValue`), not
   globally (avoid global mocks where possible).
 
