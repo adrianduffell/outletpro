@@ -57,15 +57,13 @@
 }
 
 .outletpro-level-schedule-section {
-	margin: 16px 0 0;
+	margin: 24px 0 0;
 	padding: 0;
 	border: 0;
 }
 
-.outletpro-level-schedule-section legend {
+.outletpro-level-schedule-toggle {
 	margin-bottom: 12px;
-	font-weight: 500;
-	text-transform: uppercase;
 }
 
 .outletpro-level-schedule .components-base-control__field {

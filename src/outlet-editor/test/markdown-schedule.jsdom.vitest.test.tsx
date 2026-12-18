@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v2.0 or later.
  */
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { expect, test, vi } from 'vitest';
@@ -46,6 +46,258 @@ function openLevel( view: ReturnType< typeof renderSchedule >, level: number ) {
 	);
 	return view.getByRole( 'dialog', { name: 'Markdown level' } );
 }
+
+test.each( [ 'add', 'edit' ] )( 'starts unscheduled in %s mode', ( mode ) => {
+	// Arrange.
+	const view = renderSchedule();
+	// Act.
+	if ( mode === 'add' ) {
+		fireEvent.click(
+			view.getByRole( 'button', { name: 'Add markdown level' } )
+		);
+	} else {
+		openLevel( view, 30 );
+	}
+	// Assert.
+	expect(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	).not.toBeChecked();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeDisabled();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue(
+		null
+	);
+} );
+
+test( 'turning Schedule off removes only its ladder entry', () => {
+	// Arrange.
+	const view = renderSchedule( [
+		[ 1, 30 ],
+		[ 45, 70 ],
+	] );
+	openLevel( view, 30 );
+	const toggle = view.getByRole( 'checkbox', {
+		name: 'Schedule',
+	} );
+	expect( toggle ).toBeChecked();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue( 1 );
+	// Act.
+	fireEvent.click( toggle );
+	// Assert.
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeDisabled();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue(
+		null
+	);
+	expect(
+		view.registry.select( coreStore ).getEntityRecordEdits( 'root', 'site' )
+	).toBeUndefined();
+	// Act.
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect( view.getByRole( 'button', { name: '30% off' } ) ).toHaveFocus();
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( {
+		outletpro_markdown_levels: [ 30, 50, 70 ],
+		outletpro_automarkdown_ladder: [ [ 45, 70 ] ],
+	} );
+} );
+
+test.each( [ '', '0', '101', '1.5', '50' ] )(
+	'disables Schedule with invalid percentage "%s"',
+	( percentage ) => {
+		// Arrange.
+		const view = renderSchedule( [
+			[ 1, 30 ],
+			[ 45, 70 ],
+		] );
+		openLevel( view, 30 );
+		fireEvent.change(
+			view.getByRole( 'spinbutton', { name: 'Percentage' } ),
+			{
+				target: { value: percentage },
+			}
+		);
+		// Act.
+		fireEvent.click(
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
+		);
+		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		// Assert.
+		expect(
+			view.registry
+				.select( coreStore )
+				.getEditedEntityRecord( 'root', 'site' )
+		).toMatchObject( {
+			outletpro_markdown_levels: [ 30, 50, 70 ],
+			outletpro_automarkdown_ladder: [ [ 45, 70 ] ],
+		} );
+	}
+);
+
+test.each( [ '', '50' ] )(
+	'unschedules the latest valid percentage after invalid percentage "%s"',
+	( percentage ) => {
+		// Arrange.
+		const view = renderSchedule( [ [ 1, 30 ] ] );
+		openLevel( view, 30 );
+		const input = view.getByRole( 'spinbutton', { name: 'Percentage' } );
+		fireEvent.change( input, { target: { value: '40' } } );
+		fireEvent.change( input, { target: { value: percentage } } );
+		// Act.
+		fireEvent.click(
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
+		);
+		fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		// Assert.
+		expect(
+			view.registry
+				.select( coreStore )
+				.getEditedEntityRecord( 'root', 'site' )
+		).toMatchObject( {
+			outletpro_markdown_levels: [ 40, 50, 70 ],
+			outletpro_automarkdown_ladder: [],
+		} );
+	}
+);
+
+test( 're-enabling Schedule starts with an empty day', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 15, 30 ] ] );
+	openLevel( view, 30 );
+	const toggle = view.getByRole( 'checkbox', {
+		name: 'Schedule',
+	} );
+	fireEvent.click( toggle );
+	// Act.
+	fireEvent.click( toggle );
+	// Assert.
+	expect( toggle ).toBeChecked();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeEnabled();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toHaveValue(
+		null
+	);
+	// Act.
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	openLevel( view, 30 );
+	// Assert.
+	expect(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	).not.toBeChecked();
+	expect( view.getByRole( 'spinbutton', { name: 'Day' } ) ).toBeDisabled();
+} );
+
+test.each( [ 'Close', 'Escape', 'Enter', 'focus outside' ] )(
+	'closing an empty day with %s disables Schedule',
+	async ( action ) => {
+		// Arrange.
+		const view = renderSchedule( [ [ 15, 30 ] ] );
+		openLevel( view, 30 );
+		await waitFor( () =>
+			expect(
+				view.getByRole( 'spinbutton', { name: 'Percentage' } )
+			).toHaveFocus()
+		);
+		const day = view.getByRole( 'spinbutton', { name: 'Day' } );
+		fireEvent.change( day, { target: { value: '' } } );
+		// Act.
+		if ( action === 'Close' ) {
+			fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		} else if ( action === 'Escape' ) {
+			fireEvent.keyDown( day, { key: 'Escape', keyCode: 27 } );
+		} else if ( action === 'Enter' ) {
+			// jsdom does not submit a form when Enter is pressed.
+			fireEvent.submit( day );
+		} else {
+			act( () =>
+				view
+					.getByRole( 'button', { name: 'Add markdown level' } )
+					.focus()
+			);
+		}
+		await waitFor( () =>
+			expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument()
+		);
+		openLevel( view, 30 );
+		// Assert.
+		expect(
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
+		).not.toBeChecked();
+		expect(
+			view.getByRole( 'spinbutton', { name: 'Day' } )
+		).toBeDisabled();
+		expect(
+			view.registry
+				.select( coreStore )
+				.getEditedEntityRecord( 'root', 'site' )
+		).toMatchObject( { outletpro_automarkdown_ladder: [] } );
+	}
+);
+
+test( 'turning Schedule off clears an invalid day', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 15, 30 ] ] );
+	openLevel( view, 30 );
+	const day = view.getByRole( 'spinbutton', { name: 'Day' } );
+	fireEvent.change( day, { target: { value: '1000' } } );
+	// Act.
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
+	// Assert.
+	expect( day ).toHaveValue( null );
+	expect( day ).toHaveAttribute( 'aria-invalid', 'false' );
+	expect( day ).toHaveAccessibleDescription( 'in outlet.' );
+	// Act.
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( { outletpro_automarkdown_ladder: [] } );
+} );
+
+test( 'adding with an enabled empty schedule creates an unscheduled level', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 15, 30 ] ] );
+	fireEvent.click(
+		view.getByRole( 'button', { name: 'Add markdown level' } )
+	);
+	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Percentage' } ), {
+		target: { value: '40' },
+	} );
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
+	// Act.
+	fireEvent.click( view.getByRole( 'button', { name: 'Add' } ) );
+	// Assert.
+	expect( view.getByRole( 'button', { name: '40% off' } ) ).toBeVisible();
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( {
+		outletpro_markdown_levels: [ 30, 40, 50, 70 ],
+		outletpro_automarkdown_ladder: [ [ 15, 30 ] ],
+	} );
+} );
 
 test( 'preserves same-day priority after reverting an edit', () => {
 	// Arrange.
@@ -109,6 +361,11 @@ test.each( [ '0', '1.5', '1000' ] )( 'rejects invalid day %s', ( value ) => {
 	// Arrange.
 	const view = renderSchedule( [ [ 45, 70 ] ] );
 	openLevel( view, 30 );
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value },
@@ -141,6 +398,11 @@ test.each( [
 	} else {
 		openLevel( view, percentage );
 	}
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value: '45' },
@@ -170,6 +432,11 @@ test.each( [ 1, 999 ] )( 'schedules a level on day %d', ( day ) => {
 	// Arrange.
 	const view = renderSchedule();
 	openLevel( view, 30 );
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value: day.toString() },
@@ -212,6 +479,11 @@ test( 'allows a day reserved only by a hidden entry', () => {
 		[ 45, 70 ],
 	] );
 	openLevel( view, 50 );
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
 	// Act.
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value: '15' },
@@ -273,6 +545,11 @@ test.each( [ '', '20' ] )(
 			{
 				target: { value: '40' },
 			}
+		);
+		fireEvent.click(
+			view.getByRole( 'checkbox', {
+				name: 'Schedule',
+			} )
 		);
 		fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 			target: { value: day },
@@ -398,6 +675,11 @@ test( 'saves schedule edits without hidden entries', async () => {
 		} );
 	const view = renderSchedule( [ [ 15, 40 ] ] );
 	openLevel( view, 30 );
+	fireEvent.click(
+		view.getByRole( 'checkbox', {
+			name: 'Schedule',
+		} )
+	);
 	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
 		target: { value: '1' },
 	} );
