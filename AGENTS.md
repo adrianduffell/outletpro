@@ -93,7 +93,6 @@ with _hook suffix, add @internal and Fired by docblocks, hardcode namespace`.
   WordPress' `get_the_title()` to test the whole integration.
 * End-to-end tests are used to assert core user flows in a browser. Do not use
   them for edge-cases.
-* Mocks should be robust. Do not return values based on fragile call orders.
 
 ### Mocks
 
