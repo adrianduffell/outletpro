@@ -9,6 +9,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: update-woocommerce-versions
+  cancel-in-progress: false
+
 jobs:
   update-woocommerce-versions:
     runs-on: ubuntu-latest
@@ -24,6 +28,14 @@ jobs:
         run: |
           ./bin/bump-wc-tested-up-to.sh "${{ vars.WOOCOMMERCE_MAX }}"
           ./bin/bump-wc-requires-at-least.sh "${{ vars.WOOCOMMERCE_MIN }}"
+
+      - name: Check for existing pull request
+        id: pull-request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh pr list --state open --base main --head update-woocommerce-versions --json number --jq 'length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
 
       - name: Create pull request
         env:
@@ -45,9 +57,10 @@ jobs:
           git commit -m "$title"
           git push --force --set-upstream origin "$branch"
 
-          gh pr view "$branch" >/dev/null 2>&1 || \
+          if [ "${{ steps.pull-request.outputs.count }}" -eq 0 ]; then
             gh pr create \
               --title "$title" \
               --body "Updates the supported WooCommerce version headers." \
               --base main \
               --head "$branch"
+          fi
