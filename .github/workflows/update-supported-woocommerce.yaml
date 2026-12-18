@@ -9,6 +9,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: update-woocommerce-versions
+  cancel-in-progress: false
+
 jobs:
   update-woocommerce-versions:
     runs-on: ubuntu-latest

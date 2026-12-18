@@ -9,6 +9,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: update-wordpress-versions
+  cancel-in-progress: false
+
 jobs:
   update-wordpress-versions:
     runs-on: ubuntu-latest
