@@ -1,8 +1,6 @@
 name: E2E Matrix
 
 on:
-  pull_request:
-    branches: [ main ]
   workflow_run:
     workflows: [ Nightly ZIP ]
     types: [ completed ]
@@ -11,7 +9,7 @@ on:
 jobs:
   e2e:
     name: E2E (${{ matrix.id }})
-    if: github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -75,7 +73,7 @@ jobs:
         path: ${{ runner.temp }}/nightly-plugin
         merge-multiple: true
         skip-decompress: false
-        run-id: '50443561112'
+        run-id: ${{ github.event.workflow_run.id }}
         github-token: ${{ github.token }}
 
     - name: Check nightly plugin
