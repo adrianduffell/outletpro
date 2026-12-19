@@ -8,7 +8,7 @@ on:
 
 jobs:
   wordpress-tests:
-    name: WordPress Tests (${{ matrix.id }})
+    name: PHP ${{ matrix.php }}, WordPress ${{ matrix.wordpress }}, WooCommerce ${{ matrix.woocommerce }}
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -23,12 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: minimum
-            php: ${{ vars.PHP_MIN }}
+          - php: ${{ vars.PHP_MIN }}
             wordpress: ${{ vars.WORDPRESS_MIN }}
             woocommerce: ${{ vars.WOOCOMMERCE_MIN }}
-          - id: latest
-            php: ${{ vars.PHP_MAX }}
+          - php: ${{ vars.PHP_MAX }}
             wordpress: ${{ vars.WORDPRESS_MAX }}
             woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
 
@@ -139,5 +137,5 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v6
       with:
-        name: phpunit-self-dist-${{ matrix.id }}
+        name: phpunit-self-dist-php-${{ matrix.php }}-wordpress-${{ matrix.wordpress }}-woocommerce-${{ matrix.woocommerce }}
         path: ${{ runner.temp }}/phpunit-results.xml
