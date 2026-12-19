@@ -23,31 +23,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: min
+          - id: minimum
             wordpress: ${{ vars.WORDPRESS_MIN }}
             woocommerce: ${{ vars.WOOCOMMERCE_MIN }}
             theme: ""
             store_pages: ""
             gutenberg: false
-          - id: max
+          - id: latest
             wordpress: ${{ vars.WORDPRESS_MAX }}
             woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
             theme: ""
             store_pages: ""
             gutenberg: false
-          - id: max-gutenberg
+          - id: gutenberg
             wordpress: ${{ vars.WORDPRESS_MAX }}
             woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
             theme: ""
             store_pages: ""
             gutenberg: true
-          - id: max-purple
+          - id: purple
             wordpress: ${{ vars.WORDPRESS_MAX }}
             woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
             theme: purple
             store_pages: block
             gutenberg: false
-          - id: max-storefront
+          - id: storefront
             wordpress: ${{ vars.WORDPRESS_MAX }}
             woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
             theme: storefront
