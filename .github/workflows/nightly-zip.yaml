@@ -1,8 +1,6 @@
 name: Nightly ZIP
 
 on:
-  pull_request:
-    branches: [ main ]
   schedule:
     - cron: '0 0 * * *' # Midnight UTC.
   workflow_dispatch:
@@ -28,6 +26,19 @@ jobs:
       run: |
         sudo apt-get install -y unifdef
         npm ci
+
+    - name: Set nightly version
+      run: |
+        NIGHTLY_BASE_VERSION=$(node -p "require('./package.json').version.split(/[+-]/)[0]")
+        NIGHTLY_VERSION="${NIGHTLY_BASE_VERSION}-nightly.$(date -u +%Y%m%d)"
+        npm version "$NIGHTLY_VERSION" --no-git-tag-version
+
+        sed -E \
+          -e "s/^([[:space:]]*\*[[:space:]]*Version:).*/\1 $NIGHTLY_VERSION/" \
+          -e "s/^const VERSION = '[^']*';$/const VERSION = '$NIGHTLY_VERSION';/" \
+          outletpro.php > outletpro.php.tmp
+        mv outletpro.php.tmp outletpro.php
+        bash bin/version-check.sh
 
     - name: Preprocess regular build
       run: npm run preprocess
