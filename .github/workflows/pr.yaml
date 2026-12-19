@@ -13,6 +13,9 @@ jobs:
     permissions:
       contents: read
 
+    env:
+      COMPOSER_INSTALL_FLAGS: --no-interaction --prefer-dist
+
     strategy:
       matrix:
         build:
@@ -51,11 +54,35 @@ jobs:
       with:
         php-version: '8.2'
 
+    - name: Generate vendor cache key
+      run: |
+        VENDOR_ENVIRONMENT_HASH=$(php -r '
+          $extensions = get_loaded_extensions();
+          sort($extensions);
+          echo hash("sha256", getenv("COMPOSER_INSTALL_FLAGS") . "\n" . implode("\n", $extensions));
+        ')
+        echo "VENDOR_CACHE_KEY=vendor-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-$(php -r 'echo PHP_VERSION;')-$(composer --version --no-ansi | cut -d ' ' -f 3)-${VENDOR_ENVIRONMENT_HASH}-${{ hashFiles('composer.lock') }}" >> "$GITHUB_ENV"
+
+    - name: Restore vendor
+      id: vendor
+      uses: actions/cache/restore@v6
+      with:
+        path: vendor
+        key: ${{ env.VENDOR_CACHE_KEY }}
+
     - name: Install Composer dependencies
-      run: composer install --no-interaction --prefer-dist
+      if: steps.vendor.outputs.cache-hit != 'true'
+      run: composer install ${{ env.COMPOSER_INSTALL_FLAGS }}
 
     - name: Run post-install script
       run: composer run-script post-install-cmd --no-interaction
+
+    - name: Persist vendor folder
+      if: steps.vendor.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: vendor
+        key: ${{ env.VENDOR_CACHE_KEY }}
 
     - name: Run PHP lint
       run: composer run lint
@@ -173,7 +200,11 @@ jobs:
         php-version: '7.4'
 
     - name: Install Composer dependencies (PHP 7.4)
-      run: composer install --no-interaction --prefer-dist
+      if: steps.vendor.outputs.cache-hit != 'true'
+      run: composer install ${{ env.COMPOSER_INSTALL_FLAGS }}
+
+    - name: Check platform requirements (PHP 7.4)
+      run: composer check-platform-reqs
 
     - name: Run PHPUnit (PHP 7.4)
       run: composer run test -- ${{ matrix.build.phpunit_flags }}
@@ -182,6 +213,9 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: '8.5'
+
+    - name: Check platform requirements (PHP 8.5)
+      run: composer check-platform-reqs
 
     - name: Run PHPUnit (PHP 8.5)
       run: composer run test -- ${{ matrix.build.phpunit_flags }}
