@@ -66,19 +66,16 @@ jobs:
         node-version-file: package.json
         cache: npm
 
-    - name: Get dependency cache versions
-      id: dependency-versions
+    - name: Generate cache key for node_modules
       run: |
-        echo "node=$(node --version)" >> "$GITHUB_OUTPUT"
-        echo "npm=$(npm --version)" >> "$GITHUB_OUTPUT"
-        echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+        echo "NODE_MODULES_CACHE_KEY=node-modules-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-$(node --version)-$(npm --version)-${{ hashFiles('package.json', 'package-lock.json', '.npmrc') }}" >> "$GITHUB_ENV"
 
     - name: Restore node_modules
       id: node-modules
       uses: actions/cache/restore@v5
       with:
         path: node_modules
-        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.dependency-versions.outputs.image }}-${{ steps.dependency-versions.outputs.node }}-${{ steps.dependency-versions.outputs.npm }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', '.github/workflows/pr.yaml') }}
+        key: ${{ env.NODE_MODULES_CACHE_KEY }}
 
     - name: Install npm dependencies
       if: steps.node-modules.outputs.cache-hit != 'true'
@@ -89,7 +86,7 @@ jobs:
       uses: actions/cache/save@v5
       with:
         path: node_modules
-        key: ${{ steps.node-modules.outputs.cache-primary-key }}
+        key: ${{ env.NODE_MODULES_CACHE_KEY }}
 
     - name: Build
       run: npm run build
