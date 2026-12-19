@@ -41,8 +41,8 @@ jobs:
         mv outletpro.zip "outletpro-nightly-$(date -u +%F).zip"
 
     - name: Upload nightly ZIP
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
-        name: nightly-zip
+        archive: false
         path: outletpro-nightly-*.zip
         if-no-files-found: error
