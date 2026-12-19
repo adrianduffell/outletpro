@@ -10,7 +10,7 @@ on:
 
 jobs:
   wordpress-tests:
-    name: PHP ${{ matrix.php }} • WP ${{ matrix.wordpress }} • WOO ${{ matrix.woocommerce }}
+    name: WordPress tests • PHP ${{ matrix.php }} • WP ${{ matrix.wordpress }} • WOO ${{ matrix.woocommerce }}
     if: github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
