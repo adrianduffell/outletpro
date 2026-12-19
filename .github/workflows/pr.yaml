@@ -66,8 +66,30 @@ jobs:
         node-version-file: package.json
         cache: npm
 
+    - name: Get dependency cache versions
+      id: dependency-versions
+      run: |
+        echo "node=$(node --version)" >> "$GITHUB_OUTPUT"
+        echo "npm=$(npm --version)" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+    - name: Restore node_modules
+      id: node-modules
+      uses: actions/cache/restore@v5
+      with:
+        path: node_modules
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.dependency-versions.outputs.image }}-${{ steps.dependency-versions.outputs.node }}-${{ steps.dependency-versions.outputs.npm }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', '.github/workflows/pr.yaml') }}
+
     - name: Install npm dependencies
+      if: steps.node-modules.outputs.cache-hit != 'true'
       run: npm ci
+
+    - name: Save node_modules
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: node_modules
+        key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
     - name: Build
       run: npm run build
