@@ -1,0 +1,59 @@
+name: Nightly ZIP
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Midnight UTC.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install build dependencies
+      run: |
+        sudo apt-get install -y unifdef
+        npm ci
+
+    - name: Set nightly version
+      run: |
+        NIGHTLY_BASE_VERSION=$(node -p "require('./package.json').version.split(/[+-]/)[0]")
+        NIGHTLY_VERSION="${NIGHTLY_BASE_VERSION}-nightly.$(date -u +%Y%m%d)"
+        npm version "$NIGHTLY_VERSION" --no-git-tag-version
+
+        sed -E \
+          -e "s/^([[:space:]]*\*[[:space:]]*Version:).*/\1 $NIGHTLY_VERSION/" \
+          -e "s/^const VERSION = '[^']*';$/const VERSION = '$NIGHTLY_VERSION';/" \
+          outletpro.php > outletpro.php.tmp
+        mv outletpro.php.tmp outletpro.php
+        bash bin/version-check.sh
+
+    - name: Preprocess regular build
+      run: npm run preprocess
+
+    - name: Build
+      run: npm run build
+
+    - name: Create plugin ZIP
+      run: |
+        npm run plugin-zip
+        mv outletpro.zip "outletpro-nightly-$(date -u +%F).zip"
+
+    - name: Upload nightly ZIP
+      uses: actions/upload-artifact@v7
+      with:
+        archive: false
+        path: outletpro-nightly-*.zip
+        if-no-files-found: error
