@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use function OutletPro\calculate_facet_delta;
 
@@ -19,6 +20,7 @@ class Test_Calculate_Facet_Delta extends TestCase {
 	 * @param int[] $new_values New facet values
 	 * @param array{add: int[], update: array<int, int>, delete: int[]} $expected Expected facet changes.
 	 */
+	#[DataProvider( 'facet_deltas' )]
 	public function test_calculates_facet_delta_without_changing_inputs( array $old_values, array $new_values, array $expected ): void {
 		// Arrange.
 		$original_old = $old_values;

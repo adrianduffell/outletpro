@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use function OutletPro\sanitize_integer_array;
 
@@ -19,6 +20,7 @@ class Test_Sanitize_Integer_Array extends TestCase {
 	 * @param int[] $expected Sanitized values.
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
 	 */
+	#[DataProvider( 'integer_arrays' )]
 	public function test_sanitizes_integer_array_without_changing_input( $values, array $expected ): void {
 		// Arrange.
 		$original = $values;

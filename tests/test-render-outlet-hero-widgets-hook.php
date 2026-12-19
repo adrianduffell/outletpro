@@ -5,6 +5,7 @@
  * @package OutletPro
  */
 
+use PHPUnit\Framework\Attributes\TestWith;
 use function OutletPro\add_to_outlet;
 use function OutletPro\init_taxonomies;
 use function OutletPro\init_widgets;
@@ -21,6 +22,8 @@ class Test_Render_Outlet_Hero_Widgets_Hook extends WP_UnitTestCase {
 	 * @testWith [1]
 	 *           [2]
 	 */
+	#[TestWith( array( 1 ) )]
+	#[TestWith( array( 2 ) )]
 	public function test_saved_widgets_render_in_the_outlet_archive_header( int $page_number ): void {
 		// Arrange.
 		switch_theme( 'storefront' );

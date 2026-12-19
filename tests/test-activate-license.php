@@ -8,9 +8,11 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\activate_license;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 
+#[Group( 'license' )]
 class Test_Activate_License extends WP_UnitTestCase {
 
 	/**

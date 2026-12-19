@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\get_product_days_in_outlet;
 
 class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
@@ -15,6 +16,7 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 	/**
 	 * @dataProvider outlet_ages
 	 */
+	#[DataProvider( 'outlet_ages' )]
 	public function test_returns_the_outlet_day( int $age, int $expected ): void {
 		// Arrange.
 		update_option( 'timezone_string', 'Australia/Perth' );
@@ -77,6 +79,7 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 	 * @param mixed $timestamp Invalid outlet timestamp.
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
 	 */
+	#[DataProvider( 'invalid_outlet_timestamps' )]
 	public function test_rejects_an_invalid_outlet_timestamp( $timestamp ): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();

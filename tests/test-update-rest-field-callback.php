@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\deinit_taxonomies;
 use function OutletPro\init_taxonomies;
@@ -18,6 +19,7 @@ class Test_Update_Rest_Field_Callback extends WP_UnitTestCase {
 	/**
 	 * @dataProvider product_updates
 	 */
+	#[DataProvider( 'product_updates' )]
 	public function test_updates_is_outlet_for_product( string $route, bool $outlet ): void {
 		// Arrange.
 		init_taxonomies();
@@ -42,6 +44,7 @@ class Test_Update_Rest_Field_Callback extends WP_UnitTestCase {
 	/**
 	 * @dataProvider product_routes
 	 */
+	#[DataProvider( 'product_routes' )]
 	public function test_creates_outlet_product( string $route ): void {
 		// Arrange.
 		init_taxonomies();
@@ -120,6 +123,7 @@ class Test_Update_Rest_Field_Callback extends WP_UnitTestCase {
 	/**
 	 * @dataProvider product_updates
 	 */
+	#[DataProvider( 'product_updates' )]
 	public function test_returns_error_when_outlet_product_cannot_be_updated( string $route, bool $outlet ): void {
 		// Arrange.
 		init_taxonomies();

@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\get_search_index_facet_nice_name;
 use function OutletPro\init_taxonomies;
 use const OutletPro\OUTLET_SEARCH_INDEX_TAXONOMY;
@@ -52,6 +53,7 @@ class Test_Get_Search_Index_Facet_Nice_Name extends WP_UnitTestCase {
 	/**
 	 * @dataProvider invalid_terms
 	 */
+	#[DataProvider( 'invalid_terms' )]
 	public function test_rejects_invalid_term( string $taxonomy, string $slug ): void {
 		// Arrange.
 		init_taxonomies();

@@ -8,9 +8,11 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\init_admin_menu;
 use function OutletPro\render_welcome_page;
 
+#[Group( 'license' )]
 class Test_Render_Welcome_Page extends WP_UnitTestCase {
 
 	public function test_renders_react_mount_point(): void {

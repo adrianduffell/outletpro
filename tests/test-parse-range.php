@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use function OutletPro\parse_range;
 
@@ -18,6 +19,7 @@ class Test_Parse_Range extends TestCase {
 	/**
 	 * @dataProvider valid_ranges
 	 */
+	#[DataProvider( 'valid_ranges' )]
 	public function test_returns_the_range_bounds( string $range, int $start, ?int $end ): void {
 		// Arrange and act.
 		$bounds = parse_range( $range );
@@ -44,6 +46,7 @@ class Test_Parse_Range extends TestCase {
 	/**
 	 * @dataProvider invalid_ranges
 	 */
+	#[DataProvider( 'invalid_ranges' )]
 	public function test_rejects_invalid_ranges( string $range ): void {
 		// Expect.
 		$this->expectException( InvalidArgumentException::class );

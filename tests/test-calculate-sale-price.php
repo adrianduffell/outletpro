@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use function OutletPro\calculate_sale_price;
 
@@ -18,6 +19,7 @@ class Test_Calculate_Sale_Price extends TestCase {
 	/**
 	 * @dataProvider calculate_sale_price
 	 */
+	#[DataProvider( 'calculate_sale_price' )]
 	public function test_calculates_smart_sale_prices_while_meeting_the_markdown( string $regular_price, int $markdown, string $expected ): void {
 		// Act.
 		$sale_price = calculate_sale_price( $regular_price, $markdown );
@@ -68,6 +70,7 @@ class Test_Calculate_Sale_Price extends TestCase {
 	/**
 	 * @dataProvider unrepresentable_markdowns
 	 */
+	#[DataProvider( 'unrepresentable_markdowns' )]
 	public function test_rejects_a_markdown_that_would_make_a_positive_price_free( string $regular_price, int $markdown ): void {
 		// Expect.
 		$this->expectException( DomainException::class );
@@ -96,6 +99,7 @@ class Test_Calculate_Sale_Price extends TestCase {
 	/**
 	 * @dataProvider invalid_arguments
 	 */
+	#[DataProvider( 'invalid_arguments' )]
 	public function test_rejects_invalid_arguments_and_non_finite_calculations( string $regular_price, int $markdown, string $exception, string $message ): void {
 		// Expect.
 		$this->expectException( $exception );

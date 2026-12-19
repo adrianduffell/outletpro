@@ -8,11 +8,13 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\init_license;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 use const OutletPro\PLUGIN_FILE;
 use const OutletPro\WELCOME_PAGE_SLUG;
 
+#[Group( 'license' )]
 class Test_Add_Premium_License_Notice_Hook extends WP_UnitTestCase {
 
 	public function test_renders_notice_when_license_is_missing(): void {

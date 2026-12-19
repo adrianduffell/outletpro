@@ -8,12 +8,14 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\prime_license_transients;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_EXPIRY_TRANSIENT;
 use const OutletPro\LICENSE_NAME_TRANSIENT;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 
+#[Group( 'license' )]
 class Test_Prime_License_Transients extends WP_UnitTestCase {
 
 	public function test_primes_license_transients(): void {

@@ -8,12 +8,14 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\get_license_expiry;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_EXPIRY_TRANSIENT;
 use const OutletPro\LICENSE_HTTP_CACHE_GROUP;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 
+#[Group( 'license' )]
 class Test_Get_License_Expiry extends WP_UnitTestCase {
 
 	private function mock_validation_response( string $license_key, string $response_body ): string {

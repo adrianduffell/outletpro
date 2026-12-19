@@ -8,8 +8,10 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\safe_get_site_key;
 
+#[Group( 'license' )]
 class Test_Safe_Get_Site_Key extends WP_UnitTestCase {
 
 	public function test_returns_localhost_without_port(): void {
