@@ -7,7 +7,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
 import type { MarkdownSettings } from '../markdown-price';
@@ -228,6 +228,30 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	fireEvent.click( view.getByRole( 'checkbox' ) );
 	// Assert.
 	expect( price?.innerHTML ).toBe( html );
+} );
+
+test.each( [
+	{ regular_price: '10garbage' },
+	{ sale_price: 'Infinity', on_sale: true },
+] )( 'shows an unavailable price for invalid entered prices %j', ( prices ) => {
+	// Arrange.
+	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+	const product = createProduct( prices );
+	const registry = createProductsRegistry( [ product ] );
+	const errorLog = vi
+		.spyOn( console, 'error' )
+		.mockImplementation( () => {} );
+	onTestFinished( () => errorLog.mockRestore() );
+
+	// Act.
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice item={ getProductRow( product, true ) } />
+		</RegistryProvider>
+	);
+
+	// Assert.
+	expect( view.getByText( 'Price unavailable' ) ).toBeVisible();
 } );
 
 test.each( [ '0.004', '0.005' ] )(
