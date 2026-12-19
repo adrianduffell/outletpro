@@ -1,4 +1,4 @@
-name: WordPress tests matrix
+name: WordPress tests
 
 on:
   pull_request:
