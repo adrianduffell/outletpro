@@ -1,8 +1,6 @@
 name: Nightly ZIP
 
 on:
-  pull_request:
-    branches: [ main ]
   schedule:
     - cron: '0 0 * * *' # Midnight UTC.
   workflow_dispatch:
