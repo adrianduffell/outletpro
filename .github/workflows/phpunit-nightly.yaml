@@ -62,6 +62,8 @@ jobs:
 
     - name: Install nightly PHPUnit globally
       run: |
+        mkdir -p "$COMPOSER_HOME"
+        echo '{"minimum-stability": "dev", "prefer-stable": true}' > "$COMPOSER_HOME/composer.json"
         composer global require phpunit/phpunit:dev-main --no-interaction --prefer-dist --no-progress
         echo "$COMPOSER_HOME/vendor/bin" >> "$GITHUB_PATH"
         php --version | tee "$PHPUNIT_RESULTS_DIR/versions.log"
