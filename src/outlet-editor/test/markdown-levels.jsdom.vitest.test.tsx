@@ -40,11 +40,20 @@ test.each( [ '0', '30', '1250' ] )( 'validates price input %s', ( value ) => {
 	);
 } );
 
-function TestPanel( { initialLevels }: { initialLevels: number[] } ) {
+type LevelKind = 'markdown' | 'price';
+
+function TestPanel( {
+	initialLevels,
+	kind,
+}: {
+	initialLevels: number[];
+	kind: LevelKind;
+} ) {
 	const [ levels, setLevels ] = useState( initialLevels );
+	const LevelPanel = kind === 'price' ? PriceLevels : MarkdownLevels;
 	return (
 		<>
-			<MarkdownLevels
+			<LevelPanel
 				levels={ levels }
 				onChange={ setLevels }
 				error=""
@@ -55,7 +64,7 @@ function TestPanel( { initialLevels }: { initialLevels: number[] } ) {
 	);
 }
 
-function renderPanel( initialLevels: number[] ) {
+function renderPanel( initialLevels: number[], kind: LevelKind = 'markdown' ) {
 	vi.stubGlobal(
 		'matchMedia',
 		vi.fn( () => ( {
@@ -64,10 +73,96 @@ function renderPanel( initialLevels: number[] ) {
 			removeListener: vi.fn(),
 		} ) )
 	);
-	const view = render( <TestPanel initialLevels={ initialLevels } /> );
-	fireEvent.click( view.getByRole( 'button', { name: 'Markdown Levels' } ) );
+	const view = render(
+		<TestPanel initialLevels={ initialLevels } kind={ kind } />
+	);
+	fireEvent.click(
+		view.getByRole( 'button', {
+			name: kind === 'price' ? 'Price Levels' : 'Markdown Levels',
+		} )
+	);
 	return view;
 }
+
+const clearCases: {
+	kind: LevelKind;
+	action: 'Close' | 'focus outside';
+}[] = [
+	{ kind: 'markdown', action: 'Close' },
+	{ kind: 'price', action: 'Close' },
+	{ kind: 'markdown', action: 'focus outside' },
+];
+
+test.each( clearCases )(
+	'restores a cleared $kind amount after $action',
+	async ( { kind, action } ) => {
+		// Arrange.
+		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
+		const view = renderPanel( [ 30, 50 ], kind );
+		const label = kind === 'price' ? 'Under £30' : '30% off';
+		fireEvent.click( view.getByRole( 'button', { name: label } ) );
+		const input = view.getByRole( 'spinbutton' );
+		await waitFor( () => expect( input ).toHaveFocus() );
+		fireEvent.change( input, { target: { value: '3' } } );
+		fireEvent.change( input, { target: { value: '' } } );
+		// Act.
+		if ( action === 'Close' ) {
+			fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+		} else {
+			act( () =>
+				view
+					.getByRole( 'button', { name: `Add ${ kind } level` } )
+					.focus()
+			);
+		}
+		// Assert.
+		await waitFor( () =>
+			expect( view.queryByRole( 'dialog' ) ).not.toBeInTheDocument()
+		);
+		expect(
+			view.getByRole( 'status', { name: 'Levels' } )
+		).toHaveTextContent( '[30,50]' );
+		const focused = view.getByRole( 'button', {
+			name: action === 'focus outside' ? `Add ${ kind } level` : label,
+		} );
+		expect( focused ).toHaveFocus();
+	}
+);
+
+test( 'preserves the last valid amount for incomplete numeric input', () => {
+	// Arrange.
+	const view = renderPanel( [ 30, 50 ] );
+	fireEvent.click( view.getByRole( 'button', { name: '30% off' } ) );
+	const input = view.getByRole( 'spinbutton' );
+	fireEvent.change( input, { target: { value: '3' } } );
+	// jsdom cannot represent a partially typed number.
+	Object.defineProperty( input, 'validity', {
+		value: { badInput: true },
+	} );
+	// Act.
+	fireEvent.change( input, { target: { value: '' } } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect( view.getByRole( 'status', { name: 'Levels' } ) ).toHaveTextContent(
+		'[3,50]'
+	);
+} );
+
+test( 'accepts a replacement amount after clearing', () => {
+	// Arrange.
+	const view = renderPanel( [ 30, 50 ] );
+	fireEvent.click( view.getByRole( 'button', { name: '30% off' } ) );
+	const input = view.getByRole( 'spinbutton' );
+	fireEvent.change( input, { target: { value: '3' } } );
+	fireEvent.change( input, { target: { value: '' } } );
+	// Act.
+	fireEvent.change( input, { target: { value: '45' } } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect( view.getByRole( 'status', { name: 'Levels' } ) ).toHaveTextContent(
+		'[45,50]'
+	);
+} );
 
 test( 'shows a load error without editable defaults', () => {
 	// Arrange.

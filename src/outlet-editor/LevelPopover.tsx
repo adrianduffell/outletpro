@@ -28,6 +28,7 @@ export default function LevelPopover( {
 	validate,
 	disabled = false,
 	onChange,
+	onClearValue,
 	onClose,
 	onFocusOutside,
 }: {
@@ -44,6 +45,7 @@ export default function LevelPopover( {
 	validate?: ( value: number ) => string | undefined;
 	disabled?: boolean;
 	onChange: ( value: number, day?: number | '' ) => void;
+	onClearValue?: () => void;
 	onClose: () => void;
 	onFocusOutside?: () => void;
 } ) {
@@ -167,6 +169,15 @@ export default function LevelPopover( {
 										: event.currentTarget.valueAsNumber;
 								setValue( next );
 								if ( mode === 'add' ) {
+									return;
+								}
+								if ( next === '' ) {
+									if (
+										event.currentTarget.validity.badInput
+									) {
+										return;
+									}
+									onClearValue?.();
 									return;
 								}
 								if ( ! event.currentTarget.validity.valid ) {

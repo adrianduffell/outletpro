@@ -140,9 +140,12 @@ test.each( [ '', '0', '101', '1.5', '50' ] )(
 	}
 );
 
-test.each( [ '', '50' ] )(
-	'unschedules the latest valid percentage after invalid percentage "%s"',
-	( percentage ) => {
+test.each( [
+	{ percentage: '', retained: 30 },
+	{ percentage: '50', retained: 40 },
+] )(
+	'unschedules the retained percentage after invalid percentage "$percentage"',
+	( { percentage, retained } ) => {
 		// Arrange.
 		const view = renderSchedule( [ [ 1, 30 ] ] );
 		openLevel( view, 30 );
@@ -162,7 +165,7 @@ test.each( [ '', '50' ] )(
 				.select( coreStore )
 				.getEditedEntityRecord( 'root', 'site' )
 		).toMatchObject( {
-			outletpro_markdown_levels: [ 40, 50, 70 ],
+			outletpro_markdown_levels: [ retained, 50, 70 ],
 			outletpro_automarkdown_ladder: [],
 		} );
 	}
@@ -297,6 +300,64 @@ test( 'adding with an enabled empty schedule creates an unscheduled level', () =
 		outletpro_markdown_levels: [ 30, 40, 50, 70 ],
 		outletpro_automarkdown_ladder: [ [ 15, 30 ] ],
 	} );
+} );
+
+test( 'restores the original percentage when a cleared popover unmounts', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 1, 30 ] ] );
+	openLevel( view, 30 );
+	const input = view.getByRole( 'spinbutton', { name: 'Percentage' } );
+	fireEvent.change( input, { target: { value: '3' } } );
+	fireEvent.change( input, { target: { value: '' } } );
+	// Act.
+	view.unmount();
+	// Assert.
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( {
+		outletpro_markdown_levels: [ 30, 50, 70 ],
+		outletpro_automarkdown_ladder: [ [ 1, 30 ] ],
+	} );
+} );
+
+test( 'preserves schedule edits when clearing the percentage', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 1, 30 ] ] );
+	openLevel( view, 30 );
+	const input = view.getByRole( 'spinbutton', { name: 'Percentage' } );
+	fireEvent.change( input, { target: { value: '3' } } );
+	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Day' } ), {
+		target: { value: '15' },
+	} );
+	// Act.
+	fireEvent.change( input, { target: { value: '' } } );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect(
+		view.registry
+			.select( coreStore )
+			.getEditedEntityRecord( 'root', 'site' )
+	).toMatchObject( {
+		outletpro_markdown_levels: [ 30, 50, 70 ],
+		outletpro_automarkdown_ladder: [ [ 15, 30 ] ],
+	} );
+} );
+
+test( 'clearing an unedited percentage leaves settings unchanged', () => {
+	// Arrange.
+	const view = renderSchedule( [ [ 15, 40 ] ] );
+	openLevel( view, 30 );
+	// Act.
+	fireEvent.change( view.getByRole( 'spinbutton', { name: 'Percentage' } ), {
+		target: { value: '' },
+	} );
+	fireEvent.click( view.getByRole( 'button', { name: 'Close' } ) );
+	// Assert.
+	expect(
+		view.registry.select( coreStore ).getEntityRecordEdits( 'root', 'site' )
+	).toBeUndefined();
 } );
 
 test( 'preserves same-day priority after reverting an edit', () => {
