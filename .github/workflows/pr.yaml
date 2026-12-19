@@ -66,7 +66,7 @@ jobs:
         node-version-file: package.json
         cache: npm
 
-    - name: Generate cache key for node_modules
+    - name: Generate node_modules cache key
       run: |
         echo "NODE_MODULES_CACHE_KEY=node-modules-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-$(node --version)-$(npm --version)-${{ hashFiles('package.json', 'package-lock.json', '.npmrc') }}" >> "$GITHUB_ENV"
 
