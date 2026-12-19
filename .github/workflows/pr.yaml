@@ -166,7 +166,14 @@ jobs:
 
     - name: Run PHPUnit (PHP 8.5)
       run: composer run test -- ${{ matrix.build.phpunit_flags }}
-    
+
+    - name: Set up PHP for E2E
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: latest
+        extensions: pdo_sqlite
+        coverage: none
+
     - name: Install Playwright browsers
       run: npx playwright install chromium --with-deps
 
@@ -174,6 +181,7 @@ jobs:
       run: |
         cat > .wp-env.override.json <<EOF
         {
+          "testsEnvironment": false,
           "core": "https://wordpress.org/wordpress-${{ vars.WORDPRESS_MAX }}.zip",
           "plugins": [
             "https://downloads.wordpress.org/plugin/woocommerce.${{ vars.WOOCOMMERCE_MAX }}.zip"
@@ -183,7 +191,7 @@ jobs:
         cat .wp-env.override.json
 
     - name: Start WordPress environment
-      run: npm run wp-env start
+      run: npm run wp-env -- start --runtime=php
 
     - name: Run E2E tests
       env:
