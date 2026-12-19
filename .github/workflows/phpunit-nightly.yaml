@@ -144,6 +144,19 @@ jobs:
     - name: Install WooCommerce themes
       run: wp theme install purple storefront --path=/tmp/wordpress
 
+    - name: Match test filenames to class names
+      shell: bash
+      run: |
+        for file in tests/test-*.php; do
+          class_name=$(sed -nE 's/^class (Test_[[:alnum:]_]+) extends .*/\1/p' "$file")
+          test -n "$class_name"
+          target="tests/$class_name.php"
+          test ! -e "$target"
+          mv "$file" "$target"
+          printf '%s\t%s\n' "$file" "$target"
+        done | tee "$PHPUNIT_RESULTS_DIR/renamed-test-files.tsv"
+        sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
+
     - name: List tests with the existing configuration
       id: discovery
       continue-on-error: true
