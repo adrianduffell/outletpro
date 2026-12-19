@@ -1,0 +1,46 @@
+name: Nightly ZIP
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Midnight UTC.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install build dependencies
+      run: |
+        sudo apt-get install -y unifdef
+        npm ci
+
+    - name: Preprocess regular build
+      run: npm run preprocess
+
+    - name: Build
+      run: npm run build
+
+    - name: Create plugin ZIP
+      run: |
+        npm run plugin-zip
+        mv outletpro.zip "outletpro-nighty-$(date -u +%F).zip"
+
+    - name: Upload nightly ZIP
+      uses: actions/upload-artifact@v6
+      with:
+        name: nightly-zip
+        path: outletpro-nighty-*.zip
+        if-no-files-found: error
