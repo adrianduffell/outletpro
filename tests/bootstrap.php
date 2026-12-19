@@ -53,6 +53,11 @@ tests_add_filter(
 // Start up the WP testing environment.
 require "{$_tests_dir}/includes/bootstrap.php";
 
+// Rehydrate with new roles added by WooCommerce. Uses the same technique as WooCommerce's test bootstrap.
+// See https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/tests/legacy/bootstrap.php#L308-L314.
+$GLOBALS['wp_roles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+wp_roles();
+
 // Load the PO parser for translation catalog tests.
 require_once ABSPATH . WPINC . '/pomo/po.php';
 

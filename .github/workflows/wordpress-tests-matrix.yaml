@@ -1,0 +1,141 @@
+name: WordPress tests matrix
+
+on:
+  workflow_run:
+    workflows: [ Nightly ZIP ]
+    types: [ completed ]
+    branches: [ main ]
+
+jobs:
+  wordpress-tests:
+    name: test:wp • php ${{ matrix.php }} • wp ${{ matrix.wordpress }} • woo ${{ matrix.woocommerce }}
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    env:
+      COMPOSER_INSTALL_FLAGS: --no-interaction --prefer-dist
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: ${{ vars.PHP_MIN }}
+            wordpress: ${{ vars.WORDPRESS_MIN }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MIN }}
+          - php: ${{ vars.PHP_MAX }}
+            wordpress: ${{ vars.WORDPRESS_MAX }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+
+    - name: Install system packages
+      run: sudo apt-get install -y unifdef subversion
+
+    - name: Preprocess
+      run: npm run preprocess
+
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php }}
+        extensions: mysqli
+        coverage: none
+        tools: composer:v2
+
+    - name: Install Composer dependencies
+      run: composer install ${{ env.COMPOSER_INSTALL_FLAGS }}
+
+    - name: Run post-install script
+      run: composer run-script post-install-cmd --no-interaction
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install npm dependencies
+      run: npm ci
+
+    - name: Build
+      run: npm run build
+
+    - name: Install WordPress test suite
+      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wordpress }}
+
+    - name: Install WP-CLI
+      run: |
+        WP_CLI_VERSION=2.12.0
+        WP_CLI_PHAR="wp-cli-${WP_CLI_VERSION}.phar"
+        WP_CLI_BASE_URL="https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}"
+
+        curl --fail --location --silent --show-error --output "${WP_CLI_PHAR}" "${WP_CLI_BASE_URL}/${WP_CLI_PHAR}"
+
+        chmod +x "${WP_CLI_PHAR}"
+        sudo mv "${WP_CLI_PHAR}" /usr/local/bin/wp
+
+    - name: Set up WordPress using WP-CLI
+      run: |
+        wp core config \
+          --path=/tmp/wordpress \
+          --dbname=wordpress_test \
+          --dbuser=root \
+          --dbpass=root \
+          --dbhost=127.0.0.1 \
+          --dbprefix=wptests_
+
+    - name: Install WordPress using WP-CLI
+      run: |
+        wp core download \
+          --version=${{ matrix.wordpress }} \
+          --path=/tmp/wordpress \
+          --force
+        wp core install \
+          --path=/tmp/wordpress \
+          --url=http://local.wordpress.test \
+          --title=Example \
+          --admin_user=admin \
+          --admin_password=password \
+          --admin_email=info@example.com \
+          --skip-email
+
+    - name: Check WP loads
+      run: wp core version --path=/tmp/wordpress
+
+    - name: Install WooCommerce
+      run: wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/wordpress
+
+    - name: Run Woo setup tasks
+      run: wp cron event run --due-now --path=/tmp/wordpress
+
+    - name: Install WooCommerce themes
+      run: wp theme install purple storefront --path=/tmp/wordpress
+
+    - name: Check platform requirements
+      run: composer check-platform-reqs
+
+    - name: Run PHPUnit
+      run: composer run test -- --log-junit "$RUNNER_TEMP/phpunit-results.xml"
+
+    - name: Upload PHPUnit results
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: phpunit-self-dist-php-${{ matrix.php }}-wordpress-${{ matrix.wordpress }}-woocommerce-${{ matrix.woocommerce }}
+        path: ${{ runner.temp }}/phpunit-results.xml
