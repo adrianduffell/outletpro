@@ -8,10 +8,12 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\validate_license;
 use const OutletPro\LICENSE_ERROR_EXPIRED;
 use const OutletPro\LICENSE_ERROR_NOT_FOUND;
 
+#[Group( 'license' )]
 class Test_Validate_License extends WP_UnitTestCase {
 
 	/**

@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\deinit_taxonomies;
 use function OutletPro\init_taxonomies;
@@ -16,6 +17,7 @@ class Test_Get_Rest_Field_Callback extends WP_UnitTestCase {
 	/**
 	 * @dataProvider product_contexts
 	 */
+	#[DataProvider( 'product_contexts' )]
 	public function test_is_outlet_true_for_outlet_product( string $route, string $context ): void {
 		// Arrange.
 		init_taxonomies();

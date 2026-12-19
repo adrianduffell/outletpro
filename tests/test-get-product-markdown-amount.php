@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\get_product_markdown_amount;
 
 class Test_Get_Product_Markdown_Amount extends WP_UnitTestCase {
@@ -28,6 +29,7 @@ class Test_Get_Product_Markdown_Amount extends WP_UnitTestCase {
 	/**
 	 * @dataProvider markdown_prices
 	 */
+	#[DataProvider( 'markdown_prices' )]
 	public function test_rounds_the_discount_down( string $regular_price, string $price, int $expected ): void {
 		// Arrange.
 		$product = new WC_Product_Simple();
@@ -193,6 +195,7 @@ class Test_Get_Product_Markdown_Amount extends WP_UnitTestCase {
 	/**
 	 * @dataProvider variation_prices
 	 */
+	#[DataProvider( 'variation_prices' )]
 	public function test_returns_only_a_shared_whole_percentage_for_variations( string $second_price, int $expected ): void {
 		// Arrange.
 		$product = new WC_Product_Variable();

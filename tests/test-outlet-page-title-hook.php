@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\init_taxonomies;
 use function OutletPro\seed_outlet_status_taxonomy;
 use const OutletPro\OUTLET_PAGE_OPTION;
@@ -43,6 +44,7 @@ class Test_Outlet_Page_Title_Hook extends WP_UnitTestCase {
 	 * @dataProvider outlet_filters
 	 * @param array<string, mixed> $filters Selected outlet query parameters.
 	 */
+	#[DataProvider( 'outlet_filters' )]
 	public function test_outlet_title_reflects_the_selected_filters( array $filters, string $page_title, string $expected ): void {
 		// Arrange.
 		init_taxonomies();

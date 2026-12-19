@@ -1,0 +1,190 @@
+name: PHPUnit Nightly
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  phpunit:
+    name: ${{ matrix.build.name }} (nightly PHPUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        build:
+          - name: Self-distributed build
+            id: self-dist
+            preprocess: preprocess
+            phpunit_flags: ""
+
+          - name: Marketplace build
+            id: marketplace
+            preprocess: preprocess:marketplace
+            phpunit_flags: "--exclude-group license,updates"
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Configure test paths
+      run: |
+        echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit-nightly" >> "$GITHUB_ENV"
+        echo "WP_TESTS_PHPUNIT_POLYFILLS_PATH=$RUNNER_TEMP/phpunit-polyfills" >> "$GITHUB_ENV"
+        echo "PHPUNIT_RESULTS_DIR=$RUNNER_TEMP/phpunit-results" >> "$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/phpunit-results"
+
+    - name: Install system packages
+      run: sudo apt-get install -y unifdef subversion
+
+    - name: Preprocess
+      run: npm run ${{ matrix.build.preprocess }}
+
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: latest
+        extensions: dom, mbstring, mysqli, xml, xmlwriter
+        coverage: xdebug
+        tools: composer:v2
+
+    - name: Install nightly PHPUnit globally
+      run: |
+        mkdir -p "$COMPOSER_HOME"
+        echo '{"minimum-stability": "dev", "prefer-stable": true}' > "$COMPOSER_HOME/composer.json"
+        composer global require phpunit/phpunit:dev-main --no-interaction --prefer-dist --no-progress
+        echo "$COMPOSER_HOME/vendor/bin" >> "$GITHUB_PATH"
+        php --version | tee "$PHPUNIT_RESULTS_DIR/versions.log"
+        "$COMPOSER_HOME/vendor/bin/phpunit" --version | tee -a "$PHPUNIT_RESULTS_DIR/versions.log"
+        composer global show phpunit/phpunit | tee -a "$PHPUNIT_RESULTS_DIR/versions.log"
+        cp "$COMPOSER_HOME/composer.lock" "$PHPUNIT_RESULTS_DIR/composer.lock"
+        sha256sum phpunit.xml.dist > "$PHPUNIT_RESULTS_DIR/config.sha256"
+        git ls-files 'tests/test-*.php' > "$PHPUNIT_RESULTS_DIR/test-files.txt"
+
+    - name: Install test helpers
+      run: |
+        curl --fail --location --silent --show-error \
+          https://github.com/Yoast/PHPUnit-Polyfills/archive/refs/tags/4.0.0.tar.gz \
+          --output "$RUNNER_TEMP/phpunit-polyfills.tar.gz"
+        mkdir -p "$WP_TESTS_PHPUNIT_POLYFILLS_PATH"
+        tar -xzf "$RUNNER_TEMP/phpunit-polyfills.tar.gz" \
+          --strip-components=1 --directory "$WP_TESTS_PHPUNIT_POLYFILLS_PATH"
+        mkdir -p vendor
+        curl --fail --location --silent --show-error \
+          https://raw.githubusercontent.com/woocommerce/woocommerce/release/11.1/plugins/woocommerce/tests/legacy/framework/helpers/class-wc-helper-product.php \
+          --output vendor/class-wc-helper-product.php
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install npm dependencies
+      run: npm ci
+
+    - name: Build
+      run: npm run build
+
+    - name: Install WordPress test suite
+      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ vars.WORDPRESS_MAX }}
+
+    - name: Install WP-CLI
+      run: |
+        WP_CLI_VERSION=2.12.0
+        WP_CLI_PHAR="wp-cli-${WP_CLI_VERSION}.phar"
+        WP_CLI_BASE_URL="https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}"
+        curl --fail --location --silent --show-error --output "${WP_CLI_PHAR}" "${WP_CLI_BASE_URL}/${WP_CLI_PHAR}"
+        chmod +x "${WP_CLI_PHAR}"
+        sudo mv "${WP_CLI_PHAR}" /usr/local/bin/wp
+
+    - name: Set up WordPress using WP-CLI
+      run: |
+        wp core config \
+          --path=/tmp/wordpress \
+          --dbname=wordpress_test \
+          --dbuser=root \
+          --dbpass=root \
+          --dbhost=127.0.0.1 \
+          --dbprefix=wptests_
+
+    - name: Install WordPress using WP-CLI
+      run: |
+        wp core download --version=${{ vars.WORDPRESS_MAX }} --path=/tmp/wordpress --force
+        wp core install \
+          --path=/tmp/wordpress \
+          --url=http://local.wordpress.test \
+          --title=Example \
+          --admin_user=admin \
+          --admin_password=password \
+          --admin_email=info@example.com \
+          --skip-email
+
+    - name: Check WP loads
+      run: wp core version --path=/tmp/wordpress
+
+    - name: Install WooCommerce
+      run: wp plugin install woocommerce --version=${{ vars.WOOCOMMERCE_MIN }} --activate --path=/tmp/wordpress
+
+    - name: Run Woo setup tasks
+      run: wp cron event run --due-now --path=/tmp/wordpress
+
+    - name: Install WooCommerce themes
+      run: wp theme install purple storefront --path=/tmp/wordpress
+
+    - name: Match test filenames to class names
+      shell: bash
+      run: |
+        for file in tests/test-*.php; do
+          class_name=$(sed -nE 's/^class (Test_[[:alnum:]_]+) extends .*/\1/p' "$file")
+          test -n "$class_name"
+          target="tests/$class_name.php"
+          test ! -e "$target"
+          mv "$file" "$target"
+          printf '%s\t%s\n' "$file" "$target"
+        done | tee "$PHPUNIT_RESULTS_DIR/renamed-test-files.tsv"
+        sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
+
+    - name: List tests with the existing configuration
+      id: discovery
+      continue-on-error: true
+      shell: bash
+      run: |
+        "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
+          --list-tests-xml "$PHPUNIT_RESULTS_DIR/discovery.xml" \
+          ${{ matrix.build.phpunit_flags }} 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
+
+    - name: Run PHPUnit with the existing configuration
+      id: tests
+      continue-on-error: true
+      shell: bash
+      run: |
+        "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
+          --fail-on-empty-test-suite --fail-on-warning \
+          --log-junit "$PHPUNIT_RESULTS_DIR/junit.xml" \
+          ${{ matrix.build.phpunit_flags }} 2>&1 | tee "$PHPUNIT_RESULTS_DIR/phpunit.log"
+
+    - name: Upload PHPUnit results
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: phpunit-nightly-${{ matrix.build.id }}
+        path: ${{ env.PHPUNIT_RESULTS_DIR }}/
+
+    - name: Check PHPUnit outcomes
+      if: always()
+      run: |
+        test '${{ steps.discovery.outcome }}' = success
+        test '${{ steps.tests.outcome }}' = success

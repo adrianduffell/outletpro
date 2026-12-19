@@ -5,6 +5,7 @@
  * @package OutletPro
  */
 
+use PHPUnit\Framework\Attributes\TestWith;
 use function OutletPro\init_patterns;
 use function OutletPro\init_widgets;
 use const OutletPro\OUTLET_HERO_WIDGET_AREA;
@@ -16,6 +17,8 @@ class Test_Seed_Outlet_Hero_Widgets_After_Switch_Theme_Hook extends WP_UnitTestC
 	 * @testWith ["twentytwentyfive", 1]
 	 *           ["storefront", 0]
 	 */
+	#[TestWith( array( 'twentytwentyfive', 1 ) )]
+	#[TestWith( array( 'storefront', 0 ) )]
 	public function test_only_seeds_when_the_previous_theme_was_a_block_theme( string $old_stylesheet, int $expected_count ): void {
 		// Arrange.
 		switch_theme( $old_stylesheet );

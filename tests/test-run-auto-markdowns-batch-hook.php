@@ -9,6 +9,7 @@
 
 use Automattic\WooCommerce\Admin\API\Reports\Orders\Stats\DataStore as OrderStats;
 use Automattic\WooCommerce\Admin\API\Reports\Products\DataStore as ProductStats;
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\init_auto_markdowns;
 use function OutletPro\init_taxonomies;
 use function OutletPro\seed_outlet_status_taxonomy;
@@ -65,6 +66,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider ineligible_products
 	 */
+	#[DataProvider( 'ineligible_products' )]
 	public function test_skips_ineligible_products( bool $store_enabled, bool $disabled, string $added_at ): void {
 		// Arrange.
 		init_auto_markdowns();
@@ -102,6 +104,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider sales_trends
 	 */
+	#[DataProvider( 'sales_trends' )]
 	public function test_applies_markdowns_according_to_sales_trend( int $age, int $recent, int $previous, string $expected, bool $analytics_enabled ): void {
 		// Arrange.
 		init_auto_markdowns();

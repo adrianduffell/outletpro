@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\deinit_blocks;
 use function OutletPro\init_taxonomies;
@@ -27,6 +28,7 @@ class Test_Display_Outlet_Message_Hook extends WP_UnitTestCase {
 	 * @param mixed $hook Invalid theme mod value.
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
 	 */
+	#[DataProvider( 'invalid_template_hooks' )]
 	public function test_rejects_invalid_template_hook( $hook ): void {
 		// Arrange.
 		set_theme_mod( SINGLE_PRODUCT_MESSAGE_TEMPLATE_HOOK_THEME_MOD, $hook );

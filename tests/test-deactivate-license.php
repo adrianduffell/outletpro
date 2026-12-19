@@ -8,8 +8,10 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\deactivate_license;
 
+#[Group( 'license' )]
 class Test_Deactivate_License extends WP_UnitTestCase {
 
 	/**

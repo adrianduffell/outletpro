@@ -8,6 +8,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\deinit_admin_menu;
 use function OutletPro\init_admin_menu;
 use const OutletPro\DISMISS_COOKIE;
@@ -15,6 +16,7 @@ use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 use const OutletPro\WELCOME_PAGE_SLUG;
 
+#[Group( 'license' )]
 class Test_Add_Welcome_Menu_Hook extends WP_UnitTestCase {
 
 	/**

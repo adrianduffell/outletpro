@@ -8,10 +8,12 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\deinit_license_settings;
 use function OutletPro\init_license_settings;
 use const OutletPro\LICENSE_KEY_OPTION;
 
+#[Group( 'license' )]
 class Test_Deinit_License_Settings extends WP_UnitTestCase {
 
 	public function test_deinit_license_settings_unregisters_setting(): void {

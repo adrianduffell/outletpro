@@ -8,10 +8,12 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\init_license;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 use const OutletPro\PLUGIN_FILE;
 
+#[Group( 'license' )]
 class Test_Add_Auto_Update_Unavailable_Label_Hook extends WP_UnitTestCase {
 
 	public function test_adds_message_when_auto_updates_are_unavailable(): void {

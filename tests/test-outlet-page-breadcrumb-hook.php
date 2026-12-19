@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\init_taxonomies;
 use function OutletPro\seed_outlet_status_taxonomy;
@@ -18,6 +19,7 @@ class Test_Outlet_Page_Breadcrumb_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider permalink_styles
 	 */
+	#[DataProvider( 'permalink_styles' )]
 	public function test_outlet_breadcrumbs_keep_shop_when_homepage_shows_latest_posts( string $permalink_structure, string $product_base ): void {
 		// Arrange.
 		init_taxonomies();
@@ -58,6 +60,7 @@ class Test_Outlet_Page_Breadcrumb_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider permalink_styles
 	 */
+	#[DataProvider( 'permalink_styles' )]
 	public function test_outlet_breadcrumbs_render_when_shop_is_the_homepage( string $permalink_structure, string $product_base ): void {
 		// Arrange.
 		init_taxonomies();
@@ -97,6 +100,7 @@ class Test_Outlet_Page_Breadcrumb_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider permalink_styles
 	 */
+	#[DataProvider( 'permalink_styles' )]
 	public function test_outlet_breadcrumbs_keep_native_pagination( string $permalink_structure, string $product_base ): void {
 		// Arrange.
 		init_taxonomies();

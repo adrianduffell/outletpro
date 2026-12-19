@@ -8,11 +8,13 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\deinit_license_settings;
 use function OutletPro\init_license_settings;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_KEY_OPTION;
 
+#[Group( 'license' )]
 class Test_Pre_Update_License_Key_Hook extends WP_UnitTestCase {
 	public function test_rest_api_returns_previous_license_when_activation_fails(): void { //phpcs:ignore Generic.Metrics.NestingLevel.MaxExceeded
 		// Arrange.
