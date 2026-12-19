@@ -1,0 +1,121 @@
+name: E2E Matrix
+
+on:
+  workflow_run:
+    workflows: [ Nightly ZIP ]
+    types: [ completed ]
+    branches: [ main ]
+
+jobs:
+  e2e:
+    name: E2E (${{ matrix.id }})
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      actions: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: minimum
+            wordpress: ${{ vars.WORDPRESS_MIN }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MIN }}
+            theme: ""
+            store_pages: ""
+            gutenberg: false
+          - id: latest
+            wordpress: ${{ vars.WORDPRESS_MAX }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
+            theme: ""
+            store_pages: ""
+            gutenberg: false
+          - id: gutenberg
+            wordpress: ${{ vars.WORDPRESS_MAX }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
+            theme: ""
+            store_pages: ""
+            gutenberg: true
+          - id: purple
+            wordpress: ${{ vars.WORDPRESS_MAX }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
+            theme: purple
+            store_pages: block
+            gutenberg: false
+          - id: storefront
+            wordpress: ${{ vars.WORDPRESS_MAX }}
+            woocommerce: ${{ vars.WOOCOMMERCE_MAX }}
+            theme: storefront
+            store_pages: shortcode
+            gutenberg: false
+
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install npm dependencies
+      run: npm ci
+
+    - name: Download nightly ZIP
+      uses: actions/download-artifact@v8
+      with:
+        pattern: outletpro-nightly-*.zip
+        path: ${{ runner.temp }}/nightly-plugin
+        merge-multiple: true
+        skip-decompress: false
+        run-id: ${{ github.event.workflow_run.id }}
+        github-token: ${{ github.token }}
+
+    - name: Check nightly plugin
+      run: |
+        test -f "$RUNNER_TEMP/nightly-plugin/outletpro/outletpro.php"
+        test -f "$RUNNER_TEMP/nightly-plugin/outletpro/build/index.js"
+
+    - name: Install Playwright browsers
+      run: npx playwright install chromium --with-deps
+
+    - name: Configure WordPress environment
+      run: |
+        cat > .wp-env.override.json <<EOF
+        {
+          "core": "https://wordpress.org/wordpress-${{ matrix.wordpress }}.zip",
+          "plugins": [
+            "https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.woocommerce }}.zip"
+          ],
+          "mappings": {
+            "wp-content/plugins/outletpro": "$RUNNER_TEMP/nightly-plugin/outletpro"
+          }
+        }
+        EOF
+        cat .wp-env.override.json
+
+    - name: Start WordPress environment
+      run: npm run wp-env start
+
+    - name: Install Gutenberg
+      if: matrix.gutenberg
+      run: npm run wp-env -- run tests-cli wp plugin install gutenberg --activate
+
+    - name: Run E2E tests
+      env:
+        OUTLETPRO_LICENSE_KEY: ${{ secrets.TEST_LICENSE_KEY }}
+        THEME: ${{ matrix.theme }}
+        STORE_PAGES: ${{ matrix.store_pages }}
+      run: npm run test:e2e
+
+    - name: Upload Playwright artifacts
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: playwright-self-dist-${{ matrix.id }}
+        path: artifacts/
