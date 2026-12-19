@@ -13,11 +13,6 @@ jobs:
     permissions:
       contents: read
 
-    env:
-      COMPOSER_HOME: ${{ runner.temp }}/phpunit-nightly
-      WP_TESTS_PHPUNIT_POLYFILLS_PATH: ${{ runner.temp }}/phpunit-polyfills
-      PHPUNIT_RESULTS_DIR: ${{ runner.temp }}/phpunit-results
-
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +39,13 @@ jobs:
     steps:
     - uses: actions/checkout@v5
 
+    - name: Configure test paths
+      run: |
+        echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit-nightly" >> "$GITHUB_ENV"
+        echo "WP_TESTS_PHPUNIT_POLYFILLS_PATH=$RUNNER_TEMP/phpunit-polyfills" >> "$GITHUB_ENV"
+        echo "PHPUNIT_RESULTS_DIR=$RUNNER_TEMP/phpunit-results" >> "$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/phpunit-results"
+
     - name: Install system packages
       run: sudo apt-get install -y unifdef subversion
 
@@ -62,7 +64,6 @@ jobs:
       run: |
         composer global require phpunit/phpunit:dev-main --no-interaction --prefer-dist --no-progress
         echo "$COMPOSER_HOME/vendor/bin" >> "$GITHUB_PATH"
-        mkdir -p "$PHPUNIT_RESULTS_DIR"
         php --version | tee "$PHPUNIT_RESULTS_DIR/versions.log"
         "$COMPOSER_HOME/vendor/bin/phpunit" --version | tee -a "$PHPUNIT_RESULTS_DIR/versions.log"
         composer global show phpunit/phpunit | tee -a "$PHPUNIT_RESULTS_DIR/versions.log"
