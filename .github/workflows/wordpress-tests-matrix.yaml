@@ -1,8 +1,6 @@
 name: WordPress Tests Matrix
 
 on:
-  pull_request:
-    branches: [ main ]
   workflow_run:
     workflows: [ Nightly ZIP ]
     types: [ completed ]
@@ -11,7 +9,7 @@ on:
 jobs:
   wordpress-tests:
     name: WordPress Tests (${{ matrix.id }})
-    if: github.event_name == 'pull_request' || github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,7 +44,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
       with:
-        ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+        ref: ${{ github.event.workflow_run.head_sha }}
 
     - name: Install system packages
       run: sudo apt-get install -y unifdef subversion
