@@ -11,7 +11,7 @@ use function OutletPro\get_price_tiers;
 use function OutletPro\get_uncategorized_product_category_id;
 use const OutletPro\OUTLET_SEARCH_INDEX_TAXONOMY;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 $column_count = 4;
 

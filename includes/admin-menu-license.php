@@ -10,7 +10,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * Admin page slug for the welcome page.

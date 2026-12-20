@@ -9,7 +9,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * Default badge text colour (dark).

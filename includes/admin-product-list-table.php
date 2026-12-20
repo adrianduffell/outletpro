@@ -9,7 +9,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * Number of days after activation during which the onboarding notice is displayed.

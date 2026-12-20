@@ -11,7 +11,7 @@ namespace OutletPro;
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * Register markdown actions and ensure a daily scan is scheduled after init.

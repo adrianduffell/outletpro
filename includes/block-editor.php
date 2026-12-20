@@ -9,7 +9,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * Helper to initialize block editor integrations.

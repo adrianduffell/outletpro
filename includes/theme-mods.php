@@ -9,7 +9,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * WordPress theme mod key used to store the block hook for the product catalog conditional block.
