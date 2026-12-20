@@ -174,7 +174,7 @@ jobs:
         key: ${{ steps.baseline-cache.outputs.cache-primary-key }}
 
     - name: Make a trivial PHP change
-      run: sed -i 's/\$price < 1/$price + 0 < 1/' includes/query-vars.php
+      run: sed -i "/woocommerce_product_options_inventory_product_data/s/ );/, 10 );/" includes/admin-product-options.php
 
     - name: List tests with the existing configuration
       id: discovery
