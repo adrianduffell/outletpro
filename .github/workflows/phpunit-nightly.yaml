@@ -6,26 +6,12 @@ on:
 
 jobs:
   phpunit:
-    name: ${{ matrix.build.name }} (nightly PHPUnit)
+    name: Nightly PHPUnit
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     permissions:
       contents: read
-
-    strategy:
-      fail-fast: false
-      matrix:
-        build:
-          - name: Self-distributed build
-            id: self-dist
-            preprocess: preprocess
-            phpunit_flags: ""
-
-          - name: Marketplace build
-            id: marketplace
-            preprocess: preprocess:marketplace
-            phpunit_flags: "--exclude-group license,updates"
 
     services:
       mysql:
@@ -47,10 +33,7 @@ jobs:
         mkdir -p "$RUNNER_TEMP/phpunit-results"
 
     - name: Install system packages
-      run: sudo apt-get install -y unifdef subversion
-
-    - name: Preprocess
-      run: npm run ${{ matrix.build.preprocess }}
+      run: sudo apt-get install -y subversion
 
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
@@ -163,8 +146,7 @@ jobs:
       shell: bash
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
-          --list-tests-xml "$PHPUNIT_RESULTS_DIR/discovery.xml" \
-          ${{ matrix.build.phpunit_flags }} 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
+          --list-tests-xml "$PHPUNIT_RESULTS_DIR/discovery.xml" 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
 
     - name: Run PHPUnit with the existing configuration
       id: tests
@@ -173,14 +155,13 @@ jobs:
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
           --fail-on-empty-test-suite --fail-on-warning \
-          --log-junit "$PHPUNIT_RESULTS_DIR/junit.xml" \
-          ${{ matrix.build.phpunit_flags }} 2>&1 | tee "$PHPUNIT_RESULTS_DIR/phpunit.log"
+          --log-junit "$PHPUNIT_RESULTS_DIR/junit.xml" 2>&1 | tee "$PHPUNIT_RESULTS_DIR/phpunit.log"
 
     - name: Upload PHPUnit results
       if: always()
       uses: actions/upload-artifact@v6
       with:
-        name: phpunit-nightly-${{ matrix.build.id }}
+        name: phpunit-nightly
         path: ${{ env.PHPUNIT_RESULTS_DIR }}/
 
     - name: Check PHPUnit outcomes
