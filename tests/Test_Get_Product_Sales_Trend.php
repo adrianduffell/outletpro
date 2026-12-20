@@ -9,6 +9,8 @@
 
 use Automattic\WooCommerce\Admin\API\Reports\Orders\Stats\DataStore as OrderStats;
 use Automattic\WooCommerce\Admin\API\Reports\Products\DataStore as ProductStats;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use function OutletPro\get_product_sales_trend;
 
 class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
@@ -18,6 +20,7 @@ class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
 	 * @dataProvider sales_periods
 	 * @param array<array<int, int|string>> $sales Orders to create.
 	 */
+	#[DataProvider( 'sales_periods' )]
 	public function test_compares_units_sold( array $sales, int $days, string $timezone, int $expected ): void { // phpcs:ignore Generic.Metrics.NestingLevel.MaxExceeded -- Create independent orders for each dataset.
 		// Arrange.
 		update_option( 'timezone_string', $timezone );
@@ -118,6 +121,10 @@ class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
 	 *           ["2026-03-15 07:00:00", "2026-02-28 05:30:00", -1]
 	 *           ["2026-03-15 07:00:00", "2026-02-28 06:30:00", 1]
 	 */
+	#[TestWith( array( '2026-11-08 07:00:00', '2026-10-24 07:30:00', -1 ) )]
+	#[TestWith( array( '2026-11-08 07:00:00', '2026-10-24 08:30:00', 1 ) )]
+	#[TestWith( array( '2026-03-15 07:00:00', '2026-02-28 05:30:00', -1 ) )]
+	#[TestWith( array( '2026-03-15 07:00:00', '2026-02-28 06:30:00', 1 ) )]
 	public function test_uses_elapsed_periods_across_daylight_saving_changes( string $now_date, string $sale_date, int $expected ): void {
 		// Arrange.
 		update_option( 'timezone_string', 'America/New_York' );
@@ -195,6 +202,7 @@ class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
 	/**
 	 * @dataProvider refunded_sales
 	 */
+	#[DataProvider( 'refunded_sales' )]
 	public function test_preserves_the_original_sales_signal_after_a_refund( int $days_ago, int $refunded_quantity, int $expected ): void {
 		// Arrange.
 		update_option( 'woocommerce_calc_taxes', 'no' );
@@ -249,6 +257,7 @@ class Test_Get_Product_Sales_Trend extends WP_UnitTestCase {
 	/**
 	 * @dataProvider invalid_arguments
 	 */
+	#[DataProvider( 'invalid_arguments' )]
 	public function test_rejects_invalid_arguments( int $product_id, int $days ): void {
 		// Arrange.
 		// Arguments are provided by the data provider.

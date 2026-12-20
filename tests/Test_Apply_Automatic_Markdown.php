@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\apply_automatic_markdown;
 use const OutletPro\OUTLET_AUTO_MARKDOWN_OPTION;
 use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
@@ -33,6 +34,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 	/**
 	 * @dataProvider formatted_regular_prices
 	 */
+	#[DataProvider( 'formatted_regular_prices' )]
 	public function test_formats_regular_prices_using_the_store_precision( string $regular_price, int $decimals, string $expected ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
@@ -318,6 +320,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 	/**
 	 * @dataProvider outlet_ages
 	 */
+	#[DataProvider( 'outlet_ages' )]
 	public function test_applies_the_markdown_for_the_outlet_age( int $age, string $expected ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ), array( 15, 50 ), array( 45, 70 ) ) );

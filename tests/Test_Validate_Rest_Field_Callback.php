@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\init_taxonomies;
 use function OutletPro\validate_rest_field_callback;
 
@@ -16,6 +17,7 @@ class Test_Validate_Rest_Field_Callback extends WP_UnitTestCase {
 	 * @dataProvider field_values
 	 * @param array<mixed> $value Field value.
 	 */
+	#[DataProvider( 'field_values' )]
 	public function test_validates_optional_is_outlet_as_boolean( array $value, bool $expected ): void {
 		// Arrange / Act.
 		$valid = validate_rest_field_callback( $value );

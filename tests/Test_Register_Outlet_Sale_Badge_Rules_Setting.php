@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\deinit_settings;
 use function OutletPro\register_outlet_sale_badge_rules_setting;
 use const OutletPro\OUTLET_SALE_BADGE_RULES_OPTION;
@@ -66,6 +67,7 @@ class Test_Register_Outlet_Sale_Badge_Rules_Setting extends WP_UnitTestCase {
 	/**
 	 * @dataProvider malformed_rules
 	 */
+	#[DataProvider( 'malformed_rules' )]
 	public function test_rejects_malformed_rules_through_rest( string $rule ): void {
 		// Arrange.
 		register_outlet_sale_badge_rules_setting();

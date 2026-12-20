@@ -8,12 +8,14 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\deinit_license_settings;
 use function OutletPro\sync_activation;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_KEY_OPTION;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 
+#[Group( 'license' )]
 class Test_Sync_Activation extends WP_UnitTestCase {
 
 	public function test_does_nothing_when_license_key_and_activation_are_absent(): void {

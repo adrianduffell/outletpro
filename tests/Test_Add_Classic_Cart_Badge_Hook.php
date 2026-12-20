@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\deinit_cart;
 use function OutletPro\deinit_taxonomies;
@@ -129,6 +130,7 @@ class Test_Add_Classic_Cart_Badge_Hook extends WP_UnitTestCase {
 	 *
 	 * @dataProvider empty_badge_label_provider
 	 */
+	#[DataProvider( 'empty_badge_label_provider' )]
 	public function test_prepends_empty_badge_when_label_is_empty_or_missing( ?string $label ): void {
 		// Arrange.
 		init_taxonomies();

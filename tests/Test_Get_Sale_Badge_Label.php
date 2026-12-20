@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\batch_discount_tiers;
 use function OutletPro\batch_price_tiers;
@@ -24,6 +25,7 @@ class Test_Get_Sale_Badge_Label extends WP_UnitTestCase {
 	 * @dataProvider rules
 	 * @param string[] $rules Ordered badge rules.
 	 */
+	#[DataProvider( 'rules' )]
 	public function test_returns_the_first_applicable_rule( array $rules, ?string $expected, string $price = '24' ): void {
 		// Arrange.
 		init_taxonomies();
