@@ -6,7 +6,7 @@ on:
 
 jobs:
   phpunit:
-    name: Nightly PHPUnit
+    name: PHPUnit
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -27,7 +27,7 @@ jobs:
 
     - name: Configure test paths
       run: |
-        echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit-nightly" >> "$GITHUB_ENV"
+        echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit" >> "$GITHUB_ENV"
         echo "WP_TESTS_PHPUNIT_POLYFILLS_PATH=$RUNNER_TEMP/phpunit-polyfills" >> "$GITHUB_ENV"
         echo "PHPUNIT_RESULTS_DIR=$RUNNER_TEMP/phpunit-results" >> "$GITHUB_ENV"
         mkdir -p "$RUNNER_TEMP/phpunit-results"
@@ -43,7 +43,7 @@ jobs:
         coverage: xdebug
         tools: composer:v2
 
-    - name: Install nightly PHPUnit globally
+    - name: Install PHPUnit globally
       run: |
         mkdir -p "$COMPOSER_HOME"
         echo '{"minimum-stability": "dev", "prefer-stable": true}' > "$COMPOSER_HOME/composer.json"
