@@ -9,7 +9,7 @@
 
 namespace OutletPro;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || exit; // @codeCoverageIgnore
 
 /**
  * WordPress option key used to store the outlet message.
