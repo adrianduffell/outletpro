@@ -142,6 +142,9 @@ jobs:
         sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
         sed -i '/convert.*ToExceptions=/d' phpunit.xml.dist
 
+    - name: Ignore ABSPATH guard for coverage
+      run: sed -i '/^defined(/s|$| // @codeCoverageIgnore|' includes/admin-product-options.php
+
     - name: Configure baseline cache
       id: baseline-cache-key
       run: |
