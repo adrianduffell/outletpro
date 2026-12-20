@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\add_to_outlet;
 use function OutletPro\batch_price_tiers;
 use function OutletPro\deinit_taxonomies;
@@ -123,6 +124,7 @@ class Test_Sale_Flash_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider badge_markup
 	 */
+	#[DataProvider( 'badge_markup' )]
 	public function test_updates_only_safe_sale_badge_text( string $html, string $expected ): void {
 		// Arrange.
 		update_option( OUTLET_SALE_BADGE_RULES_OPTION, array( 'price', 'markdown' ) );

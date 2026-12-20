@@ -7,6 +7,7 @@
  * @copyright © 2026 Adrian Duffell
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\init_license;
 use const OutletPro\LICENSE_EXPIRY_TRANSIENT;
 use const OutletPro\LICENSE_NAME_TRANSIENT;
@@ -14,6 +15,7 @@ use const OutletPro\LICENSE_STATUS_TRANSIENT;
 use const OutletPro\PLUGIN_FILE;
 use const OutletPro\WELCOME_PAGE_SLUG;
 
+#[Group( 'license' )]
 class Test_Add_Plugin_Action_Links_Hook extends WP_UnitTestCase {
 
 	public function test_adds_setup_link_to_plugin_action_links(): void {

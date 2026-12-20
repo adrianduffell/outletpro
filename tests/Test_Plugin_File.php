@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use const OutletPro\PLUGIN_FILE;
 
 class Test_Plugin_File extends WP_UnitTestCase {
@@ -16,6 +17,7 @@ class Test_Plugin_File extends WP_UnitTestCase {
 	 *
 	 * @group updates
 	 */
+	#[Group( 'updates' )]
 	public function test_update_uri(): void {
 		// Arrange.
 		$plugin_data = get_plugin_data( PLUGIN_FILE );

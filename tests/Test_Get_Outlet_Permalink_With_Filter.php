@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\get_outlet_permalink_with_filter;
 use function OutletPro\init_taxonomies;
 use const OutletPro\OUTLET_PAGE_OPTION;
@@ -93,6 +94,7 @@ class Test_Get_Outlet_Permalink_With_Filter extends WP_UnitTestCase {
 	/**
 	 * @dataProvider invalid_facet_slugs
 	 */
+	#[DataProvider( 'invalid_facet_slugs' )]
 	public function test_rejects_invalid_facet_slug( string $slug ): void {
 		// Arrange.
 		init_taxonomies();

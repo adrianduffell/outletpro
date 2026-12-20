@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\init_taxonomies;
 
 class Test_Validate_Rest_Field_Woocommerce_Hook extends WP_UnitTestCase {
@@ -14,6 +15,7 @@ class Test_Validate_Rest_Field_Woocommerce_Hook extends WP_UnitTestCase {
 	/**
 	 * @dataProvider product_controllers
 	 */
+	#[DataProvider( 'product_controllers' )]
 	public function test_rejects_invalid_is_outlet_before_product_is_saved( string $controller_class ): void {
 		// Arrange.
 		init_taxonomies();

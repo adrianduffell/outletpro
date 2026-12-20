@@ -7,6 +7,7 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use function OutletPro\get_markdown_ladder_step;
 use const OutletPro\OUTLET_MARKDOWN_LADDER_OPTION;
 
@@ -16,6 +17,7 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	/**
 	 * @dataProvider outlet_days
 	 */
+	#[DataProvider( 'outlet_days' )]
 	public function test_returns_the_latest_due_markdown( int $day, int $expected ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 45, 70 ), array( 1, 30 ), array( 15, 50 ) ) );
@@ -45,6 +47,7 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	/**
 	 * @dataProvider invalid_outlet_days
 	 */
+	#[DataProvider( 'invalid_outlet_days' )]
 	public function test_rejects_an_invalid_day( int $day ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
@@ -80,6 +83,7 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	 * @dataProvider ladders_without_a_due_step
 	 * @param array<array{int, int}> $ladder Configured ladder.
 	 */
+	#[DataProvider( 'ladders_without_a_due_step' )]
 	public function test_returns_null_without_a_due_step( array $ladder ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, $ladder );
@@ -116,6 +120,7 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	 * @param mixed $step Configured ladder step.
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint
 	 */
+	#[DataProvider( 'malformed_ladder_steps' )]
 	public function test_rejects_a_malformed_step( $step ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( $step ) );
@@ -146,6 +151,7 @@ class Test_Get_Markdown_Ladder_Step extends WP_UnitTestCase {
 	 * @dataProvider invalid_ladder_percentages
 	 * @param array<array<mixed>> $ladder Configured ladder.
 	 */
+	#[DataProvider( 'invalid_ladder_percentages' )]
 	public function test_rejects_an_invalid_percentage( array $ladder ): void {
 		// Arrange.
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, $ladder );

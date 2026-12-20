@@ -8,12 +8,14 @@
  * @license GNU General Public License v2.0 or later
  */
 
+use PHPUnit\Framework\Attributes\Group;
 use function OutletPro\get_license_name;
 use const OutletPro\LICENSE_ACTIVATION_OPTION;
 use const OutletPro\LICENSE_HTTP_CACHE_GROUP;
 use const OutletPro\LICENSE_NAME_TRANSIENT;
 use const OutletPro\LICENSE_STATUS_TRANSIENT;
 
+#[Group( 'license' )]
 class Test_Get_License_Name extends WP_UnitTestCase {
 
 	public function test_throws_when_site_not_activated(): void {
