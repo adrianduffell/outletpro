@@ -1,4 +1,5 @@
 <?xml version="1.0"?>
+<!-- Includes directives for both modern and legacy versions of PHPUnit. -->
 <phpunit
 	bootstrap="tests/bootstrap.php"
 	backupGlobals="false"
