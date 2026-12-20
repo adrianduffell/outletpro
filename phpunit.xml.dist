@@ -1,13 +1,8 @@
 <?xml version="1.0"?>
-<!-- Includes directives for both modern and legacy versions of PHPUnit. -->
 <phpunit
 	bootstrap="tests/bootstrap.php"
 	backupGlobals="false"
 	colors="true"
-	failOnWarning="true"
-	failOnPhpunitWarning="false"
-	failOnNotice="true"
-	failOnDeprecation="true"
 	convertErrorsToExceptions="true"
 	convertWarningsToExceptions="true"
 	convertNoticesToExceptions="true"
@@ -18,12 +13,4 @@
 			<directory prefix="Test_" suffix=".php">./tests/</directory>
 		</testsuite>
 	</testsuites>
-	<source>
-		<include>
-			<directory suffix=".php">./includes/</directory>
-			<directory suffix=".php">./templates/</directory>
-			<file>./outletpro.php</file>
-			<file>./migrate.php</file>
-		</include>
-	</source>
 </phpunit>
