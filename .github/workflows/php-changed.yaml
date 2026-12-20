@@ -30,7 +30,8 @@ jobs:
         echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit" >> "$GITHUB_ENV"
         echo "WP_TESTS_PHPUNIT_POLYFILLS_PATH=$RUNNER_TEMP/phpunit-polyfills" >> "$GITHUB_ENV"
         echo "PHPUNIT_RESULTS_DIR=$RUNNER_TEMP/phpunit-results" >> "$GITHUB_ENV"
-        mkdir -p "$RUNNER_TEMP/phpunit-results"
+        echo "PHPUNIT_CACHE_DIR=$RUNNER_TEMP/phpunit-cache" >> "$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/phpunit-results" "$RUNNER_TEMP/phpunit-cache"
 
     - name: Install system packages
       run: sudo apt-get install -y subversion
@@ -139,6 +140,20 @@ jobs:
           printf '%s\t%s\n' "$file" "$target"
         done | tee "$PHPUNIT_RESULTS_DIR/renamed-test-files.tsv"
         sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
+        "$COMPOSER_HOME/vendor/bin/phpunit" --migrate-configuration --configuration phpunit.xml.dist
+
+    - name: Record baseline
+      id: baseline
+      shell: bash
+      run: |
+        "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
+          --cache-directory "$PHPUNIT_CACHE_DIR" --record-test-impact-data \
+          --fail-on-empty-test-suite --fail-on-warning \
+          2>&1 | tee "$PHPUNIT_RESULTS_DIR/baseline.log"
+        test -s "$PHPUNIT_CACHE_DIR/test-impact-data"
+
+    - name: Make a trivial PHP change
+      run: sed -i 's/100 - \$markdown;/100 - $markdown + 0;/' includes/vanilla.php
 
     - name: List tests with the existing configuration
       id: discovery
@@ -146,7 +161,8 @@ jobs:
       shell: bash
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
-          --list-tests 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
+          --cache-directory "$PHPUNIT_CACHE_DIR" --explain-impacted \
+          2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
 
     - name: Run PHPUnit with the existing configuration
       id: tests
@@ -154,11 +170,13 @@ jobs:
       shell: bash
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
+          --cache-directory "$PHPUNIT_CACHE_DIR" --only-impacted \
           --fail-on-empty-test-suite --fail-on-warning \
           --log-junit "$PHPUNIT_RESULTS_DIR/junit.xml" 2>&1 | tee "$PHPUNIT_RESULTS_DIR/phpunit.log"
 
     - name: Check PHPUnit outcomes
       if: always()
       run: |
+        test '${{ steps.baseline.outcome }}' = success
         test '${{ steps.discovery.outcome }}' = success
         test '${{ steps.tests.outcome }}' = success
