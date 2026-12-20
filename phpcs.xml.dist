@@ -77,9 +77,9 @@
 	<!-- Disallow nesting in tests -->
 	<rule ref="Generic.Metrics.NestingLevel">
 		<include-pattern>tests/</include-pattern>
-		<exclude-pattern>tests/test-seed-outlet-status-taxonomy.php</exclude-pattern>
-		<exclude-pattern>tests/test-set-outlet.php</exclude-pattern>
-		<exclude-pattern>tests/test-add-to-outlet.php</exclude-pattern>
+		<exclude-pattern>tests/Test_Seed_Outlet_Status_Taxonomy.php</exclude-pattern>
+		<exclude-pattern>tests/Test_Set_Outlet.php</exclude-pattern>
+		<exclude-pattern>tests/Test_Add_To_Outlet.php</exclude-pattern>
 		<properties>
 			<property name="absoluteNestingLevel" value="0" />
 		</properties>
