@@ -156,7 +156,7 @@ jobs:
       uses: actions/cache/restore@v5
       with:
         path: ${{ env.PHPUNIT_CACHE_DIR }}
-        key: phpunit-baseline-${{ runner.os }}-${{ steps.baseline-cache-key.outputs.php }}-${{ steps.baseline-cache-key.outputs.phpunit }}-${{ vars.WORDPRESS_MAX }}-${{ vars.WOOCOMMERCE_MIN }}-${{ hashFiles('composer.lock', 'phpunit.xml.dist', 'tests/bootstrap.php', 'vendor/class-wc-helper-product.php') }}
+        key: phpunit-baseline-v2-${{ runner.os }}-${{ steps.baseline-cache-key.outputs.php }}-${{ steps.baseline-cache-key.outputs.phpunit }}-${{ vars.WORDPRESS_MAX }}-${{ vars.WOOCOMMERCE_MIN }}-${{ hashFiles('composer.lock', 'phpunit.xml.dist', 'tests/bootstrap.php', 'vendor/class-wc-helper-product.php') }}
 
     - name: Record baseline
       id: baseline
