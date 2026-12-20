@@ -13,12 +13,12 @@
 			<directory prefix="test-" suffix=".php">./tests/</directory>
 		</testsuite>
 	</testsuites>
-	<coverage>
+	<source>
 		<include>
 			<directory suffix=".php">./includes/</directory>
 			<directory suffix=".php">./templates/</directory>
 			<file>./outletpro.php</file>
 			<file>./migrate.php</file>
 		</include>
-	</coverage>
+	</source>
 </phpunit>

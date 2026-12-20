@@ -140,7 +140,7 @@ jobs:
           printf '%s\t%s\n' "$file" "$target"
         done | tee "$PHPUNIT_RESULTS_DIR/renamed-test-files.tsv"
         sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
-        "$COMPOSER_HOME/vendor/bin/phpunit" --migrate-configuration --configuration phpunit.xml.dist
+        sed -i '/convert.*ToExceptions=/d' phpunit.xml.dist
 
     - name: Configure baseline cache
       id: baseline-cache-key
