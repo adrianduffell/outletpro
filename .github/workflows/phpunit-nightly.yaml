@@ -146,7 +146,7 @@ jobs:
       shell: bash
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
-          --list-tests-xml "$PHPUNIT_RESULTS_DIR/discovery.xml" 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
+          --list-tests 2>&1 | tee "$PHPUNIT_RESULTS_DIR/discovery.log"
 
     - name: Run PHPUnit with the existing configuration
       id: tests
