@@ -29,13 +29,14 @@ class Test_Add_Product_Checkbox_Hook extends WP_UnitTestCase {
 		update_option( OUTLET_PAGE_OPTION, $page_id );
 		$product         = WC_Helper_Product::create_simple_product();
 		$GLOBALS['post'] = get_post( $product->get_id() );
-		$page_url        = preg_quote( esc_attr( admin_url( 'post.php?post=' . $page_id . '&action=edit' ) ), '/' );
-
-		// Expect.
-		$this->expectOutputRegex( '/<a href="' . $page_url . '" class="outletpro-button-link">Edit page<\/a>/' );
 
 		// Act.
 		do_action( 'woocommerce_product_options_inventory_product_data' );
+
+		// Assert.
+		$expected_html = '<a href="' . esc_url( get_edit_post_link( $page_id ) ) . '" class="outletpro-button-link">Edit page</a>';
+		$actual_html   = preg_replace( '/.*(<a .*<\/a>).*/s', '$1', $this->getActualOutputForAssertion() );
+		$this->assertEqualHTML( $expected_html, $actual_html );
 	}
 
 	public function test_edit_page_link_shown_for_published_page(): void {
@@ -53,13 +54,14 @@ class Test_Add_Product_Checkbox_Hook extends WP_UnitTestCase {
 		update_option( OUTLET_PAGE_OPTION, $page_id );
 		$product         = WC_Helper_Product::create_simple_product();
 		$GLOBALS['post'] = get_post( $product->get_id() );
-		$page_url        = preg_quote( esc_attr( admin_url( 'post.php?post=' . $page_id . '&action=edit' ) ), '/' );
-
-		// Expect.
-		$this->expectOutputRegex( '/<a href="' . $page_url . '" class="outletpro-button-link">Edit page<\/a>/' );
 
 		// Act.
 		do_action( 'woocommerce_product_options_inventory_product_data' );
+
+		// Assert.
+		$expected_html = '<a href="' . esc_url( get_edit_post_link( $page_id ) ) . '" class="outletpro-button-link">Edit page</a>';
+		$actual_html   = preg_replace( '/.*(<a .*<\/a>).*/s', '$1', $this->getActualOutputForAssertion() );
+		$this->assertEqualHTML( $expected_html, $actual_html );
 	}
 
 	public function test_checkbox_help_shown_without_link_when_no_outlet_page_configured(): void {
