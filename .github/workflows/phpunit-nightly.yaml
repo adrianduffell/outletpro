@@ -1,4 +1,4 @@
-name: PHPUnit Nightly
+name: PHP Changed
 
 on:
   pull_request:
