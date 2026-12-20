@@ -142,8 +142,22 @@ jobs:
         sed -i 's/prefix="test-"/prefix="Test_"/' phpunit.xml.dist
         "$COMPOSER_HOME/vendor/bin/phpunit" --migrate-configuration --configuration phpunit.xml.dist
 
+    - name: Configure baseline cache
+      id: baseline-cache-key
+      run: |
+        echo "php=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
+        echo "phpunit=$(sha256sum "$COMPOSER_HOME/composer.lock" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore baseline cache
+      id: baseline-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ env.PHPUNIT_CACHE_DIR }}
+        key: phpunit-baseline-${{ runner.os }}-${{ steps.baseline-cache-key.outputs.php }}-${{ steps.baseline-cache-key.outputs.phpunit }}-${{ vars.WORDPRESS_MAX }}-${{ vars.WOOCOMMERCE_MIN }}-${{ hashFiles('composer.lock', 'phpunit.xml.dist', 'tests/bootstrap.php', 'vendor/class-wc-helper-product.php') }}
+
     - name: Record baseline
       id: baseline
+      if: steps.baseline-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit.xml.dist \
@@ -151,6 +165,13 @@ jobs:
           --fail-on-empty-test-suite --fail-on-warning \
           2>&1 | tee "$PHPUNIT_RESULTS_DIR/baseline.log"
         test -s "$PHPUNIT_CACHE_DIR/test-impact-data"
+
+    - name: Save baseline cache
+      if: steps.baseline-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ env.PHPUNIT_CACHE_DIR }}
+        key: ${{ steps.baseline-cache.outputs.cache-primary-key }}
 
     - name: Make a trivial PHP change
       run: sed -i 's/100 - \$markdown;/100 - $markdown + 0;/' includes/vanilla.php
@@ -177,6 +198,10 @@ jobs:
     - name: Check PHPUnit outcomes
       if: always()
       run: |
-        test '${{ steps.baseline.outcome }}' = success
+        if [ '${{ steps.baseline-cache.outputs.cache-hit }}' = 'true' ]; then
+          test '${{ steps.baseline.outcome }}' = skipped
+        else
+          test '${{ steps.baseline.outcome }}' = success
+        fi
         test '${{ steps.discovery.outcome }}' = success
         test '${{ steps.tests.outcome }}' = success
