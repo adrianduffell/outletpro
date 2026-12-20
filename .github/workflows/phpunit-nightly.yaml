@@ -157,13 +157,6 @@ jobs:
           --fail-on-empty-test-suite --fail-on-warning \
           --log-junit "$PHPUNIT_RESULTS_DIR/junit.xml" 2>&1 | tee "$PHPUNIT_RESULTS_DIR/phpunit.log"
 
-    - name: Upload PHPUnit results
-      if: always()
-      uses: actions/upload-artifact@v6
-      with:
-        name: phpunit-nightly
-        path: ${{ env.PHPUNIT_RESULTS_DIR }}/
-
     - name: Check PHPUnit outcomes
       if: always()
       run: |
