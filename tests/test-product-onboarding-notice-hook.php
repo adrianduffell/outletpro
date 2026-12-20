@@ -48,12 +48,13 @@ class Test_Product_Onboarding_Notice_Hook extends WP_UnitTestCase {
 		delete_option( OUTLET_PAGE_OPTION );
 		create_outlet_page();
 
-		// Expect.
-		$expected_url = esc_attr( get_edit_post_link( get_option( OUTLET_PAGE_OPTION ), 'raw' ) );
-		$this->expectOutputRegex( '/Get started by editing the outlet page\. <a class="outletpro-button-link" href="' . preg_quote( $expected_url, '/' ) . '">Edit outlet page<\/a>/' );
-
 		// Act.
 		do_action( 'admin_notices' );
+
+		// Assert.
+		$expected_html = 'Get started by editing the outlet page. <a class="outletpro-button-link" href="' . esc_url( get_edit_post_link( get_option( OUTLET_PAGE_OPTION ) ) ) . '">Edit outlet page</a>';
+		$actual_html   = preg_replace( '/.*<\/strong> (.*<\/a>).*/s', '$1', $this->getActualOutputForAssertion() );
+		$this->assertEqualHTML( $expected_html, $actual_html );
 	}
 
 	public function test_does_not_render_when_screen_is_not_product_list(): void {
@@ -194,12 +195,13 @@ class Test_Product_Onboarding_Notice_Hook extends WP_UnitTestCase {
 		delete_option( OUTLET_PAGE_OPTION );
 		create_outlet_page();
 
-		// Expect.
-		$expected_url = esc_attr( get_edit_post_link( get_option( OUTLET_PAGE_OPTION ), 'raw' ) );
-		$this->expectOutputRegex( '/<strong>There are no outlet products\.<\/strong> Get started by editing the outlet page\. <a class="outletpro-button-link" href="' . preg_quote( $expected_url, '/' ) . '">Edit outlet page<\/a>/' );
-
 		// Act.
 		do_action( 'admin_notices' );
+
+		// Assert.
+		$expected_html = '<strong>There are no outlet products.</strong> Get started by editing the outlet page. <a class="outletpro-button-link" href="' . esc_url( get_edit_post_link( get_option( OUTLET_PAGE_OPTION ) ) ) . '">Edit outlet page</a>';
+		$actual_html   = preg_replace( '/.*(<strong>.*<\/a>).*/s', '$1', $this->getActualOutputForAssertion() );
+		$this->assertEqualHTML( $expected_html, $actual_html );
 	}
 
 	public function test_empty_state_notice_omits_edit_link_when_outlet_page_is_not_registered(): void {
