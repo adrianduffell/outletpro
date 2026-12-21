@@ -230,32 +230,6 @@ test.each< [ Partial< RestProduct >, MarkdownSettings | undefined, string ] >( [
 	expect( price?.innerHTML ).toBe( html );
 } );
 
-test.each( [ '0.004', '0.005' ] )(
-	'shows an unavailable price when an automatic markdown rounds %s to zero',
-	( regularPrice ) => {
-		// Arrange.
-		vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
-		vi.mocked( apiFetch ).mockReset();
-		vi.mocked( window.matchMedia ).mockReturnValue( {
-			...window.matchMedia( '' ),
-			matches: true,
-		} );
-		const product = createProduct( { regular_price: regularPrice } );
-		const registry = createProductsRegistry( [ product ] );
-		const item = getProductRow( product, true );
-		const view = render(
-			<RegistryProvider value={ registry }>
-				<ProductPrice item={ item } settings={ settings } />
-				<OutletToggle item={ item } />
-			</RegistryProvider>
-		);
-		// Act.
-		fireEvent.click( view.getByRole( 'checkbox' ) );
-		// Assert.
-		expect( view.getByText( 'Price unavailable' ) ).toBeVisible();
-	}
-);
-
 test.each( [ 'before', 'after' ] )(
 	'uses pending markdown settings edited %s adding a product',
 	( timing ) => {

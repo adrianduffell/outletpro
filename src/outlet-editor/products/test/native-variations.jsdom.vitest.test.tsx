@@ -184,6 +184,9 @@ test.each( [
 	// Assert.
 	expect( await view.findByText( 'Price unavailable' ) ).toBeVisible();
 	expect( view.queryByText( 'Loading price…' ) ).not.toBeInTheDocument();
-	expect( view.container.firstChild ).toHaveAttribute( 'aria-busy', 'false' );
+	const liveRegion = view
+		.getByText( 'Price unavailable' )
+		.closest( '[aria-live="polite"]' );
+	expect( liveRegion ).toHaveAttribute( 'aria-busy', 'false' );
 	view.unmount();
 } );
