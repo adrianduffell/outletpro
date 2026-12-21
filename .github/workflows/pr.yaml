@@ -261,6 +261,15 @@ jobs:
       if: matrix.build.id == 'self-dist'
       run: git checkout HEAD -- outletpro.php src/index.ts
 
+    - name: Backport WordPress PHPUnit compatibility fix
+      if: matrix.build.id == 'self-dist'
+      run: |
+        # Backport WordPress r65465 until WORDPRESS_MIN reaches 7.2.
+        curl --fail --location --silent --show-error \
+          https://github.com/WordPress/wordpress-develop/commit/7a52e6e4105e8e6e95cc7dab6d1b5ceebe00c7c3.patch \
+          --output "$RUNNER_TEMP/wordpress-phpunit.patch"
+        patch --batch --forward --strip=3 --directory=/tmp/wordpress-tests-lib < "$RUNNER_TEMP/wordpress-phpunit.patch"
+
     - name: Install PHPUnit globally
       if: matrix.build.id == 'self-dist'
       env:
