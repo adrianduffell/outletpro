@@ -8,7 +8,7 @@ on:
 
 jobs:
   wordpress-tests:
-    name: test:wp • php ${{ matrix.php }} • wp ${{ matrix.wordpress }} • woo ${{ matrix.woocommerce }}
+    name: test:wp • ${{ matrix.build.id }} • php ${{ matrix.platform.php }} • wp ${{ matrix.platform.wordpress }} • woo ${{ matrix.platform.woocommerce }}
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -22,7 +22,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        build:
+          - id: self-dist
+            preprocess: preprocess
+            phpunit_flags: ""
+          - id: marketplace
+            preprocess: preprocess:marketplace
+            phpunit_flags: "--exclude-group license,updates"
+        platform:
           - php: ${{ vars.PHP_MIN }}
             wordpress: ${{ vars.WORDPRESS_MIN }}
             woocommerce: ${{ vars.WOOCOMMERCE_MIN }}
@@ -48,12 +55,12 @@ jobs:
       run: sudo apt-get install -y unifdef subversion
 
     - name: Preprocess
-      run: npm run preprocess
+      run: npm run ${{ matrix.build.preprocess }}
 
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: ${{ matrix.php }}
+        php-version: ${{ matrix.platform.php }}
         extensions: mysqli
         coverage: none
         tools: composer:v2
@@ -77,7 +84,7 @@ jobs:
       run: npm run build
 
     - name: Install WordPress test suite
-      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wordpress }}
+      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.platform.wordpress }}
 
     - name: Install WP-CLI
       run: |
@@ -103,7 +110,7 @@ jobs:
     - name: Install WordPress using WP-CLI
       run: |
         wp core download \
-          --version=${{ matrix.wordpress }} \
+          --version=${{ matrix.platform.wordpress }} \
           --path=/tmp/wordpress \
           --force
         wp core install \
@@ -119,7 +126,7 @@ jobs:
       run: wp core version --path=/tmp/wordpress
 
     - name: Install WooCommerce
-      run: wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/wordpress
+      run: wp plugin install woocommerce --version=${{ matrix.platform.woocommerce }} --activate --path=/tmp/wordpress
 
     - name: Run Woo setup tasks
       run: wp cron event run --due-now --path=/tmp/wordpress
@@ -131,11 +138,11 @@ jobs:
       run: composer check-platform-reqs
 
     - name: Run PHPUnit
-      run: composer run test -- --log-junit "$RUNNER_TEMP/phpunit-results.xml"
+      run: composer run test -- ${{ matrix.build.phpunit_flags }} --log-junit "$RUNNER_TEMP/phpunit-results.xml"
 
     - name: Upload PHPUnit results
       if: always()
       uses: actions/upload-artifact@v6
       with:
-        name: phpunit-self-dist-php-${{ matrix.php }}-wordpress-${{ matrix.wordpress }}-woocommerce-${{ matrix.woocommerce }}
+        name: phpunit-${{ matrix.build.id }}-php-${{ matrix.platform.php }}-wordpress-${{ matrix.platform.wordpress }}-woocommerce-${{ matrix.platform.woocommerce }}
         path: ${{ runner.temp }}/phpunit-results.xml
