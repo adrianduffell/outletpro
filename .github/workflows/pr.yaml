@@ -262,7 +262,7 @@ jobs:
       run: git checkout HEAD -- outletpro.php src/index.ts
 
     - name: Backport WordPress PHPUnit compatibility fix
-      if: matrix.build.id == 'self-dist'
+      if: matrix.build.id == 'self-dist' && (vars.WORDPRESS_MIN == '7.1' || startsWith(vars.WORDPRESS_MIN, '7.1.'))
       run: |
         # Backport WordPress r65465 until WORDPRESS_MIN reaches 7.2.
         curl --fail --location --silent --show-error \
