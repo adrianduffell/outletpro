@@ -1,0 +1,62 @@
+name: Prime wp-tests cache
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wp-tests:
+    name: Prime wp-tests cache (WordPress ${{ matrix.wordpress }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress:
+          - ${{ vars.WORDPRESS_MIN }}
+          - ${{ vars.WORDPRESS_MAX }}
+
+    env:
+      WORDPRESS_VERSION: ${{ matrix.wordpress }}
+
+    steps:
+    - name: Check cache
+      id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          /tmp/wordpress
+          /tmp/wordpress-tests-lib
+        key: wp-tests-${{ matrix.wordpress }}
+        lookup-only: true
+
+    - uses: actions/checkout@v5
+      if: steps.cache.outputs.cache-hit != 'true'
+
+    - name: Install system packages
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: sudo apt-get install -y subversion
+
+    - name: Install WordPress test suite
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 "$WORDPRESS_VERSION" true
+        test -s /tmp/wordpress/wp-load.php
+        test -s /tmp/wordpress-tests-lib/includes/bootstrap.php
+        test -s /tmp/wordpress-tests-lib/includes/functions.php
+        test -s /tmp/wordpress-tests-lib/wp-tests-config.php
+        test -d /tmp/wordpress-tests-lib/data
+
+    - name: Persist cache
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          /tmp/wordpress
+          /tmp/wordpress-tests-lib
+        key: wp-tests-${{ matrix.wordpress }}
