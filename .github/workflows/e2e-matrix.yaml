@@ -1,15 +1,27 @@
 name: E2E Matrix
 
 on:
-  workflow_run:
-    workflows: [ Nightly ZIP ]
-    types: [ completed ]
-    branches: [ main ]
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to test. Defaults to the caller's ref.
+        type: string
+        required: false
+      artifact-pattern:
+        description: Pattern matching the plugin ZIP artifact.
+        type: string
+        required: true
+      artifact-run-id:
+        description: Workflow run that uploaded the plugin ZIP.
+        type: number
+        required: true
+    secrets:
+      TEST_LICENSE_KEY:
+        required: false
 
 jobs:
   e2e:
     name: E2E (${{ matrix.id }})
-    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -55,7 +67,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
       with:
-        ref: ${{ github.event.workflow_run.head_sha }}
+        ref: ${{ inputs.ref }}
 
     - name: Set up Node.js
       uses: actions/setup-node@v5
@@ -66,20 +78,20 @@ jobs:
     - name: Install npm dependencies
       run: npm ci
 
-    - name: Download nightly ZIP
+    - name: Download plugin ZIP
       uses: actions/download-artifact@v8
       with:
-        pattern: outletpro-nightly-*.zip
-        path: ${{ runner.temp }}/nightly-plugin
+        pattern: ${{ inputs.artifact-pattern }}
+        path: ${{ runner.temp }}/plugin
         merge-multiple: true
         skip-decompress: false
-        run-id: ${{ github.event.workflow_run.id }}
+        run-id: ${{ inputs.artifact-run-id }}
         github-token: ${{ github.token }}
 
-    - name: Check nightly plugin
+    - name: Check plugin
       run: |
-        test -f "$RUNNER_TEMP/nightly-plugin/outletpro/outletpro.php"
-        test -f "$RUNNER_TEMP/nightly-plugin/outletpro/build/index.js"
+        test -f "$RUNNER_TEMP/plugin/outletpro/outletpro.php"
+        test -f "$RUNNER_TEMP/plugin/outletpro/build/index.js"
 
     - name: Install Playwright browsers
       run: npx playwright install chromium --with-deps
@@ -93,7 +105,7 @@ jobs:
             "https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.woocommerce }}.zip"
           ],
           "mappings": {
-            "wp-content/plugins/outletpro": "$RUNNER_TEMP/nightly-plugin/outletpro"
+            "wp-content/plugins/outletpro": "$RUNNER_TEMP/plugin/outletpro"
           }
         }
         EOF

@@ -1,15 +1,16 @@
 name: WordPress tests matrix
 
 on:
-  workflow_run:
-    workflows: [ Nightly ZIP ]
-    types: [ completed ]
-    branches: [ main ]
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to test. Defaults to the caller's ref.
+        type: string
+        required: false
 
 jobs:
   wordpress-tests:
     name: test:wp • ${{ matrix.build.id }} • php ${{ matrix.platform.php }} • wp ${{ matrix.platform.wordpress }} • woo ${{ matrix.platform.woocommerce }}
-    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -49,7 +50,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
       with:
-        ref: ${{ github.event.workflow_run.head_sha }}
+        ref: ${{ inputs.ref }}
 
     - name: Install system packages
       run: sudo apt-get install -y unifdef subversion
