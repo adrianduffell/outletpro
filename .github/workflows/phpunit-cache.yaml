@@ -120,6 +120,7 @@ jobs:
       run: wp theme install purple storefront --path=/tmp/wordpress
 
     - name: Backport WordPress PHPUnit compatibility fix
+      if: vars.WORDPRESS_MIN == '7.1' || startsWith(vars.WORDPRESS_MIN, '7.1.')
       run: |
         # Backport WordPress r65465 until WORDPRESS_MIN reaches 7.2.
         curl --fail --location --silent --show-error \
