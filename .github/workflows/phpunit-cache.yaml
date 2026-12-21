@@ -76,7 +76,7 @@ jobs:
       run: npm run build
 
     - name: Install WordPress test suite
-      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ vars.WORDPRESS_MAX }}
+      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ vars.WORDPRESS_MIN }}
 
     - name: Install WP-CLI
       run: |
@@ -99,7 +99,7 @@ jobs:
 
     - name: Install WordPress
       run: |
-        wp core download --version=${{ vars.WORDPRESS_MAX }} --path=/tmp/wordpress --force
+        wp core download --version=${{ vars.WORDPRESS_MIN }} --path=/tmp/wordpress --force
         wp core install \
           --path=/tmp/wordpress \
           --url=http://local.wordpress.test \
@@ -118,6 +118,14 @@ jobs:
 
     - name: Install WooCommerce themes
       run: wp theme install purple storefront --path=/tmp/wordpress
+
+    - name: Backport WordPress PHPUnit compatibility fix
+      run: |
+        # Backport WordPress r65465 until WORDPRESS_MIN reaches 7.2.
+        curl --fail --location --silent --show-error \
+          https://github.com/WordPress/wordpress-develop/commit/7a52e6e4105e8e6e95cc7dab6d1b5ceebe00c7c3.patch \
+          --output "$RUNNER_TEMP/wordpress-phpunit.patch"
+        patch --batch --forward --strip=3 --directory=/tmp/wordpress-tests-lib < "$RUNNER_TEMP/wordpress-phpunit.patch"
 
     - name: Record baseline
       id: baseline
