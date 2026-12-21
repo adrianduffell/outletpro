@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   wp-tests:
-    name: Prime wp-tests cache (WordPress ${{ matrix.wordpress }})
+    name: Prime wp-tests cache (wp ${{ matrix.wordpress }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
