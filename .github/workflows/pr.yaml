@@ -44,7 +44,7 @@ jobs:
     - uses: actions/checkout@v5
 
     - name: Install system packages
-      run: sudo apt-get install -y unifdef subversion
+      run: sudo apt-get install -y unifdef
 
     - name: Preprocess
       run: npm run ${{ matrix.build.preprocess }}
