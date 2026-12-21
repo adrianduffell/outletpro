@@ -297,7 +297,7 @@ jobs:
         WP_TESTS_PHPUNIT_POLYFILLS_PATH: ${{ runner.temp }}/phpunit/vendor/yoast/phpunit-polyfills
       run: |
         "$RUNNER_TEMP/phpunit/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist --explain-impacted
-        "$RUNNER_TEMP/phpunit/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist --only-impacted
+        "$RUNNER_TEMP/phpunit/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist --only-impacted --display-deprecations --display-phpunit-deprecations
 
     - name: Upload Playwright artifacts
       if: always()
