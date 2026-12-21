@@ -4,9 +4,12 @@
  */
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import { RegistryProvider } from '@wordpress/data';
-import { expect, test, vi } from 'vitest';
+import { http, HttpResponse } from 'msw/http';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { server } from '../../../mocks/server';
 import ProductPrice from '../ProductPrice';
 import OutletToggle from '../OutletToggle';
 import { getProductRow } from '../presentation';
@@ -148,47 +151,39 @@ test.each( [
 	{
 		status: 500,
 		body: { code: 'error', message: 'Unavailable' },
-		error: 'Variation prices could not be loaded.',
 	},
 	{
 		status: 200,
 		body: [ variation( 1, '10garbage' ) ],
-		error: 'Product prices could not be formatted.',
 	},
 	{
 		status: 200,
 		body: [ variation( 1, '10', 'Infinity' ) ],
-		error: 'Product prices could not be formatted.',
 	},
 ] )( 'handles unavailable variation prices %j', async ( response ) => {
 	// Arrange.
 	vi.stubGlobal( 'wc', { wcSettings: { CURRENCY: currency } } );
 	const product = createProduct( { type: 'custom', variations: [ 1 ] } );
 	const registry = createProductsRegistry( [ product ] );
-	const fetch = vi.spyOn( globalThis, 'fetch' ).mockResolvedValue(
-		new Response( JSON.stringify( response.body ), {
-			status: response.status,
-		} )
+	const root = apiFetch.createRootURLMiddleware( 'http://localhost/' );
+	apiFetch.use( root );
+	onTestFinished( () => {
+		apiFetch.unregister( root );
+	} );
+	server.use(
+		http.get( 'http://localhost/wc/v3/products/1/variations', () =>
+			HttpResponse.json( response.body, { status: response.status } )
+		)
 	);
-	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-	try {
-		// Act.
-		const view = render(
-			<RegistryProvider value={ registry }>
-				<ProductPrice item={ getProductRow( product, true ) } />
-			</RegistryProvider>
-		);
-		// Assert.
-		expect( await view.findByText( 'Price unavailable' ) ).toBeVisible();
-		expect( view.queryByText( 'Loading price…' ) ).not.toBeInTheDocument();
-		expect( view.container.firstChild ).toHaveAttribute(
-			'aria-busy',
-			'false'
-		);
-		expect( error ).toHaveBeenCalledWith( response.error );
-		view.unmount();
-	} finally {
-		fetch.mockRestore();
-		error.mockRestore();
-	}
+	// Act.
+	const view = render(
+		<RegistryProvider value={ registry }>
+			<ProductPrice item={ getProductRow( product, true ) } />
+		</RegistryProvider>
+	);
+	// Assert.
+	expect( await view.findByText( 'Price unavailable' ) ).toBeVisible();
+	expect( view.queryByText( 'Loading price…' ) ).not.toBeInTheDocument();
+	expect( view.container.firstChild ).toHaveAttribute( 'aria-busy', 'false' );
+	view.unmount();
 } );

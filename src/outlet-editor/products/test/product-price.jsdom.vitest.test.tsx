@@ -243,23 +243,16 @@ test.each( [ '0.004', '0.005' ] )(
 		const product = createProduct( { regular_price: regularPrice } );
 		const registry = createProductsRegistry( [ product ] );
 		const item = getProductRow( product, true );
-		const errorLog = vi
-			.spyOn( console, 'error' )
-			.mockImplementation( () => {} );
-		try {
-			const view = render(
-				<RegistryProvider value={ registry }>
-					<ProductPrice item={ item } settings={ settings } />
-					<OutletToggle item={ item } />
-				</RegistryProvider>
-			);
-			// Act.
-			fireEvent.click( view.getByRole( 'checkbox' ) );
-			// Assert.
-			expect( view.getByText( 'Price unavailable' ) ).toBeVisible();
-		} finally {
-			errorLog.mockRestore();
-		}
+		const view = render(
+			<RegistryProvider value={ registry }>
+				<ProductPrice item={ item } settings={ settings } />
+				<OutletToggle item={ item } />
+			</RegistryProvider>
+		);
+		// Act.
+		fireEvent.click( view.getByRole( 'checkbox' ) );
+		// Assert.
+		expect( view.getByText( 'Price unavailable' ) ).toBeVisible();
 	}
 );
 

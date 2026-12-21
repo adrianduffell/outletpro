@@ -5,7 +5,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { store as coreStore } from '@wordpress/core-data';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import useSettings from '..';
 import { createSettingsRegistry } from '../test-utils';
 
@@ -52,19 +52,6 @@ test.each( [
 	const { wrapper } = createSettingsRegistry( {
 		outletpro_sales_badge_rules: value,
 	} );
-	const reportError = vi
-		.spyOn( console, 'error' )
-		.mockImplementation( () => {} );
-	const preventErrorReport = ( event: ErrorEvent ) => event.preventDefault();
-	window.addEventListener( 'error', preventErrorReport );
-
 	// Expect and act.
-	try {
-		expect( () => renderHook( useSettings, { wrapper } ) ).toThrow(
-			message
-		);
-	} finally {
-		window.removeEventListener( 'error', preventErrorReport );
-		reportError.mockRestore();
-	}
+	expect( () => renderHook( useSettings, { wrapper } ) ).toThrow( message );
 } );

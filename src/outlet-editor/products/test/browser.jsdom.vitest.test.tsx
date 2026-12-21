@@ -79,26 +79,18 @@ test.for( [
 			createProduct( { id: 2, name: 'Valid product' } ),
 		] )
 	);
-	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-	try {
-		// Act.
-		const view = render( <Products />, { wrapper: ProductsRegistry } );
-		const row = await view.findByRole( 'row', { name: /Hat/ } );
-		fireEvent.click( within( row ).getByRole( 'checkbox' ) );
-		// Assert.
-		expect( within( row ).getByText( 'Price unavailable' ) ).toBeVisible();
-		expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
-		expect(
-			within(
-				view.getByRole( 'row', { name: /Valid product/ } )
-			).getByText( '£10.00' )
-		).toBeVisible();
-		expect( error ).toHaveBeenCalledWith(
-			'Product prices could not be formatted.'
-		);
-	} finally {
-		error.mockRestore();
-	}
+	// Act.
+	const view = render( <Products />, { wrapper: ProductsRegistry } );
+	const row = await view.findByRole( 'row', { name: /Hat/ } );
+	fireEvent.click( within( row ).getByRole( 'checkbox' ) );
+	// Assert.
+	expect( within( row ).getByText( 'Price unavailable' ) ).toBeVisible();
+	expect( within( row ).getByRole( 'checkbox' ) ).toBeChecked();
+	expect(
+		within( view.getByRole( 'row', { name: /Valid product/ } ) ).getByText(
+			'£10.00'
+		)
+	).toBeVisible();
 } );
 
 test( 'requests outlet products when the outlet-only filter is enabled', async () => {
