@@ -15,6 +15,7 @@ jobs:
 
     env:
       COMPOSER_INSTALL_FLAGS: --no-interaction --prefer-dist
+      PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
     strategy:
       matrix:
@@ -23,13 +24,13 @@ jobs:
             id: self-dist
             preprocess: preprocess
             mysql_image: mysql:8.0
-            e2e_flags: ""
+            e2e_flags: "--grep-invert '0-bootstrap-|1-plugin-activation'"
 
           - name: Marketplace build
             id: marketplace
             preprocess: preprocess:marketplace
             mysql_image: ""
-            e2e_flags: "--grep-invert @premium-license"
+            e2e_flags: "--grep-invert '0-bootstrap-|1-plugin-activation|@premium-license'"
 
     services:
       mysql:
@@ -42,6 +43,9 @@ jobs:
 
     steps:
     - uses: actions/checkout@v5
+
+    - name: Fetch PR base commit
+      run: git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
 
     - name: Install system packages
       run: sudo apt-get install -y unifdef
@@ -223,10 +227,13 @@ jobs:
     - name: Start WordPress environment
       run: npm run wp-env -- start --runtime=php
 
+    - name: Bootstrap E2E
+      run: npm run test:e2e -- '0-bootstrap-|1-plugin-activation' --output=artifacts/bootstrap-results
+
     - name: Run E2E tests
       env:
         OUTLETPRO_LICENSE_KEY: ${{ secrets.TEST_LICENSE_KEY }}
-      run: npm run test:e2e -- ${{ matrix.build.e2e_flags }}
+      run: npm run test:e2e -- --only-changed="$PR_BASE_SHA" ${{ matrix.build.e2e_flags }}
 
     - name: Run Purple shopping E2E tests
       run: THEME=purple npm run test:e2e -- tests/e2e/0-bootstrap-theme.spec.js tests/e2e/shopping.spec.js
