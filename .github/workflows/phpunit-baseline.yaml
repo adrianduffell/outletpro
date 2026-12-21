@@ -1,0 +1,134 @@
+name: PHPUnit Baseline
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  phpunit:
+    name: PHPUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Set environment variables
+      run: |
+        test -f phpunit-modern.xml.dist
+        echo "COMPOSER_HOME=$RUNNER_TEMP/phpunit" >> "$GITHUB_ENV"
+        echo "WP_TESTS_PHPUNIT_POLYFILLS_PATH=$RUNNER_TEMP/phpunit/vendor/yoast/phpunit-polyfills" >> "$GITHUB_ENV"
+
+    - name: Install system packages
+      run: sudo apt-get install -y subversion
+
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: latest
+        extensions: dom, mbstring, mysqli, xml, xmlwriter
+        coverage: xdebug
+        tools: composer:v2
+
+    - name: Install PHPUnit globally
+      run: |
+        mkdir -p "$COMPOSER_HOME"
+        echo '{"minimum-stability": "dev", "prefer-stable": true}' > "$COMPOSER_HOME/composer.json"
+        # Polyfills 4 excludes PHPUnit 14 in its Composer constraint.
+        # The alias satisfies that constraint while installing PHPUnit 14's dev-main code.
+        composer global require \
+          'phpunit/phpunit:dev-main as 12.0.x-dev' \
+          'yoast/phpunit-polyfills:^4.0' \
+          --no-interaction --prefer-dist --no-progress
+        php --version
+        "$COMPOSER_HOME/vendor/bin/phpunit" --version
+        composer global show phpunit/phpunit
+
+    - name: Install test helpers
+      run: |
+        mkdir -p vendor
+        curl --fail --location --silent --show-error \
+          https://raw.githubusercontent.com/woocommerce/woocommerce/release/11.1/plugins/woocommerce/tests/legacy/framework/helpers/class-wc-helper-product.php \
+          --output vendor/class-wc-helper-product.php
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: package.json
+        cache: npm
+
+    - name: Install npm dependencies
+      run: npm ci
+
+    - name: Build
+      run: npm run build
+
+    - name: Install WordPress test suite
+      run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ vars.WORDPRESS_MAX }}
+
+    - name: Install WP-CLI
+      run: |
+        WP_CLI_VERSION=2.12.0
+        WP_CLI_PHAR="wp-cli-${WP_CLI_VERSION}.phar"
+        WP_CLI_BASE_URL="https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}"
+        curl --fail --location --silent --show-error --output "${WP_CLI_PHAR}" "${WP_CLI_BASE_URL}/${WP_CLI_PHAR}"
+        chmod +x "${WP_CLI_PHAR}"
+        sudo mv "${WP_CLI_PHAR}" /usr/local/bin/wp
+
+    - name: Set up WordPress config
+      run: |
+        wp core config \
+          --path=/tmp/wordpress \
+          --dbname=wordpress_test \
+          --dbuser=root \
+          --dbpass=root \
+          --dbhost=127.0.0.1 \
+          --dbprefix=wptests_
+
+    - name: Install WordPress
+      run: |
+        wp core download --version=${{ vars.WORDPRESS_MAX }} --path=/tmp/wordpress --force
+        wp core install \
+          --path=/tmp/wordpress \
+          --url=http://local.wordpress.test \
+          --title=Example \
+          --admin_user=admin \
+          --admin_password=password \
+          --admin_email=info@example.com \
+          --skip-email
+        wp core version --path=/tmp/wordpress
+
+    - name: Install WooCommerce
+      run: wp plugin install woocommerce --version=${{ vars.WOOCOMMERCE_MIN }} --activate --path=/tmp/wordpress
+
+    - name: Run Woo setup tasks
+      run: wp cron event run --due-now --path=/tmp/wordpress
+
+    - name: Install WooCommerce themes
+      run: wp theme install purple storefront --path=/tmp/wordpress
+
+    - name: Record baseline
+      id: baseline
+      shell: bash
+      run: |
+        "$COMPOSER_HOME/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist \
+          --record-test-impact-data
+        test -s .phpunit.cache/test-impact-data
+
+    - name: Persist baseline
+      uses: actions/cache/save@v6
+      with:
+        path: .phpunit.cache
+        key: ${{ github.sha }}
