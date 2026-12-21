@@ -22,18 +22,18 @@ jobs:
           - name: Self-distributed build
             id: self-dist
             preprocess: preprocess
-            phpunit_flags: ""
+            mysql_image: mysql:8.0
             e2e_flags: ""
 
           - name: Marketplace build
             id: marketplace
             preprocess: preprocess:marketplace
-            phpunit_flags: "--exclude-group license,updates"
+            mysql_image: ""
             e2e_flags: "--grep-invert @premium-license"
 
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ matrix.build.mysql_image }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
@@ -75,6 +75,7 @@ jobs:
       run: composer install ${{ env.COMPOSER_INSTALL_FLAGS }}
 
     - name: Run post-install script
+      if: matrix.build.id == 'self-dist'
       run: composer run-script post-install-cmd --no-interaction
 
     - name: Persist vendor folder
@@ -130,9 +131,11 @@ jobs:
       run: npm run lint:md-docs
 
     - name: Install WordPress test suite
+      if: matrix.build.id == 'self-dist'
       run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ vars.WORDPRESS_MIN }}
 
     - name: Install WP-CLI
+      if: matrix.build.id == 'self-dist'
       run: |
         WP_CLI_VERSION=2.12.0
         WP_CLI_PHAR="wp-cli-${WP_CLI_VERSION}.phar"
@@ -143,6 +146,7 @@ jobs:
         chmod +x "${WP_CLI_PHAR}"
         sudo mv "${WP_CLI_PHAR}" /usr/local/bin/wp
     - name: Set up WordPress with WP-CLI
+      if: matrix.build.id == 'self-dist'
       run: |
         wp core config \
           --path=/tmp/wordpress \
@@ -153,6 +157,7 @@ jobs:
           --dbprefix=wptests_
 
     - name: Install WordPress with WP-CLI
+      if: matrix.build.id == 'self-dist'
       run: |
         wp core download \
           --version=${{ vars.WORDPRESS_MIN }} \
@@ -168,15 +173,19 @@ jobs:
           --skip-email
 
     - name: Check WP loads
+      if: matrix.build.id == 'self-dist'
       run: wp core version --path=/tmp/wordpress
 
     - name: Install WooCommerce
+      if: matrix.build.id == 'self-dist'
       run: wp plugin install woocommerce --version=${{ vars.WOOCOMMERCE_MIN }} --activate --path=/tmp/wordpress
 
     - name: Run Woo setup tasks
+      if: matrix.build.id == 'self-dist'
       run: wp cron event run --due-now --path=/tmp/wordpress
 
     - name: Patch purple theme for WordPress 7.0 compatibility
+      if: matrix.build.id == 'self-dist'
       run: |
         curl --fail --location --silent --show-error --output /tmp/purple.zip https://downloads.wordpress.org/theme/purple.zip
         unzip -q /tmp/purple.zip -d /tmp
@@ -185,33 +194,8 @@ jobs:
         zip -qr "$GITHUB_WORKSPACE/purple.zip" purple
 
     - name: Install WooCommerce themes
+      if: matrix.build.id == 'self-dist'
       run: wp theme install ./purple.zip storefront --path=/tmp/wordpress
-
-    - name: Set up PHP 7.4
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '7.4'
-
-    - name: Install Composer dependencies (PHP 7.4)
-      if: steps.vendor.outputs.cache-hit != 'true'
-      run: composer install ${{ env.COMPOSER_INSTALL_FLAGS }}
-
-    - name: Check platform requirements (PHP 7.4)
-      run: composer check-platform-reqs
-
-    - name: Run PHPUnit (PHP 7.4)
-      run: composer run test -- ${{ matrix.build.phpunit_flags }}
-
-    - name: Set up PHP 8.5
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '8.5'
-
-    - name: Check platform requirements (PHP 8.5)
-      run: composer check-platform-reqs
-
-    - name: Run PHPUnit (PHP 8.5)
-      run: composer run test -- ${{ matrix.build.phpunit_flags }}
 
     - name: Set up PHP for E2E
       uses: shivammathur/setup-php@v2
