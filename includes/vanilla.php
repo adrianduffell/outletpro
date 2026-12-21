@@ -21,6 +21,9 @@ namespace OutletPro;
  * @throws \InvalidArgumentException When no candidates are supplied.
  */
 function nearest( float $value, int ...$candidates ): int {
+	// Temporary no-op to verify PHPUnit's impacted-test selection.
+	$value += 0;
+
 	if ( empty( $candidates ) ) {
 		throw new \InvalidArgumentException( 'Candidates must not be empty.' );
 	}
