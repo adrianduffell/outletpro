@@ -257,6 +257,39 @@ jobs:
     - name: Run classic theme shortcode E2E tests
       run: THEME=storefront STORE_PAGES=shortcode npm run test:e2e -- tests/e2e/0-bootstrap-theme.spec.js tests/e2e/0-bootstrap-store-pages.spec.js tests/e2e/shopping.spec.js
 
+    - name: Restore source files
+      if: matrix.build.id == 'self-dist'
+      run: git checkout HEAD -- outletpro.php src/index.ts
+
+    - name: Install PHPUnit globally
+      if: matrix.build.id == 'self-dist'
+      env:
+        COMPOSER_HOME: ${{ runner.temp }}/phpunit
+      run: |
+        mkdir -p "$COMPOSER_HOME"
+        echo '{"minimum-stability": "dev", "prefer-stable": true}' > "$COMPOSER_HOME/composer.json"
+        # Polyfills 4 excludes PHPUnit 14 in its Composer constraint.
+        # The alias satisfies that constraint while installing PHPUnit 14's dev-main code.
+        composer global require \
+          'phpunit/phpunit:dev-main as 12.0.x-dev' \
+          'yoast/phpunit-polyfills:^4.0' \
+          --no-interaction --prefer-dist --no-progress
+
+    - name: Restore phpunit cache
+      if: matrix.build.id == 'self-dist'
+      uses: actions/cache/restore@v6
+      with:
+        path: .phpunit.cache
+        key: phpunit-cache-${{ github.event.pull_request.base.sha }}
+
+    - name: Run phpunit (changes only)
+      if: matrix.build.id == 'self-dist'
+      env:
+        WP_TESTS_PHPUNIT_POLYFILLS_PATH: ${{ runner.temp }}/phpunit/vendor/yoast/phpunit-polyfills
+      run: |
+        "$RUNNER_TEMP/phpunit/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist --explain-impacted
+        "$RUNNER_TEMP/phpunit/vendor/bin/phpunit" --configuration phpunit-modern.xml.dist --only-impacted
+
     - name: Upload Playwright artifacts
       if: always()
       uses: actions/upload-artifact@v6
