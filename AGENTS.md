@@ -39,6 +39,11 @@
 
 ## DB Migrations
 
+Migrations are a best effort, and may not work in all cases. The plugin code
+should degrade gracefully if it encounters non-migrated data. Migrations
+should be backwards compatible to allow the plugin to be rolled back to an
+earlier version without changes in behavior.
+
 Increment `DB_VERSION` when a migration is required for the next release. Check
 that it hasn't already been incremented for that release by comparing `VERSION`
 with the "Last updated" comment on `DB_VERSION`, ignoring the `-dev` suffix.
