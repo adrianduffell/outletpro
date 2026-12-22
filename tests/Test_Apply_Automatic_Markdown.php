@@ -22,7 +22,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '0.004' );
 		$product->save();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 		// Assert.
@@ -43,7 +43,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_regular_price( $regular_price );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -84,7 +84,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_date_on_sale_to( time() + WEEK_IN_SECONDS );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -109,7 +109,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_date_on_sale_to( $to );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -132,7 +132,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_date_on_sale_to( time() + WEEK_IN_SECONDS );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -170,7 +170,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$fourth->save();
 		$product = wc_get_product( $product->get_id() );
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		$product->save_meta_data();
 		// Act.
 		apply_automatic_markdown( $product );
@@ -193,7 +193,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_sale_price( '140.50' );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -211,7 +211,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_regular_price( '2.99' );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -229,7 +229,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_regular_price( '10.00' );
 		$product->save();
 
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 
@@ -247,7 +247,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$product->set_regular_price( '100' );
 		$product->save();
 		add_filter( 'woocommerce_product_get_regular_price', static fn(): string => '50' );
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 		// Assert.
@@ -266,7 +266,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		$variation->set_regular_price( '100' );
 		$variation->save();
 		add_filter( 'woocommerce_product_variation_get_regular_price', static fn(): string => '50' );
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		$product->save_meta_data();
 		// Act.
 		apply_automatic_markdown( $product );
@@ -285,7 +285,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '19.99' );
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 		// Assert.
@@ -299,7 +299,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array() );
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		// Act.
 		apply_automatic_markdown( $product );
 		// Assert.
@@ -328,7 +328,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		update_option( 'timezone_string', 'Australia/Perth' );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - $age ) );
+		$product->update_meta_data( '_outletpro_added_at', time() - $age );
 		$product->save();
 		// Act.
 		apply_automatic_markdown( $product );
@@ -358,7 +358,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ), array( 15, 50 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_variation_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - 14 * DAY_IN_SECONDS ) );
+		$product->update_meta_data( '_outletpro_added_at', time() - 14 * DAY_IN_SECONDS );
 		$product->save_meta_data();
 		$variation = wc_get_product( $product->get_children()[0] );
 		$variation->set_regular_price( '100' );
@@ -372,7 +372,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 	public function test_rejects_an_invalid_outlet_timestamp(): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', 'invalid' );
+		$product->update_meta_data( '_outletpro_added_at', 'invalid' );
 		// Expect.
 		$this->expectException( RuntimeException::class );
 		// Act.
@@ -385,7 +385,7 @@ class Test_Apply_Automatic_Markdown extends WP_UnitTestCase {
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 100 ) ) );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 		$product = WC_Helper_Product::create_variation_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		$product->save_meta_data();
 		// Act.
 		apply_automatic_markdown( $product );

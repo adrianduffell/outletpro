@@ -49,11 +49,14 @@ function register_disable_auto_markdown_meta(): void {
 }
 
 /**
- * Register the UTC ISO 8601 timestamp when a product was added to the outlet.
+ * Registers added_at timestamp meta for when a product was added to outlet.
+ *
+ * Includes the deprecated non-underscore form using ISO date.
  *
  * @internal
  */
 function register_added_at_meta(): void {
+	// Deprecated since 1.3.1.
 	register_post_meta(
 		'product',
 		'outletpro_added_at',
@@ -62,6 +65,16 @@ function register_added_at_meta(): void {
 			'type'         => 'string',
 			'single'       => true,
 			'default'      => '',
+			'show_in_rest' => false,
+		)
+	);
+	register_post_meta(
+		'product',
+		'_outletpro_added_at',
+		array(
+			'description'  => __( 'Unix timestamp when the product was added to outlet.', 'outletpro' ),
+			'type'         => 'integer',
+			'single'       => true,
 			'show_in_rest' => false,
 		)
 	);
@@ -85,21 +98,17 @@ function get_product_days_in_outlet( \WC_Product $product ): ?int {
 			throw new \RuntimeException( 'Outlet variation parent could not be retrieved.' );
 		}
 	}
-	$added_at = $outlet_product->get_meta( 'outletpro_added_at', true, 'edit' );
+	$added_at = $outlet_product->get_meta( '_outletpro_added_at', true, 'edit' );
 	if ( '' === $added_at ) {
 		return null;
 	}
-	if ( ! is_string( $added_at ) ) {
+	if ( is_string( $added_at ) ) {
+		$added_at = filter_var( $added_at, FILTER_VALIDATE_INT );
+	}
+	if ( ! is_int( $added_at ) ) {
 		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
 	}
-	$date = \DateTimeImmutable::createFromFormat( '!Y-m-d\TH:i:s\Z', $added_at, new \DateTimeZone( 'UTC' ) );
-	if ( false === $date ) {
-		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
-	}
-	if ( $date->format( 'Y-m-d\TH:i:s\Z' ) !== $added_at ) {
-		throw new \RuntimeException( 'Outlet timestamp is invalid.' );
-	}
-	$age = time() - $date->getTimestamp();
+	$age = time() - $added_at;
 	if ( $age < 0 ) {
 		return null;
 	}

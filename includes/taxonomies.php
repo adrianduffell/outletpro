@@ -480,6 +480,11 @@ function add_to_outlet( \WC_Product $product ): void {
 		throw new \RuntimeException( 'Failed to assign outlet status term to product.' );
 	}
 
+	if ( ! $product->meta_exists( '_outletpro_added_at' ) ) {
+		$product->add_meta_data( '_outletpro_added_at', time(), true );
+		$product->save_meta_data();
+	}
+	// Deprecated since 1.3.1.
 	if ( ! $product->meta_exists( 'outletpro_added_at' ) ) {
 		$product->add_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ), true );
 		$product->save_meta_data();
@@ -606,6 +611,8 @@ function remove_from_outlet( \WC_Product $product ): void {
 	}
 
 	$product->delete_meta_data( '_outletpro_disable_auto_markdown' );
+	$product->delete_meta_data( '_outletpro_added_at' );
+	// Deprecated since 1.3.1.
 	$product->delete_meta_data( 'outletpro_added_at' );
 	$product->save_meta_data();
 

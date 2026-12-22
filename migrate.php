@@ -62,4 +62,24 @@ if ( version_compare( get_option( 'outletpro_db_version', '1' ), '4', '<' ) ) {
 	add_option( OUTLET_MARKDOWN_LADDER_OPTION, array() );
 }
 
+if ( version_compare( get_option( 'outletpro_db_version', '1' ), '5', '<' ) ) {
+	// Convert ISO timestamps to unix timestamp.
+	$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->prepare(
+			"REPLACE INTO %i (meta_id, post_id, meta_key, meta_value)
+			SELECT migrated.meta_id, legacy.post_id, %s, TIMESTAMPDIFF(SECOND, '1970-01-01', LEFT(legacy.meta_value, 19))
+			FROM %i AS legacy
+			LEFT JOIN %i AS migrated ON migrated.post_id = legacy.post_id AND migrated.meta_key = %s
+			WHERE legacy.meta_key = %s",
+			$wpdb->postmeta,
+			'_outletpro_added_at',
+			$wpdb->postmeta,
+			$wpdb->postmeta,
+			'_outletpro_added_at',
+			'outletpro_added_at'
+		)
+	);
+	wp_cache_flush();
+}
+
 update_option( 'outletpro_db_version', DB_VERSION, true );

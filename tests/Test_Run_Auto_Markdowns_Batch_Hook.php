@@ -34,13 +34,13 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 				'post_type'   => 'product',
 				'post_status' => 'publish',
 				'meta_input'  => array(
-					'_regular_price'     => '100',
-					'_price'             => '100',
-					'outletpro_added_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+					'_regular_price'      => '100',
+					'_price'              => '100',
+					'_outletpro_added_at' => time(),
 				),
 			)
 		);
-		update_post_meta( $ids[99], 'outletpro_added_at', 'invalid' );
+		update_post_meta( $ids[99], '_outletpro_added_at', 'invalid' );
 		array_map( 'wp_set_object_terms', $ids, array_fill( 0, 101, OUTLET_STATUS_CANONICAL_TERM ), array_fill( 0, 101, OUTLET_STATUS_TAXONOMY ) );
 		$action_id = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( 2 ), 'outletpro' );
 		// Act.
@@ -75,7 +75,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ) ) );
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', $added_at );
+		$product->update_meta_data( '_outletpro_added_at', $added_at );
 		$product->update_meta_data( '_outletpro_disable_auto_markdown', $disabled );
 		$product->save();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
@@ -94,8 +94,8 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 	 */
 	public static function ineligible_products(): array {
 		return array(
-			array( false, false, gmdate( 'Y-m-d\TH:i:s\Z' ) ),
-			array( true, true, gmdate( 'Y-m-d\TH:i:s\Z' ) ),
+			array( false, false, '1767323045' ),
+			array( true, true, '1767323045' ),
 			array( true, false, '' ),
 		);
 	}
@@ -116,7 +116,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 		update_option( 'woocommerce_analytics_enabled', $analytics_enabled ? 'yes' : 'no' );
 		$product = WC_Helper_Product::create_simple_product();
 		$product->set_regular_price( '100' );
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - $age ) );
+		$product->update_meta_data( '_outletpro_added_at', time() - $age );
 		$product->save();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 		$recent_order = new WC_Order();
@@ -167,7 +167,7 @@ class Test_Run_Auto_Markdowns_Batch_Hook extends WP_UnitTestCase {
 		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
 		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 30 ), array( 15, 50 ) ) );
 		$product = WC_Helper_Product::create_variation_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$product->update_meta_data( '_outletpro_added_at', time() );
 		$product->save_meta_data();
 		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
 		$first = as_enqueue_async_action( 'outletpro_run_auto_markdowns_batch', array( 1 ), 'outletpro' );

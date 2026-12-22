@@ -148,4 +148,21 @@ class Test_Remove_From_Outlet extends WP_UnitTestCase {
 		$this->assertSame( ActionScheduler_Store::STATUS_COMPLETE, ActionScheduler::store()->get_status( $action_ids[0] ) );
 		$this->assertSame( array(), wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY ) );
 	}
+
+	public function test_clears_the_private_outlet_timestamp(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		$product = WC_Helper_Product::create_simple_product();
+		wp_set_object_terms( $product->get_id(), OUTLET_STATUS_CANONICAL_TERM, OUTLET_STATUS_TAXONOMY );
+		$product->update_meta_data( '_outletpro_added_at', 1767323045 );
+		$product->save_meta_data();
+
+		// Act.
+		remove_from_outlet( $product );
+
+		// Assert.
+		$this->assertFalse( $product->meta_exists( '_outletpro_added_at' ) );
+		$this->assertFalse( metadata_exists( 'post', $product->get_id(), '_outletpro_added_at' ) );
+	}
 }
