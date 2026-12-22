@@ -20,6 +20,66 @@ use const OutletPro\PLUGIN_FILE;
 use const OutletPro\SINGLE_PRODUCT_MESSAGE_BLOCK_STYLE_THEME_MOD;
 
 class Test_Migrate extends WP_UnitTestCase {
+	public function test_migrates_the_outlet_timestamp_to_a_private_unix_value(): void {
+		// Arrange.
+		update_option( 'outletpro_db_version', '4' );
+		$product_id = self::factory()->post->create( array( 'post_type' => 'product' ) );
+		add_post_meta( $product_id, 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+
+		// Act.
+		require dirname( PLUGIN_FILE ) . '/migrate.php';
+
+		// Assert.
+		$this->assertSame( '1767323045', get_post_meta( $product_id, '_outletpro_added_at', true ) );
+	}
+
+	public function test_preserves_the_legacy_outlet_timestamp_for_rollback(): void {
+		// Arrange.
+		update_option( 'outletpro_db_version', '4' );
+		$product_id = self::factory()->post->create( array( 'post_type' => 'product' ) );
+		add_post_meta( $product_id, 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+
+		// Act.
+		require dirname( PLUGIN_FILE ) . '/migrate.php';
+
+		// Assert.
+		$this->assertSame( array( '2026-01-02T03:04:05Z' ), get_post_meta( $product_id, 'outletpro_added_at', false ) );
+	}
+
+	public function test_overwrites_an_existing_private_outlet_timestamp(): void {
+		// Arrange.
+		update_option( 'outletpro_db_version', '4' );
+		$product_id = self::factory()->post->create( array( 'post_type' => 'product' ) );
+		add_post_meta( $product_id, 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+		add_post_meta( $product_id, '_outletpro_added_at', 0 );
+
+		// Act.
+		require dirname( PLUGIN_FILE ) . '/migrate.php';
+
+		// Assert.
+		$this->assertSame( array( '1767323045' ), get_post_meta( $product_id, '_outletpro_added_at', false ) );
+	}
+
+	public function test_converts_timestamps_independently_of_the_database_timezone(): void { // phpcs:ignore Generic.Metrics.NestingLevel.MaxExceeded -- Always restore the database session timezone.
+		// Arrange.
+		global $wpdb;
+		update_option( 'outletpro_db_version', '4' );
+		$product_id = self::factory()->post->create( array( 'post_type' => 'product' ) );
+		add_post_meta( $product_id, 'outletpro_added_at', '2026-01-02T03:04:05Z' );
+		$original_timezone = $wpdb->get_var( 'SELECT @@session.time_zone' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( "SET SESSION time_zone = '+08:00'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// Act.
+		try {
+			require dirname( PLUGIN_FILE ) . '/migrate.php';
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SET SESSION time_zone = %s', $original_timezone ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		}
+
+		// Assert.
+		$this->assertSame( '1767323045', get_post_meta( $product_id, '_outletpro_added_at', true ) );
+	}
+
 	public function test_migrates_automatic_markdown_ladder_to_an_empty_array(): void {
 		// Arrange.
 		update_option( 'outletpro_db_version', '3' );

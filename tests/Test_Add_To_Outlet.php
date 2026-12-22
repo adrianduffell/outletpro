@@ -426,4 +426,60 @@ class Test_Add_To_Outlet extends WP_UnitTestCase {
 			wp_get_object_terms( $product->get_id(), OUTLET_SEARCH_INDEX_TAXONOMY, array( 'fields' => 'slugs' ) )
 		);
 	}
+
+	public function test_records_a_private_unix_timestamp(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_simple_product();
+		$before  = time();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$timestamp = $product->get_meta( '_outletpro_added_at', true, 'edit' );
+		$this->assertIsInt( $timestamp );
+		$this->assertGreaterThanOrEqual( $before, $timestamp );
+		$this->assertLessThanOrEqual( time(), $timestamp );
+		$this->assertEquals( $timestamp, get_post_meta( $product->get_id(), '_outletpro_added_at', true ) );
+	}
+
+	public function test_preserves_an_existing_private_timestamp(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, false );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->add_meta_data( '_outletpro_added_at', '1767323045', true );
+		$product->save_meta_data();
+
+		// Act.
+		add_to_outlet( $product );
+
+		// Assert.
+		$this->assertSame( '1767323045', $product->get_meta( '_outletpro_added_at', true, 'edit' ) );
+		$this->assertSame( array( '1767323045' ), get_post_meta( $product->get_id(), '_outletpro_added_at', false ) );
+	}
+
+	public function test_clears_the_private_timestamp_when_auto_markdown_fails(): void {
+		// Arrange.
+		init_taxonomies();
+		seed_outlet_status_taxonomy();
+		update_option( OUTLET_AUTO_MARKDOWN_OPTION, true );
+		update_option( OUTLET_MARKDOWN_LADDER_OPTION, array( array( 1, 101 ) ) );
+		$product = WC_Helper_Product::create_simple_product();
+
+		// Expect.
+		$this->expectException( RuntimeException::class );
+
+		// Act.
+		try {
+			add_to_outlet( $product );
+		} finally {
+			// Assert.
+			$this->assertFalse( metadata_exists( 'post', $product->get_id(), '_outletpro_added_at' ) );
+		}
+	}
 }

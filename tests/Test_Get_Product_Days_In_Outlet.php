@@ -21,7 +21,7 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 		// Arrange.
 		update_option( 'timezone_string', 'Australia/Perth' );
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - $age ) );
+		$product->update_meta_data( '_outletpro_added_at', time() - $age );
 		// Act.
 		$day = get_product_days_in_outlet( $product );
 		// Assert.
@@ -51,10 +51,35 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 		$this->assertNull( $day );
 	}
 
+	public function test_reads_a_persisted_unix_timestamp(): void {
+		// Arrange.
+		$product = WC_Helper_Product::create_simple_product();
+		$product->update_meta_data( '_outletpro_added_at', time() - DAY_IN_SECONDS );
+		$product->save_meta_data();
+		$product = wc_get_product( $product->get_id() );
+		// Act.
+		$day = get_product_days_in_outlet( $product );
+		// Assert.
+		$this->assertSame( 2, $day );
+	}
+
+	public function test_ignores_a_legacy_outlet_timestamp(): void {
+		// Arrange.
+		update_option( 'timezone_string', 'Australia/Perth' );
+		$product = WC_Helper_Product::create_simple_product();
+		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - DAY_IN_SECONDS ) );
+		$product->save_meta_data();
+		$product = wc_get_product( $product->get_id() );
+		// Act.
+		$day = get_product_days_in_outlet( $product );
+		// Assert.
+		$this->assertNull( $day );
+	}
+
 	public function test_returns_null_for_a_future_outlet_timestamp(): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() + DAY_IN_SECONDS ) );
+		$product->update_meta_data( '_outletpro_added_at', time() + DAY_IN_SECONDS );
 		// Act.
 		$day = get_product_days_in_outlet( $product );
 		// Assert.
@@ -64,7 +89,7 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 	public function test_uses_the_parent_timestamp_for_variations(): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_variation_product();
-		$product->update_meta_data( 'outletpro_added_at', gmdate( 'Y-m-d\TH:i:s\Z', time() - 14 * DAY_IN_SECONDS ) );
+		$product->update_meta_data( '_outletpro_added_at', time() - 14 * DAY_IN_SECONDS );
 		$product->save_meta_data();
 		$variation = wc_get_product( $product->get_children()[0] );
 		// Act.
@@ -83,7 +108,7 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 	public function test_rejects_an_invalid_outlet_timestamp( $timestamp ): void {
 		// Arrange.
 		$product = WC_Helper_Product::create_simple_product();
-		$product->update_meta_data( 'outletpro_added_at', $timestamp );
+		$product->update_meta_data( '_outletpro_added_at', $timestamp );
 		// Expect.
 		$this->expectException( RuntimeException::class );
 		// Act.
@@ -97,9 +122,15 @@ class Test_Get_Product_Days_In_Outlet extends WP_UnitTestCase {
 	 */
 	public static function invalid_outlet_timestamps(): array {
 		return array(
-			array( 123 ),
+			array( true ),
+			array( 123.0 ),
+			array( 123.5 ),
+			array( array() ),
+			array( '2026-01-02T03:04:05Z' ),
+			array( '2026-01-02 03:04:05' ),
 			array( 'invalid' ),
 			array( '2026-02-30T00:00:00Z' ),
+			array( '999999999999999999999999' ),
 		);
 	}
 }
