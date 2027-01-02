@@ -14,7 +14,7 @@
  * Update URI: https://adrianduffell.store/outletpro
  *
  * WC requires at least: 11.3.2
- * WC tested up to: 11.4.1
+ * WC tested up to: 11.4.2
  *
  * @package OutletPro
  * @copyright 2026 Adrian Duffell
